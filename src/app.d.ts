@@ -1,4 +1,4 @@
-import type { Session, User } from "better-auth";
+import type { AuthSession } from "#lib/server/auth.ts";
 import type { Logger } from "#lib/server/logger.ts";
 
 // See https://svelte.dev/docs/kit/types#app.d.ts
@@ -12,8 +12,9 @@ declare global {
     interface Locals {
       requestId: string;
       log: Logger;
-      user?: User;
-      session?: Session;
+      /** Set on `/admin` requests only. */
+      user?: AuthSession["user"];
+      session?: AuthSession["session"];
     }
 
     // interface PageData {}
