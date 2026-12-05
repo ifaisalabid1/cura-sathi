@@ -4,4 +4,11 @@
  */
 export class ValidationError extends Error {
   override name = "ValidationError";
+  /** The form field the message belongs to, if any. */
+  readonly field: string | undefined;
+
+  constructor(message: string, field?: string) {
+    super(message);
+    this.field = field;
+  }
 }

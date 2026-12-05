@@ -22,3 +22,9 @@ export function isStillReferenced(err: unknown): boolean {
   const code = postgresError(err)?.code;
   return code === PgError.RestrictViolation || code === PgError.ForeignKeyViolation;
 }
+
+/** Whether a write hit the given unique constraint, e.g. `city_slug_unique`. */
+export function isUniqueViolation(err: unknown, constraint: string): boolean {
+  const cause = postgresError(err);
+  return cause?.code === PgError.UniqueViolation && cause.constraint === constraint;
+}
