@@ -11,6 +11,7 @@
     description?: string;
     /** `horizontal` puts the control before its label, as checkboxes are laid out. */
     orientation?: "vertical" | "horizontal";
+    /** The input. Spread `props` onto it: they link it to its label, hint and errors. */
     control: Snippet<[ControlAttrs]>;
   };
 

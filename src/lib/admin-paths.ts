@@ -9,6 +9,7 @@ export const ADMIN_TWO_FACTOR_SETUP = "/admin/two-factor/setup";
 export const ADMIN_PASSWORD_RESET = "/admin/password-reset";
 
 export const ADMIN_ENQUIRIES = "/admin/enquiries";
+export const ADMIN_SPECIALITIES = "/admin/specialities";
 
 /** Stands in for this site's origin while parsing, so the check works the same everywhere. */
 const PLACEHOLDER_ORIGIN = "http://admin.invalid";

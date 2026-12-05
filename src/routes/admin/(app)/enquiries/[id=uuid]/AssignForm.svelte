@@ -1,12 +1,12 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { adminForm } from "#lib/admin-form.ts";
+  import FormErrors from "#lib/components/FormErrors.svelte";
   import FormField from "#lib/components/FormField.svelte";
   import { Button } from "#lib/components/ui/button/index.ts";
   import * as Field from "#lib/components/ui/field/index.ts";
   import * as NativeSelect from "#lib/components/ui/native-select/index.ts";
   import { Spinner } from "#lib/components/ui/spinner/index.ts";
-  import FormErrors from "./FormErrors.svelte";
   import type { PageData } from "./$types";
 
   type Props = {

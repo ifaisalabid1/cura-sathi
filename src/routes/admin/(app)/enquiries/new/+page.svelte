@@ -4,6 +4,7 @@
   import ArrowLeftIcon from "@lucide/svelte/icons/arrow-left";
   import { toast } from "svelte-sonner";
   import { adminForm } from "#lib/admin-form.ts";
+  import FormErrors from "#lib/components/FormErrors.svelte";
   import FormField from "#lib/components/FormField.svelte";
   import NullableSelect from "#lib/components/NullableSelect.svelte";
   import { Button } from "#lib/components/ui/button/index.ts";
@@ -15,7 +16,6 @@
   import { Spinner } from "#lib/components/ui/spinner/index.ts";
   import { Textarea } from "#lib/components/ui/textarea/index.ts";
   import { SOURCE_LABELS } from "#lib/enquiry-workflow.ts";
-  import FormErrors from "../[id=uuid]/FormErrors.svelte";
   import type { PageProps } from "./$types";
 
   let { data }: PageProps = $props();
@@ -67,7 +67,7 @@
             </NativeSelect.Root>
           {/snippet}
         </FormField>
-        <!-- PATIENT FIELDS: start -->
+
         <FormField {form} name="fullName" label="Full name">
           {#snippet control(props)}
             <Input {...props} autocomplete="off" bind:value={$formData.fullName} />
@@ -122,7 +122,7 @@
               type="number"
               min={0}
               max={120}
-              class="w-24"
+              class="max-w-24"
               bind:value={$formData.patientAge}
             />
           {/snippet}
@@ -157,7 +157,7 @@
             />
           {/snippet}
         </FormField>
-        <!-- PATIENT FIELDS: end -->
+
         <FormField {form} name="message" label="What they need (optional)">
           {#snippet control(props)}
             <Textarea

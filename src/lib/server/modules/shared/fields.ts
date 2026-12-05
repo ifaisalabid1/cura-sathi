@@ -6,7 +6,7 @@ export const optionalText = (max: number) =>
   z
     .string()
     .trim()
-    .max(max)
+    .max(max, `Use at most ${max} characters.`)
     .nullable()
     .default(null)
     .transform((value) => value || null);
@@ -39,14 +39,19 @@ export const labelList = (maxItems: number, maxLength: number) =>
     .refine(isUnique, "Remove the duplicate.");
 
 /** Position in a list: lower numbers come first. */
-export const sortOrder = z.coerce.number<string | number>().int().min(0).max(999).default(0);
+export const sortOrder = z.coerce
+  .number<string | number>("Enter a whole number.")
+  .int("Enter a whole number.")
+  .min(0, "Enter 0 or more.")
+  .max(999, "Enter 999 or less.")
+  .default(0);
 
 /** URL slug. Blank means "make it from the name". */
 export const slugField = z
   .string()
   .trim()
   .toLowerCase()
-  .max(100)
+  .max(100, "Use at most 100 characters.")
   .regex(
     /^([a-z0-9]+(-[a-z0-9]+)*)?$/,
     "Use lowercase letters, numbers and single hyphens, e.g. knee-replacement."

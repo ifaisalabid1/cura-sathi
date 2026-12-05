@@ -8,6 +8,7 @@
   import InboxIcon from "@lucide/svelte/icons/inbox";
   import LayoutDashboardIcon from "@lucide/svelte/icons/layout-dashboard";
   import LogOutIcon from "@lucide/svelte/icons/log-out";
+  import StethoscopeIcon from "@lucide/svelte/icons/stethoscope";
   import { toast } from "svelte-sonner";
   import { isWithin } from "#lib/admin-paths.ts";
   import { authClient, authErrorMessage } from "#lib/auth-client.ts";
@@ -28,20 +29,43 @@
     exact?: boolean;
   };
 
+  type NavGroup = { label?: string; items: NavItem[] };
+
   let { user }: { user: User } = $props();
 
-  const nav: NavItem[] = [
-    { label: "Dashboard", path: "admin", icon: LayoutDashboardIcon, exact: true },
+  const nav: NavGroup[] = [
     {
-      label: "Enquiries",
-      path: "admin/enquiries",
-      icon: InboxIcon,
-      permissions: { enquiry: ["read"] }
+      items: [
+        { label: "Dashboard", path: "admin", icon: LayoutDashboardIcon, exact: true },
+        {
+          label: "Enquiries",
+          path: "admin/enquiries",
+          icon: InboxIcon,
+          permissions: { enquiry: ["read"] }
+        }
+      ]
+    },
+    {
+      label: "Catalogue",
+      items: [
+        {
+          label: "Specialities",
+          path: "admin/specialities",
+          icon: StethoscopeIcon,
+          permissions: { catalogue: ["update"] }
+        }
+      ]
     }
   ];
 
+  /** The items this user may open, without groups left empty. */
   const visibleNav = $derived(
-    nav.filter((item) => !item.permissions || can(user.role, item.permissions))
+    nav
+      .map((group) => ({
+        ...group,
+        items: group.items.filter((item) => !item.permissions || can(user.role, item.permissions))
+      }))
+      .filter((group) => group.items.length > 0)
   );
 
   const initials = $derived(
@@ -85,24 +109,29 @@
   </Sidebar.Header>
 
   <Sidebar.Content>
-    <Sidebar.Group>
-      <Sidebar.GroupContent>
-        <Sidebar.Menu>
-          {#each visibleNav as item (item.path)}
-            <Sidebar.MenuItem>
-              <Sidebar.MenuButton isActive={isActive(item)}>
-                {#snippet child({ props })}
-                  <a href={resolve(item.path)} {...props}>
-                    <item.icon />
-                    <span>{item.label}</span>
-                  </a>
-                {/snippet}
-              </Sidebar.MenuButton>
-            </Sidebar.MenuItem>
-          {/each}
-        </Sidebar.Menu>
-      </Sidebar.GroupContent>
-    </Sidebar.Group>
+    {#each visibleNav as group (group.label)}
+      <Sidebar.Group>
+        {#if group.label}
+          <Sidebar.GroupLabel>{group.label}</Sidebar.GroupLabel>
+        {/if}
+        <Sidebar.GroupContent>
+          <Sidebar.Menu>
+            {#each group.items as item (item.path)}
+              <Sidebar.MenuItem>
+                <Sidebar.MenuButton isActive={isActive(item)}>
+                  {#snippet child({ props })}
+                    <a href={resolve(item.path)} {...props}>
+                      <item.icon />
+                      <span>{item.label}</span>
+                    </a>
+                  {/snippet}
+                </Sidebar.MenuButton>
+              </Sidebar.MenuItem>
+            {/each}
+          </Sidebar.Menu>
+        </Sidebar.GroupContent>
+      </Sidebar.Group>
+    {/each}
   </Sidebar.Content>
 
   <Sidebar.Footer>
