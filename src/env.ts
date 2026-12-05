@@ -83,6 +83,11 @@ export const variables = defineEnvVars({
     description: "Where new-enquiry alerts are sent, e.g. `cases@bondhucare.com`.",
     schema: required(z.email())
   },
+  TURNSTILE_SECRET_KEY: {
+    description:
+      "Turnstile widget secret. Dev/test: `1x0000000000000000000000000000000AA` (always passes).",
+    schema: required(z.string().min(1))
+  },
   LOG_LEVEL: {
     description: "Minimum pino log level. Defaults to `info`.",
     schema: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info")

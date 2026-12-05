@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  bigint,
   check,
   index,
   inet,
@@ -8,7 +9,8 @@ import {
   pgTable,
   smallint,
   text,
-  timestamp
+  timestamp,
+  varchar
 } from "drizzle-orm/pg-core";
 import { id, timestamps } from "../columns.ts";
 import { user } from "./auth.ts";
@@ -51,3 +53,14 @@ export const auditLog = pgTable(
     index("audit_log_actor_idx").on(t.actorId, t.createdAt.desc())
   ]
 );
+
+/**
+ * Counters for rate-limiter-flexible (public forms; better-auth keeps its own in `rate_limit`).
+ * The library writes `(key, points, expire)` by position, so keep the column order.
+ */
+export const rateLimiter = pgTable("rate_limiter", {
+  key: varchar({ length: 255 }).primaryKey(),
+  points: integer().notNull().default(0),
+  /** Unix time in milliseconds. */
+  expire: bigint({ mode: "number" })
+});

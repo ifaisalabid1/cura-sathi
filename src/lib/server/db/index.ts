@@ -5,7 +5,8 @@ import { DATABASE_URL } from "$app/env/private";
 import { logger } from "#lib/server/logger.ts";
 import * as schema from "./schema/index.ts";
 
-const pool = new Pool({
+/** Shared connection pool. Drizzle and the rate limiters use it. */
+export const pool = new Pool({
   connectionString: DATABASE_URL,
   application_name: "bondhu-care",
   max: 10,

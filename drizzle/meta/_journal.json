@@ -43,6 +43,13 @@
       "when": 1796470834848,
       "tag": "0005_doctor_primary_hospital",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796472506987,
+      "tag": "0006_rate_limiter",
+      "breakpoints": true
     }
   ]
 }
