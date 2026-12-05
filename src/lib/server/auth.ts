@@ -7,7 +7,6 @@ import { twoFactor } from "better-auth/plugins/two-factor";
 import { sveltekitCookies } from "better-auth/svelte-kit";
 import { getRequestEvent } from "$app/server";
 import { db } from "#lib/server/db/index.ts";
-import { passwordResetEmail } from "#lib/server/email/messages.ts";
 import { queueEmail } from "#lib/server/jobs/send-email.ts";
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "#lib/password-policy.ts";
 import { ac, roles } from "#lib/permissions.ts";
@@ -29,6 +28,9 @@ export const auth = betterAuth({
     resetPasswordTokenExpiresIn: RESET_LINK_SECONDS,
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }) => {
+      // Loaded when needed: the templates are .svelte files, which the `auth` CLI
+      // (`admin:create`, `auth:schema`) can't load along with this config.
+      const { passwordResetEmail } = await import("#lib/server/email/messages.ts");
       await queueEmail(
         { ...(await passwordResetEmail({ name: user.name, url })), to: user.email },
         // A late email holds a dead link, so give up after about 8 minutes of retries,
