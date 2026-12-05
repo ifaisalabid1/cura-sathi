@@ -8,7 +8,7 @@ export const load: LayoutServerLoad = ({ locals, cookies }) => {
   if (!user) error(401, "Please sign in.");
 
   return {
-    user: { name: user.name, email: user.email, role: user.role ?? null },
+    user: { id: user.id, name: user.name, email: user.email, role: user.role ?? null },
     // The sidebar stores its open state in this cookie: reopen it the way it was left.
     sidebarOpen: cookies.get(SIDEBAR_COOKIE_NAME) !== "false"
   };

@@ -3,12 +3,20 @@
   import ArrowLeftIcon from "@lucide/svelte/icons/arrow-left";
   import { Button } from "#lib/components/ui/button/index.ts";
   import * as Card from "#lib/components/ui/card/index.ts";
-  import { caseNumber, SOURCE_LABELS } from "#lib/enquiry-workflow.ts";
+  import { caseNumber, NEXT_STATUSES, SOURCE_LABELS } from "#lib/enquiry-workflow.ts";
   import { countryName, formatDateTime, formatFileSize } from "#lib/format.ts";
+  import { can } from "#lib/permissions.ts";
   import StatusBadge from "../StatusBadge.svelte";
+  import AssignForm from "./AssignForm.svelte";
+  import NoteForm from "./NoteForm.svelte";
+  import StatusForm from "./StatusForm.svelte";
   import type { PageProps } from "./$types";
 
   let { data }: PageProps = $props();
+
+  // The server checks again; these only decide which controls to show.
+  const canUpdate = $derived(can(data.user.role, { enquiry: ["update"] }));
+  const canAssign = $derived(can(data.user.role, { enquiry: ["assign"] }));
 
   const enquiry = $derived(data.enquiry);
   const about = $derived(
@@ -66,7 +74,10 @@
         <Card.Title>Notes</Card.Title>
         <Card.Description>Internal: the patient never sees these.</Card.Description>
       </Card.Header>
-      <Card.Content>
+      <Card.Content class="flex flex-col gap-6">
+        {#if canUpdate}
+          <NoteForm data={data.noteForm} />
+        {/if}
         {#if enquiry.notes.length === 0}
           <p class="text-sm text-muted-foreground">No notes yet.</p>
         {:else}
@@ -132,10 +143,26 @@
       <Card.Header>
         <Card.Title>Case</Card.Title>
       </Card.Header>
-      <Card.Content>
+      <Card.Content class="flex flex-col gap-6">
+        <!-- New forms for each change: their starting values come from the case as it is now. -->
+        {#key enquiry.updatedAt.getTime()}
+          {#if canUpdate && NEXT_STATUSES[enquiry.status].length > 0}
+            <StatusForm data={data.statusForm} current={enquiry.status} />
+          {/if}
+          {#if canAssign || (canUpdate && !enquiry.assignedTo)}
+            <AssignForm
+              data={data.assignForm}
+              handlers={data.handlers}
+              {canAssign}
+              userId={data.user.id}
+            />
+          {/if}
+        {/key}
         <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-          <dt class="text-muted-foreground">Assigned to</dt>
-          <dd>{enquiry.assignedTo?.name ?? "Unassigned"}</dd>
+          {#if !canAssign}
+            <dt class="text-muted-foreground">Assigned to</dt>
+            <dd>{enquiry.assignedTo?.name ?? "Unassigned"}</dd>
+          {/if}
           {#if enquiry.status === "lost" && enquiry.lostReason}
             <dt class="text-muted-foreground">Lost because</dt>
             <dd>{enquiry.lostReason}</dd>
