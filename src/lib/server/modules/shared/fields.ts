@@ -33,6 +33,9 @@ export const labelList = (maxItems: number, maxLength: number) =>
     .default([])
     .refine(isUnique, "Remove the duplicate.");
 
+/** Position in a list: lower numbers come first. */
+export const sortOrder = z.coerce.number<string | number>().int().min(0).max(999).default(0);
+
 /** URL slug. Blank means "make it from the name". */
 export const slugField = z
   .string()
