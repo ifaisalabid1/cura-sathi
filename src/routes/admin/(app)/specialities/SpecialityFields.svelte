@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { InferIn, SuperForm } from "sveltekit-superforms";
   import FormField from "#lib/components/FormField.svelte";
+  import RichTextEditor from "#lib/components/rich-text/RichTextEditor.svelte";
   import * as Field from "#lib/components/ui/field/index.ts";
   import { Input } from "#lib/components/ui/input/index.ts";
   import { Textarea } from "#lib/components/ui/textarea/index.ts";
@@ -49,6 +50,16 @@
       rows={3}
       bind:value={() => $formData.summary ?? "", (summary) => ($formData.summary = summary)}
     />
+  {/snippet}
+</FormField>
+<FormField
+  {form}
+  name="content"
+  label="Page content (optional)"
+  description="The main text of the page, below its title. Start sections with Heading 2."
+>
+  {#snippet control(props)}
+    <RichTextEditor {...props} label="Page content" bind:value={$formData.content} />
   {/snippet}
 </FormField>
 <FormField
