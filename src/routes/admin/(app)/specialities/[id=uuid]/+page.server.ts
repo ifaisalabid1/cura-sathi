@@ -1,11 +1,18 @@
 import { fail } from "@sveltejs/kit";
 import { message, superValidate } from "sveltekit-superforms";
 import { zod4 } from "sveltekit-superforms/adapters";
+import { ADMIN_SPECIALITIES } from "#lib/admin-paths.ts";
 import { actorFrom } from "#lib/server/http/actor.ts";
 import { failWith } from "#lib/server/http/forms.ts";
+import { publishingActions } from "#lib/server/http/publishing.ts";
 import { authorize } from "#lib/server/modules/shared/actor.ts";
 import { specialityInput } from "#lib/server/modules/speciality/schemas.ts";
-import { getSpeciality, updateSpeciality } from "#lib/server/modules/speciality/service.ts";
+import {
+  deleteSpeciality,
+  getSpeciality,
+  setSpecialityStatus,
+  updateSpeciality
+} from "#lib/server/modules/speciality/service.ts";
 import type { Actions, PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async (event) => {
@@ -19,7 +26,7 @@ export const load: PageServerLoad = async (event) => {
 };
 
 export const actions: Actions = {
-  default: async (event) => {
+  save: async (event) => {
     const form = await superValidate(event.request, zod4(specialityInput));
     if (!form.valid) return fail(400, { form });
 
@@ -32,5 +39,11 @@ export const actions: Actions = {
     }
 
     return message(form, { type: "success", text: "Changes saved." });
-  }
+  },
+
+  ...publishingActions({
+    setStatus: setSpecialityStatus,
+    remove: deleteSpeciality,
+    listPath: ADMIN_SPECIALITIES
+  })
 };

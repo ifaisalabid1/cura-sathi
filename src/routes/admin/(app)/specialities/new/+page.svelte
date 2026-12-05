@@ -17,6 +17,7 @@
   const form = adminForm(
     untrack(() => data.form),
     {
+      id: "new-speciality",
       dataType: "json",
       taintedMessage: true,
       onResult({ result }) {
