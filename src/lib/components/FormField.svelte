@@ -9,25 +9,31 @@
     name: U;
     label: string;
     description?: string;
-    /** The input. Spread `props` onto it: they link it to its label, hint and errors. */
+    /** `horizontal` puts the control before its label, as checkboxes are laid out. */
+    orientation?: "vertical" | "horizontal";
     control: Snippet<[ControlAttrs]>;
   };
 
-  let { form, name, label, description, control }: Props = $props();
+  let { form, name, label, description, orientation = "vertical", control }: Props = $props();
 </script>
 
 <!-- Formsnap wires up ids and ARIA attributes; shadcn's Field components do the styling. -->
 <Field {form} {name}>
   {#snippet children({ errors })}
-    <FieldUI.Field data-invalid={errors.length > 0 || undefined}>
+    <FieldUI.Field {orientation} data-invalid={errors.length > 0 || undefined}>
       <Control>
         {#snippet children({ props })}
+          {#if orientation === "horizontal"}
+            {@render control(props)}
+          {/if}
           <Label>
             {#snippet child({ props: labelProps })}
               <FieldUI.Label {...labelProps}>{label}</FieldUI.Label>
             {/snippet}
           </Label>
-          {@render control(props)}
+          {#if orientation === "vertical"}
+            {@render control(props)}
+          {/if}
         {/snippet}
       </Control>
       {#if description}

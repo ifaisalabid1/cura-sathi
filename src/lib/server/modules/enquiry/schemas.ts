@@ -7,11 +7,19 @@ const optionalId = z.uuid().nullable().default(null);
 
 /** Who the patient is and how to reach them: shared by the public form and staff forms. */
 const patientFields = {
-  fullName: z.string().trim().min(2).max(100),
+  fullName: z
+    .string()
+    .trim()
+    .min(2, "Enter the patient's full name.")
+    .max(100, "Use at most 100 characters."),
   /** ISO 3166-1 alpha-2 country the patient lives in. */
   countryCode: z.string().trim().toUpperCase().refine(isSupportedCountry, "Choose your country."),
-  phone: z.string().trim().min(5).max(30),
-  whatsappAvailable: z.boolean().default(true),
+  phone: z.string().trim().min(1, "Enter a phone number.").max(30, "This number is too long."),
+  /**
+   * A checkbox. Browsers don't send unticked boxes at all, so the default must be
+   * `false`; forms that want it ticked set that as their starting value.
+   */
+  whatsappAvailable: z.boolean().default(false),
   patientAge: optionalInt(0, 120),
   /** The treatment, hospital or doctor the enquiry is about. */
   treatmentId: optionalId,
@@ -26,8 +34,21 @@ function hasValidPhone({ phone, countryCode }: { phone: string; countryCode: str
 
 const invalidPhone = {
   message: "Enter a valid phone number, with the country code if it isn't from your country.",
-  path: ["phone"]
+  path: ["phone"],
+  // Only once the phone and country passed their own checks, so the field shows one error.
+  when: ({ issues }: { issues: { path?: PropertyKey[] }[] }) =>
+    !issues.some(({ path }) => path?.[0] === "phone" || path?.[0] === "countryCode")
 };
+
+/**
+ * A ticked consent box. Not `z.literal(true).default(false)`: zod returns a default
+ * without checking it, so an unticked box would pass.
+ */
+const consent = (message: string) =>
+  z
+    .boolean()
+    .default(false)
+    .refine((agreed) => agreed, message);
 
 const email = z
   .string()
@@ -55,9 +76,7 @@ export const enquiryInput = z
     ...patientFields,
     email,
     message: optionalText(2000),
-    consent: z
-      .literal(true, "Please accept the privacy notice to continue.")
-      .default(false as true),
+    consent: consent("Please accept the privacy notice to continue."),
     landingPage: optionalText(500),
     referrer: optionalText(500),
     utmSource: optionalText(100),
@@ -111,9 +130,7 @@ export const staffEnquiryInput = z
     email: optionalEmail,
     message: optionalText(2000),
     source: z.enum(["whatsapp", "phone", "email", "referral"], "Choose where the lead came from."),
-    consent: z
-      .literal(true, "Confirm the patient agreed to the privacy notice.")
-      .default(false as true)
+    consent: consent("Confirm the patient agreed to the privacy notice.")
   })
   .refine(hasValidPhone, invalidPhone);
 

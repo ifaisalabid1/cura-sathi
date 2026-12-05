@@ -13,7 +13,12 @@ export const optionalText = (max: number) =>
 
 /** Optional whole number. A blank form field becomes `null`. */
 export const optionalInt = (min: number, max: number) =>
-  z.int().min(min).max(max).nullable().default(null);
+  z
+    .int("Enter a whole number.")
+    .min(min, `Enter ${min} or more.`)
+    .max(max, `Enter ${max} or less.`)
+    .nullable()
+    .default(null);
 
 const isUnique = (items: string[]) => new Set(items).size === items.length;
 

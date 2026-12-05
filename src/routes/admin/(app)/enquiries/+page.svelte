@@ -1,6 +1,7 @@
 <script lang="ts">
   import { resolve } from "$app/paths";
   import InboxIcon from "@lucide/svelte/icons/inbox";
+  import PlusIcon from "@lucide/svelte/icons/plus";
   import ListFilters from "#lib/components/ListFilters.svelte";
   import ListPagination from "#lib/components/ListPagination.svelte";
   import { Button } from "#lib/components/ui/button/index.ts";
@@ -10,6 +11,7 @@
   import * as Table from "#lib/components/ui/table/index.ts";
   import { caseNumber, STATUS_LABELS, type EnquiryStatus } from "#lib/enquiry-workflow.ts";
   import { countryName, formatDateTime } from "#lib/format.ts";
+  import { can } from "#lib/permissions.ts";
   import StatusBadge from "./StatusBadge.svelte";
   import type { PageProps } from "./$types";
 
@@ -27,7 +29,15 @@
   <title>Enquiries | Bondhu Care admin</title>
 </svelte:head>
 
-<h1 class="text-2xl font-semibold">Enquiries</h1>
+<div class="flex flex-wrap items-center justify-between gap-2">
+  <h1 class="text-2xl font-semibold">Enquiries</h1>
+  {#if can(data.user.role, { enquiry: ["update"] })}
+    <Button href={resolve("admin/enquiries/new")}>
+      <PlusIcon data-icon="inline-start" />
+      Log an enquiry
+    </Button>
+  {/if}
+</div>
 
 <ListFilters>
   <Input

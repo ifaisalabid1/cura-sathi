@@ -1,6 +1,7 @@
 <script lang="ts">
   import { resolve } from "$app/paths";
   import ArrowLeftIcon from "@lucide/svelte/icons/arrow-left";
+  import PencilIcon from "@lucide/svelte/icons/pencil";
   import { Button } from "#lib/components/ui/button/index.ts";
   import * as Card from "#lib/components/ui/card/index.ts";
   import { caseNumber, NEXT_STATUSES, SOURCE_LABELS } from "#lib/enquiry-workflow.ts";
@@ -134,6 +135,18 @@
     <Card.Root>
       <Card.Header>
         <Card.Title>Patient</Card.Title>
+        {#if canUpdate}
+          <Card.Action>
+            <Button
+              variant="outline"
+              size="sm"
+              href={resolve("/admin/(app)/enquiries/[id=uuid]/edit", { id: enquiry.id })}
+            >
+              <PencilIcon data-icon="inline-start" />
+              Edit
+            </Button>
+          </Card.Action>
+        {/if}
       </Card.Header>
       <Card.Content>
         <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
