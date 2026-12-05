@@ -8,6 +8,8 @@
   import { can } from "#lib/permissions.ts";
   import StatusBadge from "../StatusBadge.svelte";
   import AssignForm from "./AssignForm.svelte";
+  import DeleteEnquiry from "./DeleteEnquiry.svelte";
+  import { describe, type HistoryContext } from "./history.ts";
   import NoteForm from "./NoteForm.svelte";
   import StatusForm from "./StatusForm.svelte";
   import type { PageProps } from "./$types";
@@ -17,10 +19,21 @@
   // The server checks again; these only decide which controls to show.
   const canUpdate = $derived(can(data.user.role, { enquiry: ["update"] }));
   const canAssign = $derived(can(data.user.role, { enquiry: ["assign"] }));
+  const canDelete = $derived(can(data.user.role, { enquiry: ["delete"] }));
 
   const enquiry = $derived(data.enquiry);
   const about = $derived(
     [enquiry.treatment?.name, enquiry.hospital?.name, enquiry.doctor?.name].filter(Boolean)
+  );
+  const historyContext: HistoryContext = $derived({
+    staff: new Map(data.handlers.map((handler) => [handler.id, handler.name])),
+    reports: new Map(
+      enquiry.attachments.map(({ media }) => [media.id, media.originalName ?? "a report"])
+    )
+  });
+  /** Website enquiries have no "created" entry: their history starts when they arrived. */
+  const receivedFromWebsite = $derived(
+    !data.history.some((entry) => entry.action === "enquiry.create")
   );
   const attribution = $derived(
     [
@@ -92,6 +105,27 @@
             {/each}
           </ol>
         {/if}
+      </Card.Content>
+    </Card.Root>
+    <Card.Root>
+      <Card.Header>
+        <Card.Title>History</Card.Title>
+      </Card.Header>
+      <Card.Content>
+        <ol class="flex flex-col gap-3 text-sm">
+          {#each data.history as entry, index (index)}
+            <li class="flex flex-col">
+              <span>{describe(entry, historyContext)}</span>
+              <span class="text-muted-foreground">{formatDateTime(entry.createdAt)}</span>
+            </li>
+          {/each}
+          {#if receivedFromWebsite}
+            <li class="flex flex-col">
+              <span>Received from the website</span>
+              <span class="text-muted-foreground">{formatDateTime(enquiry.createdAt)}</span>
+            </li>
+          {/if}
+        </ol>
       </Card.Content>
     </Card.Root>
   </div>
@@ -184,7 +218,16 @@
           <ul class="flex flex-col gap-2 text-sm">
             {#each enquiry.attachments as { media } (media.id)}
               <li class="flex justify-between gap-2">
-                <span class="truncate">{media.originalName}</span>
+                <!-- Not enhanced: the browser follows the redirect to the file and stays here. -->
+                <form method="POST" action="?/download" class="min-w-0">
+                  <input type="hidden" name="mediaId" value={media.id} />
+                  <button
+                    type="submit"
+                    class="max-w-full truncate text-left underline underline-offset-4 hover:text-muted-foreground"
+                  >
+                    {media.originalName ?? "Report"}
+                  </button>
+                </form>
                 <span class="shrink-0 text-muted-foreground">
                   {formatFileSize(media.sizeBytes)}
                 </span>
@@ -208,6 +251,19 @@
             {/each}
           </dl>
         </Card.Content>
+      </Card.Root>
+    {/if}
+    {#if canDelete}
+      <Card.Root>
+        <Card.Header>
+          <Card.Title>Erase this enquiry</Card.Title>
+          <Card.Description>
+            For when the patient asks for their data to be deleted.
+          </Card.Description>
+        </Card.Header>
+        <Card.Footer>
+          <DeleteEnquiry caseNumber={caseNumber(enquiry.number)} />
+        </Card.Footer>
       </Card.Root>
     {/if}
   </div>
