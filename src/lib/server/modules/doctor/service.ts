@@ -1,6 +1,7 @@
 import { error } from "@sveltejs/kit";
 import { db, type Transaction } from "#lib/server/db/index.ts";
 import { ValidationError } from "#lib/server/errors.ts";
+import { withContentHtml } from "#lib/server/rich-text.ts";
 import { publicPath } from "#lib/public-paths.ts";
 import { changesBetween, recordAudit } from "../audit/service.ts";
 import { findHospitalStatusForShare } from "../hospital/repository.ts";
@@ -86,7 +87,7 @@ export async function createDoctor(actor: Actor, input: DoctorInput): Promise<Do
     return await db.transaction(async (tx) => {
       await assertPublicImages({ photoId: input.photoId }, tx);
 
-      const created = await insertDoctor({ ...values, slug }, tx);
+      const created = await insertDoctor(withContentHtml({ ...values, slug }), tx);
       await replaceDoctorLinks(created.id, links, tx);
       await recordAudit(tx, actor, {
         action: `${ENTITY}.create`,
@@ -118,7 +119,7 @@ export async function updateDoctor(actor: Actor, id: string, input: DoctorInput)
       }
 
       const linksBefore = await findDoctorLinks(id, tx);
-      const after = await updateDoctorById(id, { ...values, slug }, tx);
+      const after = await updateDoctorById(id, withContentHtml({ ...values, slug }), tx);
       await replaceDoctorLinks(id, links, tx);
 
       // A page that was ever public may be indexed or linked: keep its old URL working.

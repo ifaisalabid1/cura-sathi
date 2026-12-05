@@ -1,6 +1,7 @@
 import { error } from "@sveltejs/kit";
 import { db, type Transaction } from "#lib/server/db/index.ts";
 import { ValidationError } from "#lib/server/errors.ts";
+import { withContentHtml } from "#lib/server/rich-text.ts";
 import { publicPath } from "#lib/public-paths.ts";
 import { changesBetween, recordAudit } from "../audit/service.ts";
 import { assertPublicImages } from "../media/service.ts";
@@ -59,7 +60,7 @@ export async function createTreatment(actor: Actor, input: TreatmentInput): Prom
       await assertPublicImages({ imageId: input.imageId }, tx);
       await lockSpeciality(input.specialityId, tx);
 
-      const created = await insertTreatment({ ...input, slug }, tx);
+      const created = await insertTreatment(withContentHtml({ ...input, slug }), tx);
       await recordAudit(tx, actor, {
         action: `${ENTITY}.create`,
         entityType: ENTITY,
@@ -93,7 +94,7 @@ export async function updateTreatment(
         assertPublishedParent(parent, "speciality", "specialityId");
       }
 
-      const after = await updateTreatmentById(id, { ...input, slug }, tx);
+      const after = await updateTreatmentById(id, withContentHtml({ ...input, slug }), tx);
 
       // A page that was ever public may be indexed or linked: keep its old URL working.
       if (before.publishedAt && before.slug !== after.slug) {

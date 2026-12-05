@@ -5,6 +5,7 @@ import {
   mediaId,
   optionalInt,
   optionalText,
+  richText,
   seoFields,
   slugField
 } from "../shared/fields.ts";
@@ -26,6 +27,7 @@ export const hospitalInput = z.object({
   treatmentIds: idList(500),
   /** Photo gallery, in display order. */
   galleryImageIds: idList(30),
+  content: richText,
   ...seoFields
 });
 

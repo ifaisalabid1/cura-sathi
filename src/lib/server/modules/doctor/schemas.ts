@@ -5,6 +5,7 @@ import {
   mediaId,
   optionalInt,
   optionalText,
+  richText,
   seoFields,
   slugField
 } from "../shared/fields.ts";
@@ -27,6 +28,7 @@ export const doctorInput = z
     hospitalIds: idList(10),
     /** Shown first on the profile; must be one of `hospitalIds`. */
     primaryHospitalId: z.uuid().nullable().default(null),
+    content: richText,
     ...seoFields
   })
   .refine(

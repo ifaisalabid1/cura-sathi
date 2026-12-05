@@ -2,6 +2,7 @@ import { error } from "@sveltejs/kit";
 import { db } from "#lib/server/db/index.ts";
 import { isStillReferenced } from "#lib/server/db/errors.ts";
 import { ValidationError } from "#lib/server/errors.ts";
+import { withContentHtml } from "#lib/server/rich-text.ts";
 import { publicPath } from "#lib/public-paths.ts";
 import { changesBetween, recordAudit } from "../audit/service.ts";
 import { assertPublicImages } from "../media/service.ts";
@@ -50,7 +51,7 @@ export async function createSpeciality(actor: Actor, input: SpecialityInput): Pr
   try {
     return await db.transaction(async (tx) => {
       await assertPublicImages({ imageId: input.imageId }, tx);
-      const created = await insertSpeciality({ ...input, slug }, tx);
+      const created = await insertSpeciality(withContentHtml({ ...input, slug }), tx);
       await recordAudit(tx, actor, {
         action: `${ENTITY}.create`,
         entityType: ENTITY,
@@ -79,7 +80,7 @@ export async function updateSpeciality(
       if (!before) error(404, "Speciality not found.");
       await assertPublicImages({ imageId: input.imageId }, tx);
 
-      const after = await updateSpecialityById(id, { ...input, slug }, tx);
+      const after = await updateSpecialityById(id, withContentHtml({ ...input, slug }), tx);
 
       // A page that was ever public may be indexed or linked: keep its old URL working.
       if (before.publishedAt && before.slug !== after.slug) {

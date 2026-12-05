@@ -1,5 +1,12 @@
 import { z } from "zod";
-import { mediaId, optionalInt, optionalText, seoFields, slugField } from "../shared/fields.ts";
+import {
+  mediaId,
+  optionalInt,
+  optionalText,
+  richText,
+  seoFields,
+  slugField
+} from "../shared/fields.ts";
 
 export const treatmentInput = z
   .object({
@@ -12,6 +19,7 @@ export const treatmentInput = z
     /** Typical total stay in India, including recovery. */
     totalStayDays: optionalInt(1, 180),
     imageId: mediaId,
+    content: richText,
     ...seoFields
   })
   .refine(

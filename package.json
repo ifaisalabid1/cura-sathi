@@ -55,6 +55,7 @@
     "file-type": "^22.3.0",
     "formsnap": "^2.1.0",
     "globals": "^17.15.0",
+    "happy-dom": "^21.0.4",
     "image-size": "^2.3.0",
     "libphonenumber-js": "^1.13.18",
     "nodemailer": "^10.6.3",

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { mediaId, optionalText, seoFields, slugField } from "../shared/fields.ts";
+import { mediaId, optionalText, richText, seoFields, slugField } from "../shared/fields.ts";
 
 export const specialityInput = z.object({
   name: z.string().trim().min(2).max(100),
@@ -8,6 +8,7 @@ export const specialityInput = z.object({
   imageId: mediaId,
   /** Lower numbers are listed first. */
   sortOrder: z.coerce.number<string | number>().int().min(0).max(999).default(0),
+  content: richText,
   ...seoFields
 });
 

@@ -2,6 +2,7 @@ import { error } from "@sveltejs/kit";
 import { db } from "#lib/server/db/index.ts";
 import { isStillReferenced } from "#lib/server/db/errors.ts";
 import { ValidationError } from "#lib/server/errors.ts";
+import { withContentHtml } from "#lib/server/rich-text.ts";
 import { publicPath } from "#lib/public-paths.ts";
 import { changesBetween, recordAudit } from "../audit/service.ts";
 import { assertPublicImages } from "../media/service.ts";
@@ -50,7 +51,7 @@ export async function createCity(actor: Actor, input: CityInput): Promise<City> 
   try {
     return await db.transaction(async (tx) => {
       await assertPublicImages({ imageId: input.imageId }, tx);
-      const created = await insertCity({ ...input, slug }, tx);
+      const created = await insertCity(withContentHtml({ ...input, slug }), tx);
       await recordAudit(tx, actor, {
         action: `${ENTITY}.create`,
         entityType: ENTITY,
@@ -75,7 +76,7 @@ export async function updateCity(actor: Actor, id: string, input: CityInput): Pr
       if (!before) error(404, "City not found.");
       await assertPublicImages({ imageId: input.imageId }, tx);
 
-      const after = await updateCityById(id, { ...input, slug }, tx);
+      const after = await updateCityById(id, withContentHtml({ ...input, slug }), tx);
 
       // A page that was ever public may be indexed or linked: keep its old URL working.
       if (before.publishedAt && before.slug !== after.slug) {

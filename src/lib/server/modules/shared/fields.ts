@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { InvalidRichText, normaliseRichText } from "#lib/server/rich-text.ts";
 
 /** Optional free text. Trims it and stores blank input as `null`. */
 export const optionalText = (max: number) =>
@@ -52,3 +53,23 @@ export const seoFields = {
   metaTitle: optionalText(70),
   metaDescription: optionalText(160)
 };
+
+/**
+ * A Tiptap document from the editor, posted as JSON. Checked against the editor's
+ * schema and stored in canonical form; an empty document becomes `null`.
+ */
+export const richText = z
+  .record(z.string(), z.unknown())
+  .nullable()
+  .default(null)
+  .transform((value, ctx) => {
+    if (value === null) return null;
+
+    try {
+      return normaliseRichText(value);
+    } catch (err) {
+      if (!(err instanceof InvalidRichText)) throw err;
+      ctx.addIssue({ code: "custom", message: err.message });
+      return z.NEVER;
+    }
+  });

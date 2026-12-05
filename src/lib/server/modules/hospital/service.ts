@@ -1,6 +1,7 @@
 import { error } from "@sveltejs/kit";
 import { db, type Transaction } from "#lib/server/db/index.ts";
 import { ValidationError } from "#lib/server/errors.ts";
+import { withContentHtml } from "#lib/server/rich-text.ts";
 import { publicPath } from "#lib/public-paths.ts";
 import { changesBetween, recordAudit } from "../audit/service.ts";
 import { findCityStatusForShare } from "../city/repository.ts";
@@ -88,7 +89,7 @@ export async function createHospital(actor: Actor, input: HospitalInput): Promis
       );
       await lockCity(input.cityId, tx);
 
-      const created = await insertHospital({ ...values, slug }, tx);
+      const created = await insertHospital(withContentHtml({ ...values, slug }), tx);
       await replaceHospitalLinks(created.id, links, tx);
       await recordAudit(tx, actor, {
         action: `${ENTITY}.create`,
@@ -133,7 +134,7 @@ export async function updateHospital(
       }
 
       const linksBefore = await findHospitalLinks(id, tx);
-      const after = await updateHospitalById(id, { ...values, slug }, tx);
+      const after = await updateHospitalById(id, withContentHtml({ ...values, slug }), tx);
       await replaceHospitalLinks(id, links, tx);
 
       // A page that was ever public may be indexed or linked: keep its old URL working.
