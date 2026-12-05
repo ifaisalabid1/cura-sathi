@@ -17,6 +17,11 @@ declare global {
       session?: AuthSession["session"];
     }
 
+    namespace Superforms {
+      /** The form-level message shown above the fields, e.g. after a failed sign-in. */
+      type Message = { type: "error" | "success"; text: string };
+    }
+
     // interface PageData {}
     // interface PageState {}
     // interface Platform {}

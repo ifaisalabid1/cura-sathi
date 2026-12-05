@@ -4,7 +4,7 @@ import { building } from "$app/env";
 import { svelteKitHandler } from "better-auth/svelte-kit";
 import { auth } from "#lib/server/auth.ts";
 import { isStaffRole } from "#lib/server/permissions.ts";
-import { ADMIN, ADMIN_LOGIN, ADMIN_TWO_FACTOR_SETUP, isWithin } from "./paths.ts";
+import { ADMIN, ADMIN_LOGIN, ADMIN_TWO_FACTOR_SETUP, isWithin } from "#lib/admin-paths.ts";
 
 /**
  * Serves better-auth's `/api/auth/*` endpoints and loads the session for admin pages.

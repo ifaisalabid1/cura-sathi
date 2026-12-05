@@ -3,7 +3,7 @@ import { db } from "#lib/server/db/index.ts";
 import type { EnquiryAttribution } from "#lib/server/db/schema/index.ts";
 import { enquiryReceivedEmail, newEnquiryAlertEmail } from "#lib/server/email/messages.ts";
 import { ValidationError } from "#lib/server/errors.ts";
-import { ADMIN_ENQUIRIES } from "#lib/server/http/paths.ts";
+import { ADMIN_ENQUIRIES } from "#lib/admin-paths.ts";
 import { queueEmail } from "#lib/server/jobs/index.ts";
 import { logger } from "#lib/server/logger.ts";
 import { enquiryLimiter, withinLimit } from "#lib/server/rate-limit.ts";

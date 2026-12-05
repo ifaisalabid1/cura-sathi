@@ -2,7 +2,7 @@ import { error, redirect } from "@sveltejs/kit";
 import type { Handle } from "@sveltejs/kit/hooks";
 import { findMovedPage } from "#lib/server/modules/redirect/service.ts";
 import { withHeaders } from "./headers.ts";
-import { ADMIN, isWithin } from "./paths.ts";
+import { ADMIN, isWithin } from "#lib/admin-paths.ts";
 
 /**
  * Ends a public page's `load` when its record isn't found: redirects if the page moved,
