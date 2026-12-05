@@ -1,10 +1,17 @@
 import slugify from "@sindresorhus/slugify";
+import { db, type Executor } from "#lib/server/db/index.ts";
 import { isStillReferenced } from "#lib/server/db/errors.ts";
 import { ValidationError } from "#lib/server/errors.ts";
 import { logger } from "#lib/server/logger.ts";
 import { buckets, type Visibility } from "#lib/server/storage.ts";
 import { inspectFile, type InspectedFile } from "./inspect.ts";
-import { deleteMediaById, findOrphanedDocuments, insertMedia, type Media } from "./repository.ts";
+import {
+  deleteMediaById,
+  findOrphanedDocuments,
+  findPublicMediaIds,
+  insertMedia,
+  type Media
+} from "./repository.ts";
 
 /** `2026/12` — groups objects by upload month so buckets stay browsable. */
 function monthPrefix(date = new Date()): string {
@@ -130,5 +137,28 @@ export async function purgeOrphanedDocuments(batchSize = 100): Promise<number> {
     for (const item of orphans) await deleteMedia(item.id);
     removed += orphans.length;
     if (orphans.length < batchSize) return removed;
+  }
+}
+
+/**
+ * Checks that the media chosen for each field are public images. A private patient
+ * document must never end up on a public page, even through a tampered form.
+ */
+export async function assertPublicImages(
+  fields: Record<string, string | string[] | null>,
+  executor: Executor = db
+): Promise<void> {
+  const chosen = Object.entries(fields).map(([field, value]): [string, string[]] => [
+    field,
+    value === null ? [] : typeof value === "string" ? [value] : value
+  ]);
+  const ids = [...new Set(chosen.flatMap(([, list]) => list))];
+  if (ids.length === 0) return;
+
+  const found = new Set(await findPublicMediaIds(ids, executor));
+  for (const [field, list] of chosen) {
+    if (list.some((id) => !found.has(id))) {
+      throw new ValidationError("Choose an image from the media library.", field);
+    }
   }
 }

@@ -1,5 +1,14 @@
 import { sql, type SQL } from "drizzle-orm";
-import { boolean, index, pgTable, primaryKey, smallint, text, uuid } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  index,
+  pgTable,
+  primaryKey,
+  smallint,
+  text,
+  uniqueIndex,
+  uuid
+} from "drizzle-orm/pg-core";
 import { id, publishing, richContent, seo, slugCheck, timestamps, tsvector } from "../columns.ts";
 import { city } from "./locations.ts";
 import { media } from "./media.ts";
@@ -208,7 +217,11 @@ export const doctorHospital = pgTable(
   },
   (t) => [
     primaryKey({ columns: [t.doctorId, t.hospitalId] }),
-    index("doctor_hospital_hospital_idx").on(t.hospitalId)
+    index("doctor_hospital_hospital_idx").on(t.hospitalId),
+    // At most one primary hospital per doctor.
+    uniqueIndex("doctor_hospital_one_primary_idx")
+      .on(t.doctorId)
+      .where(sql`${t.isPrimary}`)
   ]
 );
 

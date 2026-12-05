@@ -4,6 +4,7 @@ import { isStillReferenced } from "#lib/server/db/errors.ts";
 import { ValidationError } from "#lib/server/errors.ts";
 import { publicPath } from "#lib/public-paths.ts";
 import { changesBetween, recordAudit } from "../audit/service.ts";
+import { assertPublicImages } from "../media/service.ts";
 import { redirectMovedPage } from "../redirect/service.ts";
 import { authorize, type Actor } from "../shared/actor.ts";
 import type { ListQuery } from "../shared/listing.ts";
@@ -16,6 +17,7 @@ import {
   findCityForUpdate,
   insertCity,
   listCities,
+  listCityOptions,
   updateCityById,
   type City
 } from "./repository.ts";
@@ -28,6 +30,10 @@ export type { City };
 
 export function getCities(query: ListQuery) {
   return listCities(query);
+}
+
+export function getCityOptions() {
+  return listCityOptions();
 }
 
 export async function getCity(id: string): Promise<City> {
@@ -43,6 +49,7 @@ export async function createCity(actor: Actor, input: CityInput): Promise<City> 
 
   try {
     return await db.transaction(async (tx) => {
+      await assertPublicImages({ imageId: input.imageId }, tx);
       const created = await insertCity({ ...input, slug }, tx);
       await recordAudit(tx, actor, {
         action: `${ENTITY}.create`,
@@ -66,6 +73,7 @@ export async function updateCity(actor: Actor, id: string, input: CityInput): Pr
     return await db.transaction(async (tx) => {
       const before = await findCityForUpdate(id, tx);
       if (!before) error(404, "City not found.");
+      await assertPublicImages({ imageId: input.imageId }, tx);
 
       const after = await updateCityById(id, { ...input, slug }, tx);
 

@@ -91,3 +91,29 @@ export async function listSpecialities(
 
   return { items, total, page, pageSize: PAGE_SIZE };
 }
+
+export type SpecialityOption = Pick<Speciality, "id" | "name" | "status">;
+
+/** Every speciality, for select inputs in admin forms. */
+export async function listSpecialityOptions(executor: Executor = db): Promise<SpecialityOption[]> {
+  return executor
+    .select({ id: speciality.id, name: speciality.name, status: speciality.status })
+    .from(speciality)
+    .orderBy(asc(speciality.sortOrder), asc(speciality.name));
+}
+
+/**
+ * Reads a speciality's status and keeps it from changing until the transaction ends, so it
+ * can't be unpublished while a page that depends on it is being published.
+ */
+export async function findSpecialityStatusForShare(
+  id: string,
+  tx: Transaction
+): Promise<Pick<Speciality, "id" | "name" | "status"> | undefined> {
+  const [row] = await tx
+    .select({ id: speciality.id, name: speciality.name, status: speciality.status })
+    .from(speciality)
+    .where(eq(speciality.id, id))
+    .for("share");
+  return row;
+}

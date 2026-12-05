@@ -78,3 +78,29 @@ export async function listCities(
 
   return { items, total, page, pageSize: PAGE_SIZE };
 }
+
+export type CityOption = Pick<City, "id" | "name" | "status">;
+
+/** Every city, for select inputs in admin forms. */
+export async function listCityOptions(executor: Executor = db): Promise<CityOption[]> {
+  return executor
+    .select({ id: city.id, name: city.name, status: city.status })
+    .from(city)
+    .orderBy(asc(city.name));
+}
+
+/**
+ * Reads a city's status and keeps it from changing until the transaction ends, so it
+ * can't be unpublished while a page that depends on it is being published.
+ */
+export async function findCityStatusForShare(
+  id: string,
+  tx: Transaction
+): Promise<Pick<City, "id" | "name" | "status"> | undefined> {
+  const [row] = await tx
+    .select({ id: city.id, name: city.name, status: city.status })
+    .from(city)
+    .where(eq(city.id, id))
+    .for("share");
+  return row;
+}

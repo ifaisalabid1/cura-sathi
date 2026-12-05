@@ -28,3 +28,8 @@ export function isUniqueViolation(err: unknown, constraint: string): boolean {
   const cause = postgresError(err);
   return cause?.code === PgError.UniqueViolation && cause.constraint === constraint;
 }
+
+/** Whether a write referenced a row that does not exist (e.g. it was deleted meanwhile). */
+export function isMissingReference(err: unknown): boolean {
+  return postgresError(err)?.code === PgError.ForeignKeyViolation;
+}

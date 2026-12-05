@@ -4,6 +4,7 @@ import { isStillReferenced } from "#lib/server/db/errors.ts";
 import { ValidationError } from "#lib/server/errors.ts";
 import { publicPath } from "#lib/public-paths.ts";
 import { changesBetween, recordAudit } from "../audit/service.ts";
+import { assertPublicImages } from "../media/service.ts";
 import { redirectMovedPage } from "../redirect/service.ts";
 import { authorize, type Actor } from "../shared/actor.ts";
 import type { ListQuery } from "../shared/listing.ts";
@@ -16,6 +17,7 @@ import {
   findSpecialityForUpdate,
   insertSpeciality,
   listSpecialities,
+  listSpecialityOptions,
   updateSpecialityById,
   type Speciality
 } from "./repository.ts";
@@ -28,6 +30,10 @@ export type { Speciality };
 
 export function getSpecialities(query: ListQuery) {
   return listSpecialities(query);
+}
+
+export function getSpecialityOptions() {
+  return listSpecialityOptions();
 }
 
 export async function getSpeciality(id: string): Promise<Speciality> {
@@ -43,6 +49,7 @@ export async function createSpeciality(actor: Actor, input: SpecialityInput): Pr
 
   try {
     return await db.transaction(async (tx) => {
+      await assertPublicImages({ imageId: input.imageId }, tx);
       const created = await insertSpeciality({ ...input, slug }, tx);
       await recordAudit(tx, actor, {
         action: `${ENTITY}.create`,
@@ -70,6 +77,7 @@ export async function updateSpeciality(
     return await db.transaction(async (tx) => {
       const before = await findSpecialityForUpdate(id, tx);
       if (!before) error(404, "Speciality not found.");
+      await assertPublicImages({ imageId: input.imageId }, tx);
 
       const after = await updateSpecialityById(id, { ...input, slug }, tx);
 

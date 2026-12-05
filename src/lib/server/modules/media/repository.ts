@@ -1,4 +1,4 @@
-import { and, eq, lt, notExists } from "drizzle-orm";
+import { and, eq, inArray, lt, notExists } from "drizzle-orm";
 import { db, type Executor } from "#lib/server/db/index.ts";
 import { enquiryAttachment, media } from "#lib/server/db/schema/index.ts";
 
@@ -44,4 +44,17 @@ export async function findOrphanedDocuments(
       )
     )
     .limit(limit);
+}
+
+/** The ids, out of those given, that belong to public images. */
+export async function findPublicMediaIds(
+  ids: string[],
+  executor: Executor = db
+): Promise<string[]> {
+  const rows = await executor
+    .select({ id: media.id })
+    .from(media)
+    .where(and(inArray(media.id, ids), eq(media.visibility, "public")));
+
+  return rows.map((row) => row.id);
 }

@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "doctor_hospital_one_primary_idx" ON "doctor_hospital" USING btree ("doctor_id") WHERE "doctor_hospital"."is_primary";
