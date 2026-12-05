@@ -47,9 +47,10 @@ export const adminGuard: Handle = async ({ event, resolve }) => {
 
   if (!isStaffRole(user.role) || user.banned) error(403, "You do not have access to the admin.");
 
-  if (!user.twoFactorEnabled && !isWithin(pathname, ADMIN_TWO_FACTOR_SETUP)) {
-    redirect(303, ADMIN_TWO_FACTOR_SETUP);
-  }
+  const onSetupPage = isWithin(pathname, ADMIN_TWO_FACTOR_SETUP);
+  if (!user.twoFactorEnabled && !onSetupPage) redirect(303, ADMIN_TWO_FACTOR_SETUP);
+  // Enrolled already: setting up again would fail, so go to the dashboard.
+  if (user.twoFactorEnabled && onSetupPage) redirect(303, ADMIN);
 
   return resolve(event);
 };
