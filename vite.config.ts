@@ -4,6 +4,9 @@ import adapter from "@sveltejs/adapter-bun";
 import { sveltekit } from "@sveltejs/kit/vite";
 import { defineConfig } from "vite";
 
+// Bun loads `.env` before Vite starts, so this is available at dev and build time.
+const mediaOrigin = process.env.PUBLIC_MEDIA_ORIGIN as `https://${string}.${string}` | undefined;
+
 export default defineConfig({
   plugins: [
     enhancedImages(),
@@ -23,7 +26,7 @@ export default defineConfig({
           "script-src": ["self"],
           // Svelte transitions and UI libraries inject inline styles.
           "style-src": ["self", "unsafe-inline"],
-          "img-src": ["self", "data:", "blob:"],
+          "img-src": ["self", "data:", "blob:", ...(mediaOrigin ? [mediaOrigin] : [])],
           "font-src": ["self"],
           "connect-src": ["self"],
           "frame-src": ["none"],

@@ -26,3 +26,9 @@ if (!building) {
 export const db = drizzle({ client: pool, schema, casing: "snake_case" });
 
 export type Database = typeof db;
+
+/** A transaction handle, as passed to `db.transaction(async (tx) => …)`. */
+export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
+
+/** Repositories accept either, so callers can run them inside a transaction. */
+export type Executor = Database | Transaction;

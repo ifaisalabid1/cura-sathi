@@ -23,3 +23,6 @@ export const enquiryStatus = pgEnum("enquiry_status", [
   "lost",
   "spam"
 ]);
+
+/** Which bucket a file lives in. */
+export const mediaVisibility = pgEnum("media_visibility", ["public", "private"]);

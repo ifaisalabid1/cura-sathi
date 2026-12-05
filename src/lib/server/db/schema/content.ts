@@ -4,6 +4,7 @@ import { id, publishing, richContent, seo, slugCheck, timestamps, tsvector } fro
 import { user } from "./auth.ts";
 import { doctor, hospital, speciality, treatment } from "./catalogue.ts";
 import { publishStatus } from "./enums.ts";
+import { media } from "./media.ts";
 
 /* -------------------------------------- FAQs -------------------------------------- */
 
@@ -46,6 +47,7 @@ export const testimonial = pgTable(
     countryCode: char({ length: 2 }),
     quote: text().notNull(),
     rating: smallint(),
+    photoId: uuid().references(() => media.id, { onDelete: "set null" }),
     /** YouTube or other video URL. */
     videoUrl: text(),
     treatmentId: uuid().references(() => treatment.id, { onDelete: "set null" }),
@@ -74,6 +76,7 @@ export const blogPost = pgTable(
     title: text().notNull(),
     slug: text().notNull().unique(),
     excerpt: text(),
+    coverImageId: uuid().references(() => media.id, { onDelete: "set null" }),
     specialityId: uuid().references(() => speciality.id, { onDelete: "set null" }),
     authorId: text().references(() => user.id, { onDelete: "set null" }),
     /** Doctor who medically reviewed the article (E-E-A-T for health content). */

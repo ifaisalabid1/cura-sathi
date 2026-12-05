@@ -2,6 +2,7 @@ import { sql, type SQL } from "drizzle-orm";
 import { boolean, index, pgTable, primaryKey, smallint, text, uuid } from "drizzle-orm/pg-core";
 import { id, publishing, richContent, seo, slugCheck, timestamps, tsvector } from "../columns.ts";
 import { city } from "./locations.ts";
+import { media } from "./media.ts";
 
 /** Weighted English search document: `a` ranks above `b`. */
 const searchDocument = (a: SQL, b: SQL): SQL =>
@@ -16,6 +17,7 @@ export const speciality = pgTable(
     name: text().notNull(),
     slug: text().notNull().unique(),
     summary: text(),
+    imageId: uuid().references(() => media.id, { onDelete: "set null" }),
     sortOrder: smallint().notNull().default(0),
     ...richContent,
     ...seo,
@@ -49,6 +51,7 @@ export const treatment = pgTable(
     hospitalStayDays: smallint(),
     /** Typical total stay in India, including recovery. */
     totalStayDays: smallint(),
+    imageId: uuid().references(() => media.id, { onDelete: "set null" }),
     ...richContent,
     ...seo,
     ...publishing,
@@ -86,6 +89,8 @@ export const hospital = pgTable(
       .notNull()
       .default(sql`'{}'::text[]`),
     summary: text(),
+    logoId: uuid().references(() => media.id, { onDelete: "set null" }),
+    coverImageId: uuid().references(() => media.id, { onDelete: "set null" }),
     featured: boolean().notNull().default(false),
     ...richContent,
     ...seo,
@@ -121,6 +126,7 @@ export const doctor = pgTable(
       .notNull()
       .default(sql`'{}'::text[]`),
     summary: text(),
+    photoId: uuid().references(() => media.id, { onDelete: "set null" }),
     featured: boolean().notNull().default(false),
     ...richContent,
     ...seo,
@@ -137,6 +143,24 @@ export const doctor = pgTable(
 );
 
 /* ------------------------------ Many-to-many links -------------------------------- */
+
+/** Ordered photo gallery on a hospital page. */
+export const hospitalImage = pgTable(
+  "hospital_image",
+  {
+    hospitalId: uuid()
+      .notNull()
+      .references(() => hospital.id, { onDelete: "cascade" }),
+    mediaId: uuid()
+      .notNull()
+      .references(() => media.id, { onDelete: "cascade" }),
+    sortOrder: smallint().notNull().default(0)
+  },
+  (t) => [
+    primaryKey({ columns: [t.hospitalId, t.mediaId] }),
+    index("hospital_image_media_idx").on(t.mediaId)
+  ]
+);
 
 export const hospitalSpeciality = pgTable(
   "hospital_speciality",

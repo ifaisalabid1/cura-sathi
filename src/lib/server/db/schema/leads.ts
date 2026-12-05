@@ -8,6 +8,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   smallint,
   text,
   timestamp,
@@ -17,6 +18,7 @@ import { id, timestamps } from "../columns.ts";
 import { user } from "./auth.ts";
 import { doctor, hospital, treatment } from "./catalogue.ts";
 import { enquirySource, enquiryStatus } from "./enums.ts";
+import { media } from "./media.ts";
 
 /** Marketing attribution captured when the enquiry form is submitted. */
 export type EnquiryAttribution = {
@@ -84,4 +86,21 @@ export const enquiryNote = pgTable(
     createdAt: timestamps.createdAt
   },
   (t) => [index("enquiry_note_enquiry_idx").on(t.enquiryId, t.createdAt)]
+);
+
+/** Medical reports sent by the patient. The files live in the private bucket. */
+export const enquiryAttachment = pgTable(
+  "enquiry_attachment",
+  {
+    enquiryId: uuid()
+      .notNull()
+      .references(() => enquiry.id, { onDelete: "cascade" }),
+    mediaId: uuid()
+      .notNull()
+      .references(() => media.id, { onDelete: "restrict" })
+  },
+  (t) => [
+    primaryKey({ columns: [t.enquiryId, t.mediaId] }),
+    index("enquiry_attachment_media_idx").on(t.mediaId)
+  ]
 );

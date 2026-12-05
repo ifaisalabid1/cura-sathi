@@ -1,0 +1,117 @@
+import slugify from "@sindresorhus/slugify";
+import { isStillReferenced } from "#lib/server/db/errors.ts";
+import { ValidationError } from "#lib/server/errors.ts";
+import { logger } from "#lib/server/logger.ts";
+import { buckets, type Visibility } from "#lib/server/storage.ts";
+import { inspectFile, type InspectedFile } from "./inspect.ts";
+import { deleteMediaById, insertMedia, type Media } from "./repository.ts";
+
+/** `2026/12` — groups objects by upload month so buckets stay browsable. */
+function monthPrefix(date = new Date()): string {
+  return `${date.getUTCFullYear()}/${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+function randomSuffix(): string {
+  return Buffer.from(crypto.getRandomValues(new Uint8Array(6)))
+    .toString("base64url")
+    .toLowerCase();
+}
+
+/** Readable, SEO-friendly key for public images: `images/2026/12/apollo-hospital-delhi-x1y2z3.webp`. */
+function publicImageKey(name: string, extension: string): string {
+  const base = slugify(name).slice(0, 60).replace(/-+$/, "") || "image";
+  return `images/${monthPrefix()}/${base}-${randomSuffix()}.${extension}`;
+}
+
+/** Opaque key for patient documents: nothing about the patient or file name leaks into it. */
+function privateDocumentKey(extension: string): string {
+  return `documents/${monthPrefix()}/${Bun.randomUUIDv7()}.${extension}`;
+}
+
+/** Writes the object, then records it. If recording fails, the object is removed again. */
+async function store(
+  visibility: Visibility,
+  key: string,
+  file: InspectedFile,
+  extra: { alt?: string | null; uploadedById: string | null }
+): Promise<Media> {
+  await buckets[visibility].write(key, file.bytes, { type: file.mimeType });
+
+  try {
+    return await insertMedia({
+      visibility,
+      key,
+      mimeType: file.mimeType,
+      sizeBytes: file.sizeBytes,
+      width: file.width,
+      height: file.height,
+      originalName: file.originalName,
+      ...extra
+    });
+  } catch (err) {
+    await buckets[visibility].delete(key);
+    throw err;
+  }
+}
+
+/** Uploads a public image (hospital photo, doctor portrait, blog cover…). */
+export async function uploadImage(
+  file: File,
+  { alt, uploadedById }: { alt: string; uploadedById: string | null }
+): Promise<Media> {
+  const inspected = await inspectFile(file, "image");
+  const key = publicImageKey(
+    alt || inspected.originalName.replace(/\.[^.]+$/, ""),
+    inspected.extension
+  );
+
+  return store("public", key, inspected, { alt, uploadedById });
+}
+
+/** Uploads a private patient document (medical report, scan, prescription). */
+export async function uploadDocument(
+  file: File,
+  { uploadedById }: { uploadedById: string | null }
+): Promise<Media> {
+  const inspected = await inspectFile(file, "document");
+
+  return store("private", privateDocumentKey(inspected.extension), inspected, { uploadedById });
+}
+
+/**
+ * Removes the record first (references to it are cleared by `on delete set null`),
+ * then the object. A leftover object is harmless; a record without its object is not.
+ */
+export async function deleteMedia(id: string): Promise<void> {
+  let deleted: Media | undefined;
+
+  try {
+    deleted = await deleteMediaById(id);
+  } catch (err) {
+    if (isStillReferenced(err)) {
+      throw new ValidationError("This file is attached to an enquiry and cannot be deleted.");
+    }
+    throw err;
+  }
+
+  if (!deleted) return;
+
+  try {
+    await buckets[deleted.visibility].delete(deleted.key);
+  } catch (err) {
+    logger.warn({ err, key: deleted.key }, "media object left in bucket after record was deleted");
+  }
+}
+
+/** A short-lived link for staff to download a private document. */
+export function documentDownloadUrl(item: Media, expiresInSeconds = 300): string {
+  if (item.visibility !== "private")
+    throw new Error("Public media is served from the media domain.");
+
+  const filename = (item.originalName ?? `document-${item.id}`).replace(/["\\\r\n]/g, "");
+
+  return buckets.private.presign(item.key, {
+    expiresIn: expiresInSeconds,
+    contentDisposition: `attachment; filename="${filename}"`
+  });
+}
