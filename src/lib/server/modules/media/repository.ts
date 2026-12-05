@@ -1,6 +1,6 @@
-import { eq } from "drizzle-orm";
+import { and, eq, lt, notExists } from "drizzle-orm";
 import { db, type Executor } from "#lib/server/db/index.ts";
-import { media } from "#lib/server/db/schema/index.ts";
+import { enquiryAttachment, media } from "#lib/server/db/schema/index.ts";
 
 export type Media = typeof media.$inferSelect;
 export type NewMedia = typeof media.$inferInsert;
@@ -23,4 +23,25 @@ export async function deleteMediaById(
 ): Promise<Media | undefined> {
   const [row] = await executor.delete(media).where(eq(media.id, id)).returning();
   return row;
+}
+
+/** Private documents not attached to any enquiry, uploaded before `olderThan`. */
+export async function findOrphanedDocuments(
+  olderThan: Date,
+  limit: number,
+  executor: Executor = db
+): Promise<Media[]> {
+  return executor
+    .select()
+    .from(media)
+    .where(
+      and(
+        eq(media.visibility, "private"),
+        lt(media.createdAt, olderThan),
+        notExists(
+          executor.select().from(enquiryAttachment).where(eq(enquiryAttachment.mediaId, media.id))
+        )
+      )
+    )
+    .limit(limit);
 }

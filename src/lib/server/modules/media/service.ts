@@ -4,7 +4,7 @@ import { ValidationError } from "#lib/server/errors.ts";
 import { logger } from "#lib/server/logger.ts";
 import { buckets, type Visibility } from "#lib/server/storage.ts";
 import { inspectFile, type InspectedFile } from "./inspect.ts";
-import { deleteMediaById, insertMedia, type Media } from "./repository.ts";
+import { deleteMediaById, findOrphanedDocuments, insertMedia, type Media } from "./repository.ts";
 
 /** `2026/12` — groups objects by upload month so buckets stay browsable. */
 function monthPrefix(date = new Date()): string {
@@ -114,4 +114,21 @@ export function documentDownloadUrl(item: Media, expiresInSeconds = 300): string
     expiresIn: expiresInSeconds,
     contentDisposition: `attachment; filename="${filename}"`
   });
+}
+
+/**
+ * Deletes patient documents that never got attached to an enquiry (an upload
+ * whose form failed afterwards) or whose enquiry was deleted. Waits a day first
+ * so in-flight submissions are never touched.
+ */
+export async function purgeOrphanedDocuments(batchSize = 100): Promise<number> {
+  const olderThan = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  let removed = 0;
+
+  for (;;) {
+    const orphans = await findOrphanedDocuments(olderThan, batchSize);
+    for (const item of orphans) await deleteMedia(item.id);
+    removed += orphans.length;
+    if (orphans.length < batchSize) return removed;
+  }
 }

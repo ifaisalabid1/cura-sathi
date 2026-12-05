@@ -57,6 +57,32 @@ export const variables = defineEnvVars({
     static: true,
     schema: required(z.url({ protocol: /^https?$/ }).transform((url) => url.replace(/\/$/, "")))
   },
+  SMTP_HOST: {
+    description:
+      "SMTP server. Amazon SES: `email-smtp.ap-south-1.amazonaws.com`. Dev: `localhost` (Mailpit).",
+    schema: required(z.string().min(1))
+  },
+  SMTP_PORT: {
+    description: "587 (STARTTLS) for SES, 1025 for Mailpit. Defaults to 587.",
+    schema: z.coerce.number<string | undefined>().int().positive().default(587)
+  },
+  SMTP_USER: {
+    description: "SMTP username (SES SMTP credentials). Leave empty for Mailpit.",
+    schema: z.string().optional()
+  },
+  SMTP_PASSWORD: {
+    description: "SMTP password (SES SMTP credentials). Leave empty for Mailpit.",
+    schema: z.string().optional()
+  },
+  EMAIL_FROM: {
+    description:
+      "Sender shown to recipients, e.g. `Bondhu Care <care@bondhucare.com>`. Must be a verified SES identity.",
+    schema: required(z.string().min(3))
+  },
+  STAFF_INBOX: {
+    description: "Where new-enquiry alerts are sent, e.g. `cases@bondhucare.com`.",
+    schema: required(z.email())
+  },
   LOG_LEVEL: {
     description: "Minimum pino log level. Defaults to `info`.",
     schema: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info")

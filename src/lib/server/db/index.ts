@@ -1,6 +1,6 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
-import { building } from "$app/env";
+import { building, dev } from "$app/env";
 import { DATABASE_URL } from "$app/env/private";
 import { logger } from "#lib/server/logger.ts";
 import * as schema from "./schema/index.ts";
@@ -16,7 +16,7 @@ const pool = new Pool({
 // An idle client can error (e.g. Postgres restarts). Without a listener this crashes the process.
 pool.on("error", (err) => logger.error({ err }, "idle postgres client error"));
 
-if (!building) {
+if (!dev && !building) {
   // adapter-bun emits this after it stops accepting requests and in-flight ones finish.
   process.once("sveltekit:shutdown", () => {
     void pool.end().then(() => logger.info("postgres pool closed"));

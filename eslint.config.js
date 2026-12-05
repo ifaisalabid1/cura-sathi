@@ -37,8 +37,9 @@ export default defineConfig(
     }
   },
   {
-    // Override or add rule settings here, such as:
-    // 'svelte/button-has-type': 'error'
-    rules: {}
+    // Emails are rendered to HTML strings and opened outside the app, so links must be
+    // absolute URLs rather than paths passed through `resolve()`.
+    files: ["src/lib/server/email/templates/**/*.svelte"],
+    rules: { "svelte/no-navigation-without-resolve": "off" }
   }
 );
