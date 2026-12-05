@@ -21,7 +21,8 @@ export async function movedOrNotFound(url: URL, message = "Page not found."): Pr
  */
 export const searchEngines: Handle = async ({ event, resolve }) => {
   const response = await resolve(event);
-  const { pathname, search } = event.url;
+  // Not `search`: reading it throws on prerendered pages.
+  const { pathname } = event.url;
 
   if (isWithin(pathname, ADMIN)) {
     return withHeaders(response, { "x-robots-tag": "noindex, nofollow" });
@@ -34,5 +35,5 @@ export const searchEngines: Handle = async ({ event, resolve }) => {
   const moved = await findMovedPage(pathname);
   if (!moved) return response;
 
-  redirect(moved.statusCode, moved.toPath + search);
+  redirect(moved.statusCode, moved.toPath + event.url.search);
 };

@@ -28,7 +28,8 @@ export const authentication: Handle = async ({ event, resolve }) => {
  * Runs on page and `__data.json` requests, so it also protects client-side navigation.
  */
 export const adminGuard: Handle = async ({ event, resolve }) => {
-  const { pathname, search } = event.url;
+  // Not `search`: reading it throws on prerendered pages.
+  const { pathname } = event.url;
   if (!isWithin(pathname, ADMIN)) return resolve(event);
 
   const { user } = event.locals;
@@ -40,7 +41,7 @@ export const adminGuard: Handle = async ({ event, resolve }) => {
   }
 
   if (!user) {
-    const redirectTo = encodeURIComponent(pathname + search);
+    const redirectTo = encodeURIComponent(pathname + event.url.search);
     redirect(303, `${ADMIN_LOGIN}?redirectTo=${redirectTo}`);
   }
 
