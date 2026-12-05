@@ -1,5 +1,13 @@
 import type { Executor } from "#lib/server/db/index.ts";
-import { deleteRedirectFrom, retargetRedirects, upsertRedirect } from "./repository.ts";
+import {
+  deleteRedirectFrom,
+  recordRedirectHit,
+  retargetRedirects,
+  upsertRedirect,
+  type RedirectStatus
+} from "./repository.ts";
+
+export type { RedirectStatus };
 
 /**
  * Keeps an old public URL working after its page moves, so search rankings and
@@ -15,4 +23,9 @@ export async function redirectMovedPage(
   // Older URLs of this page go straight to the new one, never through a chain.
   await retargetRedirects(fromPath, toPath, executor);
   await upsertRedirect(fromPath, toPath, executor);
+}
+
+/** The new location of a page that moved from `path`, if it did. */
+export function findMovedPage(path: string) {
+  return recordRedirectHit(path);
 }

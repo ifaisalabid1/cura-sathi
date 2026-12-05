@@ -7,6 +7,7 @@ import { logger } from "#lib/server/logger.ts";
 import { adminGuard, authentication } from "#lib/server/http/authentication.ts";
 import { requestContext } from "#lib/server/http/request-context.ts";
 import { securityHeaders } from "#lib/server/http/security-headers.ts";
+import { searchEngines } from "#lib/server/http/seo.ts";
 
 /** In dev, editing server code re-runs `init` with fresh modules: remember how to stop the old workers. */
 const devState = globalThis as { stopPreviousJobs?: () => Promise<void> };
@@ -27,7 +28,13 @@ export const init: ServerInit = async () => {
   await startJobs();
 };
 
-export const handle = sequence(requestContext, securityHeaders, authentication, adminGuard);
+export const handle = sequence(
+  requestContext,
+  securityHeaders,
+  searchEngines,
+  authentication,
+  adminGuard
+);
 
 export const handleError: HandleServerError = ({ kind, error, event }) => {
   // `app` errors come from `error(...)` and `framework` errors (404, 405…) are safe to show as-is.
