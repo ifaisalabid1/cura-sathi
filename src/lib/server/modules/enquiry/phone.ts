@@ -15,10 +15,3 @@ export function toE164(phone: string, country: CountryCode): string | undefined 
   const parsed = parsePhoneNumberFromString(phone, country);
   return parsed?.isValid() ? parsed.number : undefined;
 }
-
-const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
-
-/** `BD` → `Bangladesh`. */
-export function countryName(code: string): string {
-  return regionNames.of(code) ?? code;
-}

@@ -5,6 +5,7 @@
   import { page } from "$app/state";
   import type { Path } from "$app/types";
   import ChevronsUpDownIcon from "@lucide/svelte/icons/chevrons-up-down";
+  import InboxIcon from "@lucide/svelte/icons/inbox";
   import LayoutDashboardIcon from "@lucide/svelte/icons/layout-dashboard";
   import LogOutIcon from "@lucide/svelte/icons/log-out";
   import { toast } from "svelte-sonner";
@@ -30,7 +31,13 @@
   let { user }: { user: User } = $props();
 
   const nav: NavItem[] = [
-    { label: "Dashboard", path: "admin", icon: LayoutDashboardIcon, exact: true }
+    { label: "Dashboard", path: "admin", icon: LayoutDashboardIcon, exact: true },
+    {
+      label: "Enquiries",
+      path: "admin/enquiries",
+      icon: InboxIcon,
+      permissions: { enquiry: ["read"] }
+    }
   ];
 
   const visibleNav = $derived(

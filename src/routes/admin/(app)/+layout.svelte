@@ -8,7 +8,8 @@
 
 <Sidebar.Provider open={data.sidebarOpen}>
   <AppSidebar user={data.user} />
-  <Sidebar.Inset>
+  <!-- `min-w-0` lets wide content, such as tables, scroll inside the page instead of widening it. -->
+  <Sidebar.Inset class="min-w-0">
     <header class="flex h-14 shrink-0 items-center gap-2 border-b px-4">
       <Sidebar.Trigger class="-ms-1" />
     </header>

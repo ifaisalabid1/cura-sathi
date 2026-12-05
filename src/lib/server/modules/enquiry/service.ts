@@ -9,7 +9,8 @@ import { logger } from "#lib/server/logger.ts";
 import { enquiryLimiter, withinLimit } from "#lib/server/rate-limit.ts";
 import { verifyTurnstile } from "#lib/server/turnstile.ts";
 import { uploadDocument } from "../media/service.ts";
-import { countryName, toE164 } from "./phone.ts";
+import { countryName } from "#lib/format.ts";
+import { toE164 } from "./phone.ts";
 import {
   findPublishedContext,
   insertAttachments,

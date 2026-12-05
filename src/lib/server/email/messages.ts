@@ -1,10 +1,8 @@
+import { caseNumber } from "#lib/enquiry-workflow.ts";
 import { renderEmail, type EmailContent } from "./render.ts";
 import EnquiryReceived from "./templates/EnquiryReceived.svelte";
 import NewEnquiryAlert from "./templates/NewEnquiryAlert.svelte";
 import PasswordReset from "./templates/PasswordReset.svelte";
-
-/** Formats an enquiry number as staff and patients see it. */
-export const caseNumber = (number: number) => `BC-${number}`;
 
 /** Auto-reply to the patient. */
 export function enquiryReceivedEmail(props: {

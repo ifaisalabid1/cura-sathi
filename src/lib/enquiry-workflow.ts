@@ -1,6 +1,19 @@
-import type { enquiryStatus } from "#lib/server/db/schema/enums.ts";
+import type { enquirySource, enquiryStatus } from "#lib/server/db/schema/enums.ts";
 
 export type EnquiryStatus = (typeof enquiryStatus.enumValues)[number];
+
+export type EnquirySource = (typeof enquirySource.enumValues)[number];
+
+export const SOURCE_LABELS: Record<EnquirySource, string> = {
+  website: "Website",
+  whatsapp: "WhatsApp",
+  phone: "Phone",
+  email: "Email",
+  referral: "Referral"
+};
+
+/** A case number as staff and patients see it: `BC-1042`. */
+export const caseNumber = (number: number) => `BC-${number}`;
 
 export const STATUS_LABELS: Record<EnquiryStatus, string> = {
   new: "New",
