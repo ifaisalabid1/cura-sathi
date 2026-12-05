@@ -1,5 +1,5 @@
 import { error } from "@sveltejs/kit";
-import { can, type Permissions } from "#lib/server/permissions.ts";
+import { can, type Permissions } from "#lib/permissions.ts";
 
 /** The staff member performing an action. Recorded in the audit log. */
 export type Actor = {

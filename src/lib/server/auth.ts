@@ -7,7 +7,7 @@ import { twoFactor } from "better-auth/plugins/two-factor";
 import { sveltekitCookies } from "better-auth/svelte-kit";
 import { getRequestEvent } from "$app/server";
 import { db } from "#lib/server/db/index.ts";
-import { ac, roles } from "#lib/server/permissions.ts";
+import { ac, roles } from "#lib/permissions.ts";
 
 export const auth = betterAuth({
   appName: "Bondhu Care",

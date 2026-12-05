@@ -1,0 +1,143 @@
+<script lang="ts">
+  import type { Component } from "svelte";
+  import { goto } from "$app/navigation";
+  import { resolve } from "$app/paths";
+  import { page } from "$app/state";
+  import type { Path } from "$app/types";
+  import ChevronsUpDownIcon from "@lucide/svelte/icons/chevrons-up-down";
+  import LayoutDashboardIcon from "@lucide/svelte/icons/layout-dashboard";
+  import LogOutIcon from "@lucide/svelte/icons/log-out";
+  import { toast } from "svelte-sonner";
+  import { isWithin } from "#lib/admin-paths.ts";
+  import { authClient, authErrorMessage } from "#lib/auth-client.ts";
+  import * as Avatar from "#lib/components/ui/avatar/index.ts";
+  import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.ts";
+  import * as Sidebar from "#lib/components/ui/sidebar/index.ts";
+  import { can, isStaffRole, ROLE_LABELS, type Permissions } from "#lib/permissions.ts";
+
+  type User = { name: string; email: string; role: string | null };
+
+  type NavItem = {
+    label: string;
+    path: Path;
+    icon: Component;
+    /** Shown only to roles with these permissions. Pages check again on the server. */
+    permissions?: Permissions;
+    /** Active only on this exact path, not the pages below it. */
+    exact?: boolean;
+  };
+
+  let { user }: { user: User } = $props();
+
+  const nav: NavItem[] = [
+    { label: "Dashboard", path: "admin", icon: LayoutDashboardIcon, exact: true }
+  ];
+
+  const visibleNav = $derived(
+    nav.filter((item) => !item.permissions || can(user.role, item.permissions))
+  );
+
+  const initials = $derived(
+    user.name
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((word) => word[0]?.toUpperCase())
+      .join("")
+  );
+
+  function isActive(item: NavItem): boolean {
+    const { pathname } = page.url;
+    const href = resolve(item.path);
+    return item.exact ? pathname === href : isWithin(pathname, href);
+  }
+
+  async function signOut() {
+    const { error } = await authClient.signOut();
+    if (error) {
+      toast.error(authErrorMessage(error));
+      return;
+    }
+
+    await goto(resolve("admin/login"));
+  }
+</script>
+
+<Sidebar.Root>
+  <Sidebar.Header>
+    <Sidebar.Menu>
+      <Sidebar.MenuItem>
+        <Sidebar.MenuButton size="lg">
+          {#snippet child({ props })}
+            <a href={resolve("admin")} {...props}>
+              <span class="font-semibold">Bondhu Care</span>
+            </a>
+          {/snippet}
+        </Sidebar.MenuButton>
+      </Sidebar.MenuItem>
+    </Sidebar.Menu>
+  </Sidebar.Header>
+
+  <Sidebar.Content>
+    <Sidebar.Group>
+      <Sidebar.GroupContent>
+        <Sidebar.Menu>
+          {#each visibleNav as item (item.path)}
+            <Sidebar.MenuItem>
+              <Sidebar.MenuButton isActive={isActive(item)}>
+                {#snippet child({ props })}
+                  <a href={resolve(item.path)} {...props}>
+                    <item.icon />
+                    <span>{item.label}</span>
+                  </a>
+                {/snippet}
+              </Sidebar.MenuButton>
+            </Sidebar.MenuItem>
+          {/each}
+        </Sidebar.Menu>
+      </Sidebar.GroupContent>
+    </Sidebar.Group>
+  </Sidebar.Content>
+
+  <Sidebar.Footer>
+    <Sidebar.Menu>
+      <Sidebar.MenuItem>
+        <DropdownMenu.Root>
+          <DropdownMenu.Trigger>
+            {#snippet child({ props })}
+              <Sidebar.MenuButton size="lg" {...props}>
+                <Avatar.Root>
+                  <Avatar.Fallback>{initials}</Avatar.Fallback>
+                </Avatar.Root>
+                <span class="grid flex-1 text-left text-sm leading-tight">
+                  <span class="truncate font-medium">{user.name}</span>
+                  <span class="truncate text-xs text-muted-foreground">
+                    {isStaffRole(user.role) ? ROLE_LABELS[user.role] : user.email}
+                  </span>
+                </span>
+                <ChevronsUpDownIcon class="ms-auto" />
+              </Sidebar.MenuButton>
+            {/snippet}
+          </DropdownMenu.Trigger>
+          <DropdownMenu.Content
+            side="top"
+            align="start"
+            class="w-(--bits-dropdown-menu-anchor-width)"
+          >
+            <DropdownMenu.Group>
+              <DropdownMenu.Label class="truncate font-normal text-muted-foreground">
+                {user.email}
+              </DropdownMenu.Label>
+            </DropdownMenu.Group>
+            <DropdownMenu.Separator />
+            <DropdownMenu.Group>
+              <DropdownMenu.Item onSelect={signOut}>
+                <LogOutIcon />
+                Sign out
+              </DropdownMenu.Item>
+            </DropdownMenu.Group>
+          </DropdownMenu.Content>
+        </DropdownMenu.Root>
+      </Sidebar.MenuItem>
+    </Sidebar.Menu>
+  </Sidebar.Footer>
+</Sidebar.Root>

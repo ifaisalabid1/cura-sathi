@@ -3,7 +3,7 @@ import type { Handle } from "@sveltejs/kit/hooks";
 import { building } from "$app/env";
 import { svelteKitHandler } from "better-auth/svelte-kit";
 import { auth } from "#lib/server/auth.ts";
-import { isStaffRole } from "#lib/server/permissions.ts";
+import { isStaffRole } from "#lib/permissions.ts";
 import { ADMIN, ADMIN_LOGIN, ADMIN_TWO_FACTOR_SETUP, isWithin } from "#lib/admin-paths.ts";
 
 /**

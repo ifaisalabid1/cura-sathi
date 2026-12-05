@@ -47,6 +47,12 @@ export type Permissions = Parameters<(typeof roles)[StaffRole]["authorize"]>[0];
 
 export const STAFF_ROLES = Object.keys(roles) as StaffRole[];
 
+export const ROLE_LABELS: Record<StaffRole, string> = {
+  admin: "Admin",
+  editor: "Editor",
+  case_manager: "Case manager"
+};
+
 export function isStaffRole(role: string | null | undefined): role is StaffRole {
   return role != null && Object.hasOwn(roles, role);
 }

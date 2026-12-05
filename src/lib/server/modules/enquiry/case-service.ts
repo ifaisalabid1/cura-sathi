@@ -7,7 +7,7 @@ import { enquiryReceivedEmail } from "#lib/server/email/messages.ts";
 import { ValidationError } from "#lib/server/errors.ts";
 import { queueEmail } from "#lib/server/jobs/index.ts";
 import { logger } from "#lib/server/logger.ts";
-import { can, STAFF_ROLES } from "#lib/server/permissions.ts";
+import { can, STAFF_ROLES } from "#lib/permissions.ts";
 import { canMoveTo, STATUS_LABELS } from "#lib/enquiry-workflow.ts";
 import { changesBetween, recordAudit, redactAudit } from "../audit/service.ts";
 import { documentDownloadUrl } from "../media/service.ts";
