@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import type { Executor } from "#lib/server/db/index.ts";
 import type { Actor } from "#lib/server/modules/shared/actor.ts";
-import { insertAuditLog } from "./repository.ts";
+import { clearAuditChanges, insertAuditLog } from "./repository.ts";
 
 export type Changes = Record<string, { from: unknown; to: unknown }>;
 
@@ -39,4 +39,16 @@ export async function recordAudit(
   entry: { action: string; entityType: string; entityId: string; changes?: Changes }
 ): Promise<void> {
   await insertAuditLog({ actorId: actor.id, ipAddress: actor.ipAddress, ...entry }, executor);
+}
+
+/**
+ * Removes personal data an entity's audit entries may hold (e.g. a corrected phone
+ * number), for erasure requests. The entries themselves stay.
+ */
+export async function redactAudit(
+  executor: Executor,
+  entityType: string,
+  entityId: string
+): Promise<void> {
+  await clearAuditChanges(entityType, entityId, executor);
 }

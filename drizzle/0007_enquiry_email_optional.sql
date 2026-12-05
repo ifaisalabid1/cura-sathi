@@ -1,0 +1,1 @@
+ALTER TABLE "enquiry" ALTER COLUMN "email" DROP NOT NULL;

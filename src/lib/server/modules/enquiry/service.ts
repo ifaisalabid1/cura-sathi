@@ -58,7 +58,7 @@ async function notifyNewEnquiry(saved: Enquiry, treatment: string | null): Promi
     ]);
 
     // Replies from the patient (often with reports attached) go to the case team.
-    await queueEmail({ ...autoReply, to: saved.email, replyTo: STAFF_INBOX });
+    if (saved.email) await queueEmail({ ...autoReply, to: saved.email, replyTo: STAFF_INBOX });
     await queueEmail({ ...alert, to: STAFF_INBOX });
   } catch (err) {
     logger.error({ err, enquiryId: saved.id }, "could not queue enquiry emails");

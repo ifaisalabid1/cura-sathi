@@ -36,8 +36,8 @@ export const enquiry = pgTable(
     /** Human-friendly case number shown to staff and patients, e.g. BC-1001. */
     number: integer().notNull().unique().generatedAlwaysAsIdentity({ startWith: 1001 }),
     fullName: text().notNull(),
-    /** Stored lowercase. */
-    email: text().notNull(),
+    /** Stored lowercase. Optional for leads staff log by hand (a WhatsApp lead may have none). */
+    email: text(),
     /** E.164, e.g. +8801712345678. */
     phone: text().notNull(),
     whatsappAvailable: boolean().notNull().default(true),
