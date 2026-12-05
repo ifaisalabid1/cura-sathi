@@ -14,7 +14,8 @@ export const authClient = createAuthClient({
 const MESSAGES: Record<string, string> = {
   INVALID_CODE: "That code is not correct. Check your authenticator app and try again.",
   INVALID_BACKUP_CODE: "That backup code is not valid, or it has already been used.",
-  INVALID_TWO_FACTOR_COOKIE: "This sign-in has expired. Go back and sign in again."
+  INVALID_TWO_FACTOR_COOKIE: "This sign-in has expired. Go back and sign in again.",
+  INVALID_TOKEN: "This link has expired or has already been used. Ask for a new one."
 };
 
 /** A message staff can act on, for an error returned by an `authClient` call. */

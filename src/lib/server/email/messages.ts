@@ -1,6 +1,7 @@
 import { renderEmail, type EmailContent } from "./render.ts";
 import EnquiryReceived from "./templates/EnquiryReceived.svelte";
 import NewEnquiryAlert from "./templates/NewEnquiryAlert.svelte";
+import PasswordReset from "./templates/PasswordReset.svelte";
 
 /** Formats an enquiry number as staff and patients see it. */
 export const caseNumber = (number: number) => `BC-${number}`;
@@ -36,4 +37,9 @@ export function newEnquiryAlertEmail(props: {
     { ...props, caseNumber: number },
     `New enquiry ${number}: ${props.treatment ?? "General"} (${props.country})`
   );
+}
+
+/** Link to choose a new password, sent to a staff member who asked for one. */
+export function passwordResetEmail(props: { name: string; url: string }): Promise<EmailContent> {
+  return renderEmail(PasswordReset, props, "Reset your Bondhu Care password");
 }

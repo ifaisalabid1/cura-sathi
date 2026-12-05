@@ -6,6 +6,7 @@ export function isWithin(pathname: string, base: string): boolean {
 export const ADMIN = "/admin";
 export const ADMIN_LOGIN = "/admin/login";
 export const ADMIN_TWO_FACTOR_SETUP = "/admin/two-factor/setup";
+export const ADMIN_PASSWORD_RESET = "/admin/password-reset";
 
 export const ADMIN_ENQUIRIES = "/admin/enquiries";
 

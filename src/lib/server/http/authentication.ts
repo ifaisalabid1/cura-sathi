@@ -4,7 +4,13 @@ import { building } from "$app/env";
 import { svelteKitHandler } from "better-auth/svelte-kit";
 import { auth } from "#lib/server/auth.ts";
 import { isStaffRole } from "#lib/permissions.ts";
-import { ADMIN, ADMIN_LOGIN, ADMIN_TWO_FACTOR_SETUP, isWithin } from "#lib/admin-paths.ts";
+import {
+  ADMIN,
+  ADMIN_LOGIN,
+  ADMIN_PASSWORD_RESET,
+  ADMIN_TWO_FACTOR_SETUP,
+  isWithin
+} from "#lib/admin-paths.ts";
 
 /**
  * Serves better-auth's `/api/auth/*` endpoints and loads the session for admin pages.
@@ -39,6 +45,9 @@ export const adminGuard: Handle = async ({ event, resolve }) => {
     if (user?.twoFactorEnabled) redirect(303, ADMIN);
     return resolve(event);
   }
+
+  // Open to everyone: it's how a forgotten password gets replaced.
+  if (isWithin(pathname, ADMIN_PASSWORD_RESET)) return resolve(event);
 
   if (!user) {
     const redirectTo = encodeURIComponent(pathname + event.url.search);

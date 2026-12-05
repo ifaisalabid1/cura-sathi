@@ -1,4 +1,4 @@
-import type { Job } from "pg-boss";
+import type { Job, SendOptions } from "pg-boss";
 import { EMAIL_FROM } from "$app/env/private";
 import type { EmailContent } from "#lib/server/email/render.ts";
 import { mailer } from "#lib/server/email/transport.ts";
@@ -23,9 +23,12 @@ export const sendEmailQueue = {
   deleteAfterSeconds: 60 * 60 * 24 * 3
 };
 
-/** Queues an email. It is sent in the background and retried if SMTP fails. */
-export async function queueEmail(email: EmailJob): Promise<void> {
-  await boss.send(SEND_EMAIL, email);
+/**
+ * Queues an email. It is sent in the background and retried if SMTP fails.
+ * `options` override the queue's retry and retention settings for this email.
+ */
+export async function queueEmail(email: EmailJob, options?: SendOptions): Promise<void> {
+  await boss.send(SEND_EMAIL, email, options);
 }
 
 export async function sendEmail([job]: Job<EmailJob>[]): Promise<void> {

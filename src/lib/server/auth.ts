@@ -7,7 +7,13 @@ import { twoFactor } from "better-auth/plugins/two-factor";
 import { sveltekitCookies } from "better-auth/svelte-kit";
 import { getRequestEvent } from "$app/server";
 import { db } from "#lib/server/db/index.ts";
+import { passwordResetEmail } from "#lib/server/email/messages.ts";
+import { queueEmail } from "#lib/server/jobs/send-email.ts";
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "#lib/password-policy.ts";
 import { ac, roles } from "#lib/permissions.ts";
+
+/** Reset links work for an hour. */
+const RESET_LINK_SECONDS = 60 * 60;
 
 export const auth = betterAuth({
   appName: "Bondhu Care",
@@ -18,8 +24,18 @@ export const auth = betterAuth({
     enabled: true,
     // Staff accounts are created by an admin, never by public sign-up.
     disableSignUp: true,
-    minPasswordLength: 12,
-    revokeSessionsOnPasswordReset: true
+    minPasswordLength: PASSWORD_MIN_LENGTH,
+    maxPasswordLength: PASSWORD_MAX_LENGTH,
+    resetPasswordTokenExpiresIn: RESET_LINK_SECONDS,
+    revokeSessionsOnPasswordReset: true,
+    sendResetPassword: async ({ user, url }) => {
+      await queueEmail(
+        { ...(await passwordResetEmail({ name: user.name, url })), to: user.email },
+        // A late email holds a dead link, so give up after about 8 minutes of retries,
+        // and drop the job (and its link) from the database once the link has expired.
+        { retryLimit: 4, retentionSeconds: 15 * 60, deleteAfterSeconds: RESET_LINK_SECONDS }
+      );
+    }
   },
   session: {
     expiresIn: 60 * 60 * 24 * 7, // 7 days
@@ -33,7 +49,10 @@ export const auth = betterAuth({
     customRules: {
       "/sign-in/email": { window: 60, max: 5 },
       "/two-factor/verify-totp": { window: 60, max: 5 },
-      "/two-factor/verify-backup-code": { window: 60, max: 5 }
+      "/two-factor/verify-backup-code": { window: 60, max: 5 },
+      // Each request sends an email: don't let anyone flood a staff inbox.
+      "/request-password-reset": { window: 60 * 15, max: 3 },
+      "/reset-password": { window: 60, max: 5 }
     }
   },
   advanced: {

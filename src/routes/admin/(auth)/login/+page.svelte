@@ -83,4 +83,9 @@
       </Field.Group>
     </form>
   </Card.Content>
+  <Card.Footer>
+    <Button variant="link" class="w-full" href={resolve("admin/password-reset")}>
+      Forgot your password?
+    </Button>
+  </Card.Footer>
 </Card.Root>
