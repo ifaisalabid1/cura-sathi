@@ -35,12 +35,15 @@ export async function deleteBlogPostById(id: string, executor: Executor = db): P
   await executor.delete(blogPost).where(eq(blogPost.id, id));
 }
 
-export async function findBlogPostById(
-  id: string,
-  executor: Executor = db
-): Promise<BlogPost | undefined> {
-  return executor.query.blogPost.findFirst({ where: eq(blogPost.id, id) });
+/** A post with its author's name, for the edit page. */
+export async function findBlogPostById(id: string, executor: Executor = db) {
+  return executor.query.blogPost.findFirst({
+    where: eq(blogPost.id, id),
+    with: { author: { columns: { name: true } } }
+  });
 }
+
+export type BlogPostDetail = NonNullable<Awaited<ReturnType<typeof findBlogPostById>>>;
 
 export async function findBlogPostForUpdate(
   id: string,

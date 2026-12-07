@@ -10,6 +10,7 @@
   import LayoutDashboardIcon from "@lucide/svelte/icons/layout-dashboard";
   import LogOutIcon from "@lucide/svelte/icons/log-out";
   import MapPinIcon from "@lucide/svelte/icons/map-pin";
+  import NewspaperIcon from "@lucide/svelte/icons/newspaper";
   import StethoscopeIcon from "@lucide/svelte/icons/stethoscope";
   import SyringeIcon from "@lucide/svelte/icons/syringe";
   import UserRoundIcon from "@lucide/svelte/icons/user-round";
@@ -82,6 +83,17 @@
           href: resolve("admin/doctors"),
           icon: UserRoundIcon,
           permissions: { catalogue: ["update"] }
+        }
+      ]
+    },
+    {
+      label: "Content",
+      items: [
+        {
+          label: "Blog",
+          href: resolve("admin/blog"),
+          icon: NewspaperIcon,
+          permissions: { content: ["update"] }
         }
       ]
     }

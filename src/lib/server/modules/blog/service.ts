@@ -20,14 +20,14 @@ import {
   insertBlogPost,
   listBlogPosts,
   updateBlogPostById,
-  type BlogPost
+  type BlogPost,
+  type BlogPostDetail
 } from "./repository.ts";
 import type { BlogPostInput } from "./schemas.ts";
 
 const ENTITY = "blog_post";
 const SLUG_CONSTRAINT = "blog_post_slug_unique";
-
-export type { BlogPost };
+export type { BlogPost, BlogPostDetail };
 
 /**
  * A live post needs its text, and the speciality and reviewing doctor it links to
@@ -59,7 +59,8 @@ export function getBlogPosts(query: ListQuery) {
   return listBlogPosts(query);
 }
 
-export async function getBlogPost(id: string): Promise<BlogPost> {
+/** A post and its author's name, for the edit form. */
+export async function getBlogPost(id: string): Promise<BlogPostDetail> {
   const found = await findBlogPostById(id);
   if (!found) error(404, "Blog post not found.");
 
