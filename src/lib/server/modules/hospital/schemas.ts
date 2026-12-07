@@ -11,7 +11,11 @@ import {
 } from "../shared/fields.ts";
 
 export const hospitalInput = z.object({
-  name: z.string().trim().min(2).max(150),
+  name: z
+    .string()
+    .trim()
+    .min(2, "Enter a name of at least 2 characters.")
+    .max(150, "Use at most 150 characters."),
   slug: slugField,
   cityId: z.uuid("Choose a city."),
   address: optionalText(300),

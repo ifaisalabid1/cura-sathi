@@ -33,8 +33,14 @@ export const idList = (max: number) =>
 /** Short labels such as languages or accreditations. */
 export const labelList = (maxItems: number, maxLength: number) =>
   z
-    .array(z.string().trim().min(2).max(maxLength))
-    .max(maxItems)
+    .array(
+      z
+        .string()
+        .trim()
+        .min(2, "Use at least 2 characters for each.")
+        .max(maxLength, `Use at most ${maxLength} characters for each.`)
+    )
+    .max(maxItems, `Add at most ${maxItems}.`)
     .default([])
     .refine(isUnique, "Remove the duplicate.");
 

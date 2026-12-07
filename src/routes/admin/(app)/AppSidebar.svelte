@@ -3,8 +3,9 @@
   import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
-  import type { Path } from "$app/types";
+  import type { ResolvedPathname } from "$app/types";
   import ChevronsUpDownIcon from "@lucide/svelte/icons/chevrons-up-down";
+  import HospitalIcon from "@lucide/svelte/icons/hospital";
   import InboxIcon from "@lucide/svelte/icons/inbox";
   import LayoutDashboardIcon from "@lucide/svelte/icons/layout-dashboard";
   import LogOutIcon from "@lucide/svelte/icons/log-out";
@@ -23,7 +24,8 @@
 
   type NavItem = {
     label: string;
-    path: Path;
+    /** From `resolve()`, which checks the path against the app's routes. */
+    href: ResolvedPathname;
     icon: Component;
     /** Shown only to roles with these permissions. Pages check again on the server. */
     permissions?: Permissions;
@@ -38,10 +40,10 @@
   const nav: NavGroup[] = [
     {
       items: [
-        { label: "Dashboard", path: "admin", icon: LayoutDashboardIcon, exact: true },
+        { label: "Dashboard", href: resolve("admin"), icon: LayoutDashboardIcon, exact: true },
         {
           label: "Enquiries",
-          path: "admin/enquiries",
+          href: resolve("admin/enquiries"),
           icon: InboxIcon,
           permissions: { enquiry: ["read"] }
         }
@@ -52,20 +54,26 @@
       items: [
         {
           label: "Specialities",
-          path: "admin/specialities",
+          href: resolve("admin/specialities"),
           icon: StethoscopeIcon,
           permissions: { catalogue: ["update"] }
         },
         {
           label: "Treatments",
-          path: "admin/treatments",
+          href: resolve("admin/treatments"),
           icon: SyringeIcon,
           permissions: { catalogue: ["update"] }
         },
         {
           label: "Cities",
-          path: "admin/cities",
+          href: resolve("admin/cities"),
           icon: MapPinIcon,
+          permissions: { catalogue: ["update"] }
+        },
+        {
+          label: "Hospitals",
+          href: resolve("admin/hospitals"),
+          icon: HospitalIcon,
           permissions: { catalogue: ["update"] }
         }
       ]
@@ -92,8 +100,7 @@
 
   function isActive(item: NavItem): boolean {
     const { pathname } = page.url;
-    const href = resolve(item.path);
-    return item.exact ? pathname === href : isWithin(pathname, href);
+    return item.exact ? pathname === item.href : isWithin(pathname, item.href);
   }
 
   async function signOut() {
@@ -130,11 +137,11 @@
         {/if}
         <Sidebar.GroupContent>
           <Sidebar.Menu>
-            {#each group.items as item (item.path)}
+            {#each group.items as item (item.href)}
               <Sidebar.MenuItem>
                 <Sidebar.MenuButton isActive={isActive(item)}>
                   {#snippet child({ props })}
-                    <a href={resolve(item.path)} {...props}>
+                    <a href={item.href} {...props}>
                       <item.icon />
                       <span>{item.label}</span>
                     </a>
