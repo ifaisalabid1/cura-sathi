@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { InferIn, SuperForm } from "sveltekit-superforms";
+  import ChecklistField from "#lib/components/ChecklistField.svelte";
   import FormField from "#lib/components/FormField.svelte";
   import LabelListInput from "#lib/components/LabelListInput.svelte";
   import NullableSelect from "#lib/components/NullableSelect.svelte";
@@ -113,6 +114,22 @@
     <Checkbox {...props} bind:checked={$formData.featured} />
   {/snippet}
 </FormField>
+<ChecklistField
+  {form}
+  name="specialityIds"
+  legend="Specialities (optional)"
+  description="The departments it's known for."
+  options={options.specialities}
+  bind:value={$formData.specialityIds}
+/>
+<ChecklistField
+  {form}
+  name="treatmentIds"
+  legend="Treatments (optional)"
+  description="What patients can have done here. Its page lists these."
+  options={options.treatments}
+  bind:value={$formData.treatmentIds}
+/>
 <FormField
   {form}
   name="summary"
