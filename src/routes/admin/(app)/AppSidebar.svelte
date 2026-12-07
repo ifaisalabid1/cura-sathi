@@ -8,6 +8,7 @@
   import InboxIcon from "@lucide/svelte/icons/inbox";
   import LayoutDashboardIcon from "@lucide/svelte/icons/layout-dashboard";
   import LogOutIcon from "@lucide/svelte/icons/log-out";
+  import MapPinIcon from "@lucide/svelte/icons/map-pin";
   import StethoscopeIcon from "@lucide/svelte/icons/stethoscope";
   import { toast } from "svelte-sonner";
   import { isWithin } from "#lib/admin-paths.ts";
@@ -52,6 +53,12 @@
           label: "Specialities",
           path: "admin/specialities",
           icon: StethoscopeIcon,
+          permissions: { catalogue: ["update"] }
+        },
+        {
+          label: "Cities",
+          path: "admin/cities",
+          icon: MapPinIcon,
           permissions: { catalogue: ["update"] }
         }
       ]

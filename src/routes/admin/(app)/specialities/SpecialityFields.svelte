@@ -1,10 +1,12 @@
 <script lang="ts">
   import type { InferIn, SuperForm } from "sveltekit-superforms";
   import FormField from "#lib/components/FormField.svelte";
+  import SeoFields from "#lib/components/SeoFields.svelte";
   import RichTextEditor from "#lib/components/rich-text/RichTextEditor.svelte";
   import * as Field from "#lib/components/ui/field/index.ts";
   import { Input } from "#lib/components/ui/input/index.ts";
   import { Textarea } from "#lib/components/ui/textarea/index.ts";
+  import { characterCount } from "#lib/form-hints.ts";
   import { publicPath } from "#lib/public-paths.ts";
   import type { specialityInput } from "#lib/server/modules/speciality/schemas.ts";
 
@@ -15,10 +17,6 @@
   let { form }: Props = $props();
 
   const formData = $derived(form.form);
-
-  /** e.g. "42 of 70 characters." */
-  const count = (value: string | null | undefined, max: number) =>
-    `${value?.length ?? 0} of ${max} characters.`;
 </script>
 
 <FormField {form} name="name" label="Name">
@@ -42,7 +40,7 @@
   {form}
   name="summary"
   label="Summary (optional)"
-  description="A sentence or two for lists and cards. {count($formData.summary, 300)}"
+  description="A sentence or two for lists and cards. {characterCount($formData.summary, 300)}"
 >
   {#snippet control(props)}
     <Textarea
@@ -82,41 +80,4 @@
 
 <Field.Separator />
 
-<Field.Set>
-  <Field.Legend>Search results</Field.Legend>
-  <Field.Description>
-    How the page appears on Google. Leave these blank to use the name and summary.
-  </Field.Description>
-  <Field.Group>
-    <FormField
-      {form}
-      name="metaTitle"
-      label="Title (optional)"
-      description={count($formData.metaTitle, 70)}
-    >
-      {#snippet control(props)}
-        <Input
-          {...props}
-          bind:value={() => $formData.metaTitle ?? "", (title) => ($formData.metaTitle = title)}
-        />
-      {/snippet}
-    </FormField>
-    <FormField
-      {form}
-      name="metaDescription"
-      label="Description (optional)"
-      description={count($formData.metaDescription, 160)}
-    >
-      {#snippet control(props)}
-        <Textarea
-          {...props}
-          rows={3}
-          bind:value={
-            () => $formData.metaDescription ?? "",
-            (description) => ($formData.metaDescription = description)
-          }
-        />
-      {/snippet}
-    </FormField>
-  </Field.Group>
-</Field.Set>
+<SeoFields {form} />
