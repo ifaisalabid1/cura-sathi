@@ -7,9 +7,17 @@ import { sortOrder } from "../shared/fields.ts";
  */
 export const faqInput = z
   .object({
-    question: z.string().trim().min(5).max(250),
+    question: z
+      .string()
+      .trim()
+      .min(5, "Enter a question of at least 5 characters.")
+      .max(250, "Use at most 250 characters."),
     /** Plain text: it also goes into the page's FAQPage structured data. */
-    answer: z.string().trim().min(5).max(2000),
+    answer: z
+      .string()
+      .trim()
+      .min(5, "Enter an answer of at least 5 characters.")
+      .max(2000, "Use at most 2000 characters."),
     treatmentId: z.uuid().nullable().default(null),
     hospitalId: z.uuid().nullable().default(null),
     specialityId: z.uuid().nullable().default(null),

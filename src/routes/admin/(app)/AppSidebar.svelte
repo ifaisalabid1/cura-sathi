@@ -5,6 +5,7 @@
   import { page } from "$app/state";
   import type { ResolvedPathname } from "$app/types";
   import ChevronsUpDownIcon from "@lucide/svelte/icons/chevrons-up-down";
+  import CircleQuestionMarkIcon from "@lucide/svelte/icons/circle-question-mark";
   import HospitalIcon from "@lucide/svelte/icons/hospital";
   import InboxIcon from "@lucide/svelte/icons/inbox";
   import LayoutDashboardIcon from "@lucide/svelte/icons/layout-dashboard";
@@ -93,6 +94,12 @@
           label: "Blog",
           href: resolve("admin/blog"),
           icon: NewspaperIcon,
+          permissions: { content: ["update"] }
+        },
+        {
+          label: "FAQs",
+          href: resolve("admin/faqs"),
+          icon: CircleQuestionMarkIcon,
           permissions: { content: ["update"] }
         }
       ]
