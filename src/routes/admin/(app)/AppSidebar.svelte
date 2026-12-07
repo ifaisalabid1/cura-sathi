@@ -10,6 +10,7 @@
   import LogOutIcon from "@lucide/svelte/icons/log-out";
   import MapPinIcon from "@lucide/svelte/icons/map-pin";
   import StethoscopeIcon from "@lucide/svelte/icons/stethoscope";
+  import SyringeIcon from "@lucide/svelte/icons/syringe";
   import { toast } from "svelte-sonner";
   import { isWithin } from "#lib/admin-paths.ts";
   import { authClient, authErrorMessage } from "#lib/auth-client.ts";
@@ -53,6 +54,12 @@
           label: "Specialities",
           path: "admin/specialities",
           icon: StethoscopeIcon,
+          permissions: { catalogue: ["update"] }
+        },
+        {
+          label: "Treatments",
+          path: "admin/treatments",
+          icon: SyringeIcon,
           permissions: { catalogue: ["update"] }
         },
         {

@@ -1,3 +1,4 @@
+import { toSelectOptions } from "#lib/publishing.ts";
 import { getDoctorOptions } from "#lib/server/modules/doctor/service.ts";
 import { countryOptions } from "#lib/server/modules/enquiry/phone.ts";
 import { getHospitalOptions } from "#lib/server/modules/hospital/service.ts";
@@ -11,16 +12,11 @@ export async function enquiryFormOptions() {
     getDoctorOptions()
   ]);
 
-  const draft = (status: string) => (status === "published" ? "" : " (not published)");
-
   return {
     countries: countryOptions().map(({ code, name }) => ({ value: code, label: name })),
-    treatments: treatments.map((t) => ({ value: t.id, label: t.name + draft(t.status) })),
-    hospitals: hospitals.map((h) => ({
-      value: h.id,
-      label: `${h.name}, ${h.city}${draft(h.status)}`
-    })),
-    doctors: doctors.map((d) => ({ value: d.id, label: d.name + draft(d.status) }))
+    treatments: toSelectOptions(treatments),
+    hospitals: toSelectOptions(hospitals.map((h) => ({ ...h, name: `${h.name}, ${h.city}` }))),
+    doctors: toSelectOptions(doctors)
   };
 }
 
