@@ -13,6 +13,7 @@ export const ADMIN_SPECIALITIES = "/admin/specialities";
 export const ADMIN_TREATMENTS = "/admin/treatments";
 export const ADMIN_CITIES = "/admin/cities";
 export const ADMIN_HOSPITALS = "/admin/hospitals";
+export const ADMIN_DOCTORS = "/admin/doctors";
 
 /** Stands in for this site's origin while parsing, so the check works the same everywhere. */
 const PLACEHOLDER_ORIGIN = "http://admin.invalid";

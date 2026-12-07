@@ -12,6 +12,7 @@
   import MapPinIcon from "@lucide/svelte/icons/map-pin";
   import StethoscopeIcon from "@lucide/svelte/icons/stethoscope";
   import SyringeIcon from "@lucide/svelte/icons/syringe";
+  import UserRoundIcon from "@lucide/svelte/icons/user-round";
   import { toast } from "svelte-sonner";
   import { isWithin } from "#lib/admin-paths.ts";
   import { authClient, authErrorMessage } from "#lib/auth-client.ts";
@@ -74,6 +75,12 @@
           label: "Hospitals",
           href: resolve("admin/hospitals"),
           icon: HospitalIcon,
+          permissions: { catalogue: ["update"] }
+        },
+        {
+          label: "Doctors",
+          href: resolve("admin/doctors"),
+          icon: UserRoundIcon,
           permissions: { catalogue: ["update"] }
         }
       ]

@@ -12,7 +12,11 @@ import {
 
 export const doctorInput = z
   .object({
-    name: z.string().trim().min(2).max(120),
+    name: z
+      .string()
+      .trim()
+      .min(2, "Enter a name of at least 2 characters.")
+      .max(120, "Use at most 120 characters."),
     slug: slugField,
     /** e.g. "Senior Consultant, Orthopaedics". */
     designation: optionalText(150),
