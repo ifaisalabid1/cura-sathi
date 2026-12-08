@@ -9,8 +9,9 @@
   import * as NativeSelect from "#lib/components/ui/native-select/index.ts";
   import * as Table from "#lib/components/ui/table/index.ts";
   import { formatDateTime } from "#lib/format.ts";
+  import { recordHref } from "#lib/record-links.ts";
   import type { PageProps } from "./$types";
-  import { formatValue, recordHref } from "./records.ts";
+  import { formatValue } from "./records.ts";
 
   let { data }: PageProps = $props();
 

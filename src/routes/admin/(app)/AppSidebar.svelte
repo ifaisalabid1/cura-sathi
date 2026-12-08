@@ -8,6 +8,7 @@
   import CircleQuestionMarkIcon from "@lucide/svelte/icons/circle-question-mark";
   import HistoryIcon from "@lucide/svelte/icons/history";
   import HospitalIcon from "@lucide/svelte/icons/hospital";
+  import ImagesIcon from "@lucide/svelte/icons/images";
   import InboxIcon from "@lucide/svelte/icons/inbox";
   import LayoutDashboardIcon from "@lucide/svelte/icons/layout-dashboard";
   import LogOutIcon from "@lucide/svelte/icons/log-out";
@@ -111,6 +112,12 @@
           href: resolve("admin/testimonials"),
           icon: MessageSquareQuoteIcon,
           permissions: { content: ["update"] }
+        },
+        {
+          label: "Media",
+          href: resolve("admin/media"),
+          icon: ImagesIcon,
+          permissions: { media: ["upload"], content: ["update"] }
         }
       ]
     },

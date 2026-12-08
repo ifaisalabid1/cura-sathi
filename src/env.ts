@@ -57,6 +57,13 @@ export const variables = defineEnvVars({
     static: true,
     schema: required(z.url({ protocol: /^https?$/ }).transform((url) => url.replace(/\/$/, "")))
   },
+  PUBLIC_MEDIA_RESIZING: {
+    description:
+      "`true` once `PUBLIC_MEDIA_ORIGIN` is a custom domain on Cloudflare with image transformations on. An `r2.dev` address can't resize, so until then images are served as uploaded. Defaults to `false`.",
+    public: true,
+    static: true,
+    schema: z.stringbool().default(false)
+  },
   SMTP_HOST: {
     description:
       "SMTP server. Amazon SES: `email-smtp.ap-south-1.amazonaws.com`. Dev: `localhost` (Mailpit).",

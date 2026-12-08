@@ -10,7 +10,8 @@ export const AUDIT_ENTITY_LABELS = {
   faq: "FAQ",
   testimonial: "Testimonial",
   redirect: "Redirect",
-  user: "Staff member"
+  user: "Staff member",
+  media: "Image"
 } as const;
 
 export type AuditEntityType = keyof typeof AUDIT_ENTITY_LABELS;

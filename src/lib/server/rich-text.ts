@@ -109,13 +109,13 @@ const imageTransform: sanitizeHtml.Transformer = (tagName, attribs) => {
   if (!attribs.src?.startsWith(IMAGE_PREFIX)) return { tagName, attribs: {} };
 
   const key = attribs.src.slice(PUBLIC_MEDIA_ORIGIN.length + 1);
+  const srcset = imageSrcset(key);
   return {
     tagName,
     attribs: {
       ...attribs,
       src: imageUrl(key, { width: 1280 }),
-      srcset: imageSrcset(key),
-      sizes: CONTENT_IMAGE_SIZES,
+      ...(srcset && { srcset, sizes: CONTENT_IMAGE_SIZES }),
       loading: "lazy",
       decoding: "async"
     }

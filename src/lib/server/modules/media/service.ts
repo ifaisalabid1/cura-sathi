@@ -1,18 +1,40 @@
+import { error } from "@sveltejs/kit";
 import slugify from "@sindresorhus/slugify";
+import type { ImageDetailsInput, UploadImageInput } from "#lib/media-library.ts";
+import type { Permissions } from "#lib/permissions.ts";
 import { db, type Executor } from "#lib/server/db/index.ts";
 import { isStillReferenced } from "#lib/server/db/errors.ts";
 import { ValidationError } from "#lib/server/errors.ts";
 import { logger } from "#lib/server/logger.ts";
 import { buckets, type Visibility } from "#lib/server/storage.ts";
+import { changesBetween, recordAudit } from "../audit/service.ts";
+import { authorize, type Actor } from "../shared/actor.ts";
+import type { ListQuery } from "../shared/listing.ts";
 import { inspectFile, type InspectedFile } from "./inspect.ts";
 import {
   deleteMediaById,
+  findImageUses,
   findOrphanedDocuments,
+  findPublicImage,
+  findPublicImageForUpdate,
   findPublicMediaIds,
   insertMedia,
-  type Media
+  listPublicImages,
+  updateMediaById,
+  type ImageUse,
+  type Media,
+  type PublicImage
 } from "./repository.ts";
 
+const ENTITY = "media";
+
+/** The image library is for staff who edit the website. */
+const LIBRARY = { media: ["upload"], content: ["update"] } satisfies Permissions;
+
+export type { ImageUse, Media, PublicImage };
+
+/** What the audit log keeps of an image: enough to recognise it. */
+const recorded = ({ alt, originalName, key }: Media) => ({ alt, originalName, key });
 /** `2026/12` — groups objects by upload month so buckets stay browsable. */
 function monthPrefix(date = new Date()): string {
   return `${date.getUTCFullYear()}/${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
@@ -161,4 +183,101 @@ export async function assertPublicImages(
       throw new ValidationError("Choose an image from the media library.", field);
     }
   }
+}
+
+export function getImages(actor: Actor, { q, page }: ListQuery) {
+  authorize(actor, LIBRARY);
+  return listPublicImages({ q, page });
+}
+
+/** An image and the pages it appears on. */
+export async function getImage(
+  actor: Actor,
+  id: string
+): Promise<{ image: PublicImage; uses: ImageUse[] }> {
+  authorize(actor, LIBRARY);
+
+  const image = await findPublicImage(id);
+  if (!image) error(404, "Image not found.");
+
+  return { image, uses: await findImageUses(image) };
+}
+
+export async function uploadLibraryImage(
+  actor: Actor,
+  { file, alt }: UploadImageInput
+): Promise<Media> {
+  authorize(actor, LIBRARY);
+
+  let created: Media;
+  try {
+    created = await uploadImage(file, { alt, uploadedById: actor.id });
+  } catch (err) {
+    // A wrong type or size is about the file: show it next to the file field.
+    if (err instanceof ValidationError && !err.field) {
+      throw new ValidationError(err.message, "file");
+    }
+    throw err;
+  }
+
+  await recordAudit(db, actor, {
+    action: `${ENTITY}.create`,
+    entityType: ENTITY,
+    entityId: created.id,
+    changes: changesBetween({}, recorded(created))
+  });
+
+  return created;
+}
+
+/**
+ * Its alt text. Images already placed inside page text keep the alt text they were
+ * inserted with: edit those in the page.
+ */
+export async function updateImage(
+  actor: Actor,
+  id: string,
+  input: ImageDetailsInput
+): Promise<Media> {
+  authorize(actor, LIBRARY);
+
+  return db.transaction(async (tx) => {
+    const before = await findPublicImageForUpdate(id, tx);
+    if (!before) error(404, "Image not found.");
+
+    const after = await updateMediaById(id, input, tx);
+    const changes = changesBetween(recorded(before), recorded(after));
+    if (Object.keys(changes).length > 0) {
+      await recordAudit(tx, actor, {
+        action: `${ENTITY}.update`,
+        entityType: ENTITY,
+        entityId: id,
+        changes
+      });
+    }
+
+    return after;
+  });
+}
+
+/** Only images no page shows can go: deleting one in use would leave a gap or a broken image. */
+export async function deleteImage(actor: Actor, id: string): Promise<void> {
+  authorize(actor, { media: ["delete"] });
+
+  const image = await findPublicImage(id);
+  if (!image) return;
+
+  if ((await findImageUses(image)).length > 0) {
+    throw new ValidationError(
+      "The website still shows it. Remove it from the pages under “Used on” first."
+    );
+  }
+
+  await deleteMedia(id);
+  await recordAudit(db, actor, {
+    action: `${ENTITY}.delete`,
+    entityType: ENTITY,
+    entityId: id,
+    changes: changesBetween(recorded(image), {})
+  });
 }
