@@ -1,6 +1,11 @@
 import { error } from "@sveltejs/kit";
 import slugify from "@sindresorhus/slugify";
-import type { ImageDetailsInput, UploadImageInput } from "#lib/media-library.ts";
+import type {
+  ImageDetailsInput,
+  LibraryImage,
+  LibraryPage,
+  UploadImageInput
+} from "#lib/media-library.ts";
 import type { Permissions } from "#lib/permissions.ts";
 import { db, type Executor } from "#lib/server/db/index.ts";
 import { isStillReferenced } from "#lib/server/db/errors.ts";
@@ -17,6 +22,7 @@ import {
   findOrphanedDocuments,
   findPublicImage,
   findPublicImageForUpdate,
+  findPublicImagesByIds,
   findPublicMediaIds,
   insertMedia,
   listPublicImages,
@@ -33,8 +39,18 @@ const LIBRARY = { media: ["upload"], content: ["update"] } satisfies Permissions
 
 export type { ImageUse, Media, PublicImage };
 
+/** Just what the picker needs: no file names or uploader. */
+export const toLibraryImage = ({ id, key, alt, width, height }: Media): LibraryImage => ({
+  id,
+  key,
+  alt,
+  width,
+  height
+});
+
 /** What the audit log keeps of an image: enough to recognise it. */
 const recorded = ({ alt, originalName, key }: Media) => ({ alt, originalName, key });
+
 /** `2026/12` — groups objects by upload month so buckets stay browsable. */
 function monthPrefix(date = new Date()): string {
   return `${date.getUTCFullYear()}/${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
@@ -188,6 +204,18 @@ export async function assertPublicImages(
 export function getImages(actor: Actor, { q, page }: ListQuery) {
   authorize(actor, LIBRARY);
   return listPublicImages({ q, page });
+}
+
+/** A page of the library for the picker. */
+export async function getLibraryPage(actor: Actor, query: ListQuery): Promise<LibraryPage> {
+  const found = await getImages(actor, query);
+  return { ...found, items: found.items.map(toLibraryImage) };
+}
+
+/** The images fields have chosen, to show them. Missing ones are left out. */
+export async function getLibraryImages(actor: Actor, ids: string[]): Promise<LibraryImage[]> {
+  authorize(actor, LIBRARY);
+  return (await findPublicImagesByIds(ids)).map(toLibraryImage);
 }
 
 /** An image and the pages it appears on. */

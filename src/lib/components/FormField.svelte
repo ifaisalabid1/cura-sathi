@@ -11,11 +11,17 @@
     description?: string;
     /** `horizontal` puts the control before its label, as checkboxes are laid out. */
     orientation?: "vertical" | "horizontal";
-    /** The input. Spread `props` onto it: they link it to its label, hint and errors. */
-    control: Snippet<[ControlAttrs]>;
+    /**
+     * The input. Spread `props` onto it: they link it to its label, hint and errors.
+     * `labelId` is for controls that name themselves with the label, e.g. "Change Logo".
+     */
+    control: Snippet<[props: ControlAttrs, labelId: string]>;
   };
 
   let { form, name, label, description, orientation = "vertical", control }: Props = $props();
+
+  const uid = $props.id();
+  const labelId = `${uid}-label`;
 </script>
 
 <!-- Formsnap wires up ids and ARIA attributes; shadcn's Field components do the styling. -->
@@ -26,7 +32,7 @@
       <Control>
         {#snippet children({ props })}
           {#if orientation === "horizontal"}
-            {@render control(props)}
+            {@render control(props, labelId)}
             <!-- One column beside the control, so the hint and errors line up under the label. -->
             <FieldUI.Content>
               {@render fieldLabel()}
@@ -34,7 +40,7 @@
             </FieldUI.Content>
           {:else}
             {@render fieldLabel()}
-            {@render control(props)}
+            {@render control(props, labelId)}
             {@render hints()}
           {/if}
         {/snippet}
@@ -44,7 +50,8 @@
 </Field>
 
 {#snippet fieldLabel()}
-  <Label>
+  <Label id={labelId}>
+    l>
     {#snippet child({ props })}
       <FieldUI.Label {...props}>{label}</FieldUI.Label>
     {/snippet}

@@ -19,6 +19,7 @@
   import { Button } from "#lib/components/ui/button/index.ts";
   import { Separator } from "#lib/components/ui/separator/index.ts";
   import { richTextExtensions } from "#lib/rich-text.ts";
+  import ImageButton from "./ImageButton.svelte";
   import LinkButton from "./LinkButton.svelte";
 
   type Props = ControlAttrs & {
@@ -185,6 +186,7 @@
     {#if current}
       <Separator orientation="vertical" class="mx-1 data-[orientation=vertical]:h-5" />
       <LinkButton editor={current.editor} active={current.editor.isActive("link")} />
+      <ImageButton editor={current.editor} />
     {/if}
   </div>
   <div {@attach mount}></div>

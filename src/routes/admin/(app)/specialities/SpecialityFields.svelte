@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { InferIn, SuperForm } from "sveltekit-superforms";
   import FormField from "#lib/components/FormField.svelte";
+  import ImageField from "#lib/components/media/ImageField.svelte";
   import SeoFields from "#lib/components/SeoFields.svelte";
   import RichTextEditor from "#lib/components/rich-text/RichTextEditor.svelte";
   import * as Field from "#lib/components/ui/field/index.ts";
@@ -48,6 +49,16 @@
       rows={3}
       bind:value={() => $formData.summary ?? "", (summary) => ($formData.summary = summary)}
     />
+  {/snippet}
+</FormField>
+<FormField
+  {form}
+  name="imageId"
+  label="Image (optional)"
+  description="Shown on cards and at the top of its page. A wide photo works best."
+>
+  {#snippet control(props, labelId)}
+    <ImageField {...props} {labelId} bind:value={$formData.imageId} />
   {/snippet}
 </FormField>
 <FormField

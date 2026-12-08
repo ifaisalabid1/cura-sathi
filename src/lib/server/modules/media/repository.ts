@@ -73,6 +73,17 @@ export async function findPublicMediaIds(
   return rows.map((row) => row.id);
 }
 
+/** The public images among the ids given. Ids of other files or of nothing are left out. */
+export async function findPublicImagesByIds(
+  ids: string[],
+  executor: Executor = db
+): Promise<Media[]> {
+  return executor
+    .select()
+    .from(media)
+    .where(and(inArray(media.id, ids), eq(media.visibility, "public")));
+}
+
 /** Public images, newest first. The search matches the alt text or file name. */
 export async function listPublicImages(
   { q, page }: { q: string; page: number },

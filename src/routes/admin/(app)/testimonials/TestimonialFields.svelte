@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { InferIn, SuperForm } from "sveltekit-superforms";
   import FormField from "#lib/components/FormField.svelte";
+  import ImageField from "#lib/components/media/ImageField.svelte";
   import NullableSelect from "#lib/components/NullableSelect.svelte";
   import { Checkbox } from "#lib/components/ui/checkbox/index.ts";
   import { Input } from "#lib/components/ui/input/index.ts";
@@ -66,6 +67,16 @@
       options={RATINGS}
       emptyLabel="No rating"
     />
+  {/snippet}
+</FormField>
+<FormField
+  {form}
+  name="photoId"
+  label="Photo (optional)"
+  description="Only with the patient's written consent, like the story itself."
+>
+  {#snippet control(props, labelId)}
+    <ImageField {...props} {labelId} bind:value={$formData.photoId} />
   {/snippet}
 </FormField>
 <FormField

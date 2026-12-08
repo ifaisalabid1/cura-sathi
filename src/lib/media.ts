@@ -44,5 +44,6 @@ export function imageSrcset(
   widths = DEFAULT_WIDTHS
 ): string | undefined {
   if (!PUBLIC_MEDIA_RESIZING) return undefined;
+
   return widths.map((width) => `${imageUrl(key, { ...options, width })} ${width}w`).join(", ");
 }

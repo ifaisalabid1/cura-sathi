@@ -2,6 +2,7 @@
   import type { InferIn, SuperForm } from "sveltekit-superforms";
   import ChecklistField from "#lib/components/ChecklistField.svelte";
   import FormField from "#lib/components/FormField.svelte";
+  import ImageField from "#lib/components/media/ImageField.svelte";
   import LabelListInput from "#lib/components/LabelListInput.svelte";
   import NullableSelect from "#lib/components/NullableSelect.svelte";
   import SeoFields from "#lib/components/SeoFields.svelte";
@@ -153,6 +154,16 @@
         : "Tick their hospitals first"}
       disabled={mainHospitalOptions.length === 0}
     />
+  {/snippet}
+</FormField>
+<FormField
+  {form}
+  name="photoId"
+  label="Photo (optional)"
+  description="A portrait with the face in the middle: it's shown cropped to a square or circle."
+>
+  {#snippet control(props, labelId)}
+    <ImageField {...props} {labelId} bind:value={$formData.photoId} />
   {/snippet}
 </FormField>
 <FormField

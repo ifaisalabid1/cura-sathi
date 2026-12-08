@@ -2,6 +2,8 @@
   import type { InferIn, SuperForm } from "sveltekit-superforms";
   import ChecklistField from "#lib/components/ChecklistField.svelte";
   import FormField from "#lib/components/FormField.svelte";
+  import GalleryField from "#lib/components/media/GalleryField.svelte";
+  import ImageField from "#lib/components/media/ImageField.svelte";
   import LabelListInput from "#lib/components/LabelListInput.svelte";
   import NullableSelect from "#lib/components/NullableSelect.svelte";
   import SeoFields from "#lib/components/SeoFields.svelte";
@@ -130,6 +132,36 @@
   options={options.treatments}
   bind:value={$formData.treatmentIds}
 />
+<FormField
+  {form}
+  name="logoId"
+  label="Logo (optional)"
+  description="Shown small, next to its name and on cards. A square logo works best."
+>
+  {#snippet control(props, labelId)}
+    <ImageField {...props} {labelId} bind:value={$formData.logoId} />
+  {/snippet}
+</FormField>
+<FormField
+  {form}
+  name="coverImageId"
+  label="Cover image (optional)"
+  description="The wide photo at the top of its page."
+>
+  {#snippet control(props, labelId)}
+    <ImageField {...props} {labelId} bind:value={$formData.coverImageId} />
+  {/snippet}
+</FormField>
+<FormField
+  {form}
+  name="galleryImageIds"
+  label="Gallery (optional)"
+  description="Photos of the hospital, in the order shown. Up to 30."
+>
+  {#snippet control(props, labelId)}
+    <GalleryField {...props} {labelId} bind:value={$formData.galleryImageIds} max={30} />
+  {/snippet}
+</FormField>
 <FormField
   {form}
   name="summary"

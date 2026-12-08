@@ -19,3 +19,19 @@ export const imageDetailsInput = z.object({ alt });
 
 export type UploadImageInput = z.output<typeof uploadImageInput>;
 export type ImageDetailsInput = z.output<typeof imageDetailsInput>;
+
+/** What a page needs to show an image from the library, or to place it. */
+export type LibraryImage = {
+  id: string;
+  key: string;
+  alt: string | null;
+  width: number | null;
+  height: number | null;
+};
+
+export type LibraryPage = {
+  items: LibraryImage[];
+  total: number;
+  page: number;
+  pageSize: number;
+};

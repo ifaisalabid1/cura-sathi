@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { InferIn, SuperForm } from "sveltekit-superforms";
   import FormField from "#lib/components/FormField.svelte";
+  import ImageField from "#lib/components/media/ImageField.svelte";
   import NullableSelect from "#lib/components/NullableSelect.svelte";
   import SeoFields from "#lib/components/SeoFields.svelte";
   import RichTextEditor from "#lib/components/rich-text/RichTextEditor.svelte";
@@ -81,6 +82,16 @@
       options={options.doctors}
       emptyLabel="Not reviewed"
     />
+  {/snippet}
+</FormField>
+<FormField
+  {form}
+  name="coverImageId"
+  label="Cover image (optional)"
+  description="Shown at the top of the post and when it's shared. A wide photo works best."
+>
+  {#snippet control(props, labelId)}
+    <ImageField {...props} {labelId} bind:value={$formData.coverImageId} />
   {/snippet}
 </FormField>
 <FormField
