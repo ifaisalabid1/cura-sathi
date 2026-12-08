@@ -1,7 +1,9 @@
 import { isDeepStrictEqual } from "node:util";
+import { z } from "zod";
+import { AUDIT_ENTITY_TYPES } from "#lib/audit.ts";
 import type { Executor } from "#lib/server/db/index.ts";
-import type { Actor } from "#lib/server/modules/shared/actor.ts";
-import { clearAuditChanges, insertAuditLog } from "./repository.ts";
+import { authorize, type Actor } from "#lib/server/modules/shared/actor.ts";
+import { clearAuditChanges, insertAuditLog, listAuditLog } from "./repository.ts";
 
 export type Changes = Record<string, { from: unknown; to: unknown }>;
 
@@ -58,4 +60,22 @@ export async function redactAudit(
   entityId: string
 ): Promise<void> {
   await clearAuditChanges(entityType, entityId, executor);
+}
+
+/** Audit log filters from the URL. Bad values fall back to defaults instead of erroring. */
+const auditQuery = z.object({
+  type: z.enum(AUDIT_ENTITY_TYPES).optional().catch(undefined),
+  page: z.coerce.number<string>().int().min(1).max(10_000).catch(1)
+});
+
+export type AuditQuery = z.output<typeof auditQuery>;
+
+/** Reads `?type=…&page=…`. */
+export function parseAuditQuery(url: URL): AuditQuery {
+  return auditQuery.parse(Object.fromEntries(url.searchParams));
+}
+
+export function getAuditLog(actor: Actor, query: AuditQuery) {
+  authorize(actor, { auditLog: ["read"] });
+  return listAuditLog(query);
 }

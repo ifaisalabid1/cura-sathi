@@ -6,6 +6,7 @@
   import type { ResolvedPathname } from "$app/types";
   import ChevronsUpDownIcon from "@lucide/svelte/icons/chevrons-up-down";
   import CircleQuestionMarkIcon from "@lucide/svelte/icons/circle-question-mark";
+  import HistoryIcon from "@lucide/svelte/icons/history";
   import HospitalIcon from "@lucide/svelte/icons/hospital";
   import InboxIcon from "@lucide/svelte/icons/inbox";
   import LayoutDashboardIcon from "@lucide/svelte/icons/layout-dashboard";
@@ -13,6 +14,7 @@
   import MapPinIcon from "@lucide/svelte/icons/map-pin";
   import MessageSquareQuoteIcon from "@lucide/svelte/icons/message-square-quote";
   import NewspaperIcon from "@lucide/svelte/icons/newspaper";
+  import SignpostIcon from "@lucide/svelte/icons/signpost";
   import StethoscopeIcon from "@lucide/svelte/icons/stethoscope";
   import SyringeIcon from "@lucide/svelte/icons/syringe";
   import UserRoundIcon from "@lucide/svelte/icons/user-round";
@@ -108,6 +110,23 @@
           href: resolve("admin/testimonials"),
           icon: MessageSquareQuoteIcon,
           permissions: { content: ["update"] }
+        }
+      ]
+    },
+    {
+      label: "Site",
+      items: [
+        {
+          label: "Redirects",
+          href: resolve("admin/redirects"),
+          icon: SignpostIcon,
+          permissions: { redirect: ["manage"] }
+        },
+        {
+          label: "Audit log",
+          href: resolve("admin/audit-log"),
+          icon: HistoryIcon,
+          permissions: { auditLog: ["read"] }
         }
       ]
     }

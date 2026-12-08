@@ -22,7 +22,8 @@ export const redirect = pgTable(
     id: id(),
     fromPath: text().notNull().unique(),
     toPath: text().notNull(),
-    statusCode: smallint().notNull().default(301),
+    /** The codes `redirect_status_code` allows. */
+    statusCode: smallint().$type<301 | 302 | 307 | 308>().notNull().default(301),
     hits: integer().notNull().default(0),
     lastHitAt: timestamp({ withTimezone: true }),
     ...timestamps
