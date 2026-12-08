@@ -11,7 +11,11 @@ function isYouTubeUrl(value: string): boolean {
 
 export const testimonialInput = z.object({
   /** As the patient agreed to be named, e.g. "Rahim U." */
-  patientName: z.string().trim().min(2).max(100),
+  patientName: z
+    .string()
+    .trim()
+    .min(2, "Enter a name of at least 2 characters.")
+    .max(100, "Use at most 100 characters."),
   countryCode: z
     .string()
     .trim()
@@ -20,7 +24,11 @@ export const testimonialInput = z.object({
     .nullable()
     .default(null)
     .transform((code) => code || null),
-  quote: z.string().trim().min(20).max(1500),
+  quote: z
+    .string()
+    .trim()
+    .min(20, "Enter a story of at least 20 characters.")
+    .max(1500, "Use at most 1500 characters."),
   rating: optionalInt(1, 5),
   photoId: mediaId,
   videoUrl: z

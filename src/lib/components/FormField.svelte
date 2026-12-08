@@ -22,29 +22,42 @@
 <Field {form} {name}>
   {#snippet children({ errors })}
     <FieldUI.Field {orientation} data-invalid={errors.length > 0 || undefined}>
+      <!-- Control renders no element: it links the label, hint and errors to the input. -->
       <Control>
         {#snippet children({ props })}
           {#if orientation === "horizontal"}
             {@render control(props)}
-          {/if}
-          <Label>
-            {#snippet child({ props: labelProps })}
-              <FieldUI.Label {...labelProps}>{label}</FieldUI.Label>
-            {/snippet}
-          </Label>
-          {#if orientation === "vertical"}
+            <!-- One column beside the control, so the hint and errors line up under the label. -->
+            <FieldUI.Content>
+              {@render fieldLabel()}
+              {@render hints()}
+            </FieldUI.Content>
+          {:else}
+            {@render fieldLabel()}
             {@render control(props)}
+            {@render hints()}
           {/if}
         {/snippet}
       </Control>
-      {#if description}
-        <Description>
-          {#snippet child({ props })}
-            <FieldUI.Description {...props}>{description}</FieldUI.Description>
-          {/snippet}
-        </Description>
-      {/if}
-      <FieldErrors class="text-sm text-destructive empty:hidden" />
     </FieldUI.Field>
   {/snippet}
 </Field>
+
+{#snippet fieldLabel()}
+  <Label>
+    {#snippet child({ props })}
+      <FieldUI.Label {...props}>{label}</FieldUI.Label>
+    {/snippet}
+  </Label>
+{/snippet}
+
+{#snippet hints()}
+  {#if description}
+    <Description>
+      {#snippet child({ props })}
+        <FieldUI.Description {...props}>{description}</FieldUI.Description>
+      {/snippet}
+    </Description>
+  {/if}
+  <FieldErrors class="text-sm text-destructive empty:hidden" />
+{/snippet}

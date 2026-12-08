@@ -27,6 +27,7 @@ import type { BlogPostInput } from "./schemas.ts";
 
 const ENTITY = "blog_post";
 const SLUG_CONSTRAINT = "blog_post_slug_unique";
+
 export type { BlogPost, BlogPostDetail };
 
 /**

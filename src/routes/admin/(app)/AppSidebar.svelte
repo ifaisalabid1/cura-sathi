@@ -11,6 +11,7 @@
   import LayoutDashboardIcon from "@lucide/svelte/icons/layout-dashboard";
   import LogOutIcon from "@lucide/svelte/icons/log-out";
   import MapPinIcon from "@lucide/svelte/icons/map-pin";
+  import MessageSquareQuoteIcon from "@lucide/svelte/icons/message-square-quote";
   import NewspaperIcon from "@lucide/svelte/icons/newspaper";
   import StethoscopeIcon from "@lucide/svelte/icons/stethoscope";
   import SyringeIcon from "@lucide/svelte/icons/syringe";
@@ -100,6 +101,12 @@
           label: "FAQs",
           href: resolve("admin/faqs"),
           icon: CircleQuestionMarkIcon,
+          permissions: { content: ["update"] }
+        },
+        {
+          label: "Testimonials",
+          href: resolve("admin/testimonials"),
+          icon: MessageSquareQuoteIcon,
           permissions: { content: ["update"] }
         }
       ]
