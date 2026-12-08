@@ -2,9 +2,9 @@ import { fail, redirect, type RequestEvent } from "@sveltejs/kit";
 import { z } from "zod";
 import type { PublishStatus } from "#lib/publishing.ts";
 import { publishStatus } from "#lib/server/db/schema/index.ts";
-import { ValidationError } from "#lib/server/errors.ts";
 import type { Actor } from "#lib/server/modules/shared/actor.ts";
 import { actorFrom } from "./actor.ts";
+import { failAction } from "./forms.ts";
 
 type Event = RequestEvent<{ id: string }>;
 
@@ -16,12 +16,6 @@ type Handlers = {
 };
 
 const statusInput = z.object({ status: z.enum(publishStatus.enumValues) });
-
-/** A `ValidationError` as `fail(400, { error })`, for the page to show. Anything else is rethrown. */
-function failAction(err: unknown) {
-  if (!(err instanceof ValidationError)) throw err;
-  return fail(400, { error: err.message });
-}
 
 /**
  * The `status` and `delete` actions of a page that edits one publishable record,

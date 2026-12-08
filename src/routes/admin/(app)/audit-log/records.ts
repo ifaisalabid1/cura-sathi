@@ -24,6 +24,8 @@ export function recordHref(type: string, id: string): ResolvedPathname | undefin
       return resolve("/admin/(app)/testimonials/[id=uuid]", { id });
     case "redirect":
       return resolve("/admin/(app)/redirects/[id=uuid]", { id });
+    case "user":
+      return resolve("/admin/(app)/staff/[id]", { id });
     default:
       return undefined;
   }

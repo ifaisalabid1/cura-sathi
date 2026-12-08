@@ -1,3 +1,4 @@
+import { fail } from "@sveltejs/kit";
 import { message, setError, type FormPathLeaves, type SuperValidated } from "sveltekit-superforms";
 import { ValidationError } from "#lib/server/errors.ts";
 
@@ -30,4 +31,13 @@ export async function submitForm<T extends Record<string, unknown>>(
   }
 
   return message(form, { type: "success", text: success });
+}
+
+/**
+ * For actions without a form, e.g. a button: a `ValidationError` as `fail(400, { error })`,
+ * for the page to show. Anything else is a real failure and is rethrown.
+ */
+export function failAction(err: unknown) {
+  if (!(err instanceof ValidationError)) throw err;
+  return fail(400, { error: err.message });
 }

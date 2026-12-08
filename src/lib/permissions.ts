@@ -45,12 +45,19 @@ export const roles = {
 export type StaffRole = keyof typeof roles;
 export type Permissions = Parameters<(typeof roles)[StaffRole]["authorize"]>[0];
 
-export const STAFF_ROLES = Object.keys(roles) as StaffRole[];
+export const STAFF_ROLES = Object.keys(roles) as [StaffRole, ...StaffRole[]];
 
 export const ROLE_LABELS: Record<StaffRole, string> = {
   admin: "Admin",
   editor: "Editor",
   case_manager: "Case manager"
+};
+
+/** What each role can do, shown where an admin chooses one. */
+export const ROLE_DESCRIPTIONS: Record<StaffRole, string> = {
+  admin: "Everything, including staff accounts and the audit log.",
+  editor: "Website content: hospitals, doctors, treatments, the blog and more. No patient data.",
+  case_manager: "Patient enquiries. Can't change the website."
 };
 
 export function isStaffRole(role: string | null | undefined): role is StaffRole {

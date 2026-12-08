@@ -8,6 +8,7 @@ import { sveltekitCookies } from "better-auth/svelte-kit";
 import { getRequestEvent } from "$app/server";
 import { db } from "#lib/server/db/index.ts";
 import { queueEmail } from "#lib/server/jobs/send-email.ts";
+import { hasPassword } from "#lib/server/modules/staff/repository.ts";
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "#lib/password-policy.ts";
 import { ac, roles } from "#lib/permissions.ts";
 
@@ -30,9 +31,15 @@ export const auth = betterAuth({
     sendResetPassword: async ({ user, url }) => {
       // Loaded when needed: the templates are .svelte files, which the `auth` CLI
       // (`admin:create`, `auth:schema`) can't load along with this config.
-      const { passwordResetEmail } = await import("#lib/server/email/messages.ts");
+      const { passwordResetEmail, staffInvitationEmail } =
+        await import("#lib/server/email/messages.ts");
+      // No password yet: an admin invited them (see `inviteStaff`), so welcome them instead.
+      const email = (await hasPassword(user.id))
+        ? await passwordResetEmail({ name: user.name, url })
+        : await staffInvitationEmail({ name: user.name, url });
+
       await queueEmail(
-        { ...(await passwordResetEmail({ name: user.name, url })), to: user.email },
+        { ...email, to: user.email },
         // A late email holds a dead link, so give up after about 8 minutes of retries,
         // and drop the job (and its link) from the database once the link has expired.
         { retryLimit: 4, retentionSeconds: 15 * 60, deleteAfterSeconds: RESET_LINK_SECONDS }
@@ -62,7 +69,13 @@ export const auth = betterAuth({
     ipAddress: { ipAddressHeaders: ["x-real-ip"] }
   },
   plugins: [
-    admin({ ac, roles, defaultRole: "case_manager", adminRoles: ["admin"] }),
+    admin({
+      ac,
+      roles,
+      defaultRole: "case_manager",
+      adminRoles: ["admin"],
+      bannedUserMessage: "This account has been deactivated. Ask an admin if you need access."
+    }),
     twoFactor({ issuer: "Bondhu Care" }),
     sveltekitCookies(getRequestEvent) // make sure this is the last plugin in the array
   ]

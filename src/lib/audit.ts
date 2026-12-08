@@ -9,7 +9,8 @@ export const AUDIT_ENTITY_LABELS = {
   blog_post: "Blog post",
   faq: "FAQ",
   testimonial: "Testimonial",
-  redirect: "Redirect"
+  redirect: "Redirect",
+  user: "Staff member"
 } as const;
 
 export type AuditEntityType = keyof typeof AUDIT_ENTITY_LABELS;
@@ -26,7 +27,12 @@ const ACTION_LABELS: Record<string, string> = {
   status_change: "Changed status",
   delete: "Deleted",
   assign: "Assigned",
-  report_download: "Downloaded a report"
+  report_download: "Downloaded a report",
+  invite: "Invited",
+  invite_resend: "Resent the invitation",
+  deactivate: "Deactivated",
+  reactivate: "Reactivated",
+  two_factor_reset: "Reset two-factor"
 };
 
 /** "Edited", from `hospital.update`. Unknown actions read as their own words. */

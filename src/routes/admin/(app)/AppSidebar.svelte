@@ -18,6 +18,7 @@
   import StethoscopeIcon from "@lucide/svelte/icons/stethoscope";
   import SyringeIcon from "@lucide/svelte/icons/syringe";
   import UserRoundIcon from "@lucide/svelte/icons/user-round";
+  import UsersIcon from "@lucide/svelte/icons/users";
   import { toast } from "svelte-sonner";
   import { isWithin } from "#lib/admin-paths.ts";
   import { authClient, authErrorMessage } from "#lib/auth-client.ts";
@@ -116,6 +117,12 @@
     {
       label: "Site",
       items: [
+        {
+          label: "Staff",
+          href: resolve("admin/staff"),
+          icon: UsersIcon,
+          permissions: { user: ["list"] }
+        },
         {
           label: "Redirects",
           href: resolve("admin/redirects"),
