@@ -1,0 +1,46 @@
+SHELL := /bin/bash
+.DEFAULT_GOAL := help
+
+SQLC_VERSION          := v1.31.1
+TEMPL_VERSION         := v0.3.1118
+AIR_VERSION           := v1.67.5
+GOVULNCHECK_VERSION   := v1.11.0
+GOLANGCI_LINT_VERSION := v2.16.0
+
+# Exports everything in .env to the command that follows it.
+LOAD_ENV := set -a && source ./.env && set +a
+
+.PHONY: help
+help: ## List available commands
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
+
+.PHONY: tools
+tools: ## Install the pinned development tools
+	go install github.com/sqlc-dev/sqlc/cmd/sqlc@$(SQLC_VERSION)
+	go install github.com/a-h/templ/cmd/templ@$(TEMPL_VERSION)
+	go install github.com/air-verse/air@$(AIR_VERSION)
+	go install golang.org/x/vuln/cmd/govulncheck@$(GOVULNCHECK_VERSION)
+	go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION)
+
+.PHONY: run
+run: build ## Build and run the server with .env loaded
+	@$(LOAD_ENV) && exec ./bin/server
+
+.PHONY: build
+build: ## Build the server binary into bin/
+	CGO_ENABLED=0 go build -trimpath -o bin/server ./cmd/server
+
+.PHONY: check
+check: ## Check formatting, then vet, lint and scan for vulnerabilities
+	@test -z "$$(gofmt -l .)" || { echo "run gofmt on:"; gofmt -l .; exit 1; }
+	go vet ./...
+	golangci-lint run ./...
+	govulncheck ./...
+
+.PHONY: db-up
+db-up: ## Start PostgreSQL and wait until it is healthy
+	docker compose up -d --wait db
+
+.PHONY: db-down
+db-down: ## Stop PostgreSQL and keep its data
+	docker compose down
