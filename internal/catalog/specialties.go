@@ -67,7 +67,8 @@ func (s *Service) PublishSpecialty(ctx context.Context, id int64) (db.Specialty,
 	return specialty, nil
 }
 
-// UnpublishSpecialty returns a specialty to draft, which also hides its treatments.
+// UnpublishSpecialty returns a specialty to draft, which also hides its
+// treatments and doctors.
 func (s *Service) UnpublishSpecialty(ctx context.Context, id int64) (db.Specialty, error) {
 	specialty, err := s.queries.UnpublishSpecialty(ctx, id)
 	if err != nil {
@@ -77,7 +78,8 @@ func (s *Service) UnpublishSpecialty(ctx context.Context, id int64) (db.Specialt
 	return specialty, nil
 }
 
-// DeleteSpecialty removes a specialty, or returns ErrInUse if it has treatments.
+// DeleteSpecialty removes a specialty, or returns ErrInUse if it has
+// treatments or doctors.
 func (s *Service) DeleteSpecialty(ctx context.Context, id int64) error {
 	if err := translateDelete(s.queries.DeleteSpecialty(ctx, id)); err != nil {
 		return fmt.Errorf("delete specialty %d: %w", id, err)

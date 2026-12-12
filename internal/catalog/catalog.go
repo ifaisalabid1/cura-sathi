@@ -1,5 +1,5 @@
 // Package catalog manages the medical directory: cities, specialties,
-// treatments, accreditations and hospitals.
+// treatments, accreditations, hospitals and doctors.
 package catalog
 
 import (
@@ -117,13 +117,15 @@ func translate(err error) error {
 		return validation.Errors{"name": "already exists in this city"}
 	case strings.HasSuffix(constraint, "_name_key"):
 		return validation.Errors{"name": "is already in use"}
-	case constraint == "treatments_specialty_id_fkey":
+	case strings.HasSuffix(constraint, "_specialty_id_fkey"):
 		return validation.Errors{"specialty_id": "does not exist"}
 	case constraint == "hospitals_city_id_fkey":
 		return validation.Errors{"city_id": "does not exist"}
 	case constraint == "hospital_accreditations_accreditation_id_fkey":
 		return validation.Errors{"accreditation_ids": "include one that does not exist"}
-	case constraint == "hospital_treatments_treatment_id_fkey":
+	case constraint == "doctor_hospitals_hospital_id_fkey":
+		return validation.Errors{"hospital_ids": "include one that does not exist"}
+	case strings.HasSuffix(constraint, "_treatment_id_fkey"):
 		return validation.Errors{"treatment_ids": "include one that does not exist"}
 	default:
 		return err

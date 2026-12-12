@@ -26,6 +26,36 @@ type City struct {
 	UpdatedAt time.Time
 }
 
+type Doctor struct {
+	ID              int64
+	SpecialtyID     int64
+	Slug            string
+	Name            string
+	Summary         string
+	BodyHTML        string
+	SEOTitle        string
+	SEODescription  string
+	JobTitle        string
+	Qualifications  string
+	Languages       []string
+	PractisingSince *int32
+	// Staff only. Never select this in a public query.
+	RegistrationNumber string
+	PublishedAt        *time.Time
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
+}
+
+type DoctorHospital struct {
+	DoctorID   int64
+	HospitalID int64
+}
+
+type DoctorTreatment struct {
+	DoctorID    int64
+	TreatmentID int64
+}
+
 type Hospital struct {
 	ID              int64
 	CityID          int64
