@@ -179,6 +179,27 @@ type PublicSlug struct {
 	RecordID int64
 }
 
+type Session struct {
+	TokenHash  []byte
+	UserID     int64
+	CreatedAt  time.Time
+	LastSeenAt time.Time
+	ExpiresAt  time.Time
+}
+
+type SignInAttempt struct {
+	EmailHash   []byte
+	Failures    int32
+	LockedUntil *time.Time
+	UpdatedAt   time.Time
+}
+
+type SignInChallenge struct {
+	TokenHash []byte
+	UserID    int64
+	ExpiresAt time.Time
+}
+
 type Specialty struct {
 	ID             int64
 	Slug           string

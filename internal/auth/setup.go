@@ -86,8 +86,9 @@ func (s *Service) Setup(ctx context.Context, token string) (Setup, error) {
 	return Setup{User: row.User, Secret: key.Secret(), QRCode: image}, nil
 }
 
-// CompleteSetup stores the user's password and authenticator, uses up the link
-// and returns new recovery codes. Show the codes once; only hashes are stored.
+// CompleteSetup stores the user's password and authenticator, uses up the link,
+// signs the user out everywhere and returns new recovery codes. Show the codes
+// once; only hashes are stored.
 func (s *Service) CompleteSetup(ctx context.Context, token, password, code string) ([]string, error) {
 	row, err := s.getSetup(ctx, token)
 	if err != nil {
@@ -100,7 +101,10 @@ func (s *Service) CompleteSetup(ctx context.Context, token, password, code strin
 	}
 
 	// Hashing is slow on purpose, so it happens before the transaction.
-	passwordHash := hashPassword(password)
+	passwordHash, err := s.passwords.hash(ctx, password)
+	if err != nil {
+		return nil, fmt.Errorf("hash password: %w", err)
+	}
 	codes, codeHashes := newRecoveryCodes()
 
 	err = database.InTx(ctx, s.pool, func(q *db.Queries) error {
@@ -123,6 +127,14 @@ func (s *Service) CompleteSetup(ctx context.Context, token, password, code strin
 		}
 
 		if err := q.ClearRecoveryCodes(ctx, row.User.ID); err != nil {
+			return err
+		}
+
+		if err := q.ClearSignInAttempts(ctx, hashToken(row.User.Email)); err != nil {
+			return err
+		}
+
+		if err := endUserSessions(ctx, q, row.User.ID); err != nil {
 			return err
 		}
 

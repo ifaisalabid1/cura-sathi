@@ -15,6 +15,7 @@ import (
 const (
 	totpIssuer     = "Cura Sathi"
 	totpSecretSize = 20
+	totpDigits     = 6
 	totpPeriod     = 30 // Seconds.
 	totpSkew       = 1  // Codes accepted either side of the current one.
 	qrCodeSize     = 240
@@ -33,7 +34,7 @@ func newTOTPKey(email string, secret []byte) (*otp.Key, error) {
 		AccountName: email,
 		Period:      totpPeriod,
 		Secret:      secret,
-		Digits:      otp.DigitsSix,
+		Digits:      otp.Digits(totpDigits),
 		Algorithm:   otp.AlgorithmSHA1, // The only one every app supports.
 	})
 	if err != nil {

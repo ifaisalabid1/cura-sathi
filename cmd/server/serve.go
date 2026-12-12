@@ -7,7 +7,10 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"sync"
 	"time"
+
+	"github.com/ifaisalabid1/cura-sathi/internal/auth"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -15,10 +18,25 @@ import (
 const (
 	shutdownTimeout  = 15 * time.Second
 	readinessTimeout = 2 * time.Second
+	cleanupInterval  = time.Hour
 )
 
 func serve(ctx context.Context, a app) error {
 	logger := a.logger
+
+	users, err := auth.NewService(a.pool, a.cfg.EncryptionKey)
+	if err != nil {
+		return err
+	}
+
+	// Jobs stop on any return, and the pool is closed only after they have.
+	var jobs sync.WaitGroup
+	defer jobs.Wait()
+
+	ctx, cancelJobs := context.WithCancel(ctx)
+	defer cancelJobs()
+
+	jobs.Go(func() { runEvery(ctx, logger, "auth clean-up", cleanupInterval, users.DeleteExpired) })
 
 	srv := &http.Server{
 		Addr:              a.cfg.HTTPAddr,

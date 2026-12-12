@@ -1,7 +1,8 @@
-// Package auth manages staff accounts and their credentials.
+// Package auth manages staff accounts, their credentials and signing in.
 package auth
 
 import (
+	"crypto/rand"
 	"errors"
 	"fmt"
 
@@ -18,11 +19,13 @@ var (
 	ErrLastAdmin = errors.New("at least one admin must stay enabled")
 )
 
-// Service manages staff accounts.
+// Service manages staff accounts and signs people in.
 type Service struct {
-	pool    *pgxpool.Pool
-	queries *db.Queries
-	secrets secretBox
+	pool      *pgxpool.Pool
+	queries   *db.Queries
+	secrets   secretBox
+	passwords passwordHasher
+	decoyHash string // Checked when there is no account, to take the same time.
 }
 
 // NewService returns a Service that protects TOTP secrets with encryptionKey,
@@ -33,5 +36,11 @@ func NewService(pool *pgxpool.Pool, encryptionKey []byte) (*Service, error) {
 		return nil, fmt.Errorf("create secret box: %w", err)
 	}
 
-	return &Service{pool: pool, queries: db.New(pool), secrets: secrets}, nil
+	return &Service{
+		pool:      pool,
+		queries:   db.New(pool),
+		secrets:   secrets,
+		passwords: newPasswordHasher(),
+		decoyHash: hashPassword(rand.Text()),
+	}, nil
 }

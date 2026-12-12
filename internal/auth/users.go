@@ -102,10 +102,14 @@ func (s *Service) UpdateUser(ctx context.Context, id int64, in UserInput) (db.Us
 	return user, nil
 }
 
-// DisableUser blocks a user from signing in. It returns ErrLastAdmin rather
-// than disable the only enabled admin.
+// DisableUser signs a user out everywhere and blocks them from signing in. It
+// returns ErrLastAdmin rather than disable the only enabled admin.
 func (s *Service) DisableUser(ctx context.Context, id int64) (db.User, error) {
 	user, err := s.keepingAnAdmin(ctx, func(q *db.Queries) (db.User, error) {
+		if err := endUserSessions(ctx, q, id); err != nil {
+			return db.User{}, err
+		}
+
 		return q.DisableUser(ctx, id)
 	})
 	if err != nil {
