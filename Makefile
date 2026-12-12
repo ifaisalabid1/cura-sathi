@@ -12,7 +12,7 @@ LOAD_ENV := set -a && source ./.env && set +a
 
 .PHONY: help
 help: ## List available commands
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
 
 .PHONY: tools
 tools: ## Install the pinned development tools
@@ -30,9 +30,14 @@ run: build ## Build and run the server with .env loaded
 build: ## Build the server binary into bin/
 	CGO_ENABLED=0 go build -trimpath -o bin/server ./cmd/server
 
+.PHONY: generate
+generate: ## Generate Go code from the SQL queries
+	sqlc generate
+
 .PHONY: check
-check: ## Check formatting, then vet, lint and scan for vulnerabilities
+check: ## Check formatting and generated code, then vet, lint and scan
 	@test -z "$$(gofmt -l .)" || { echo "run gofmt on:"; gofmt -l .; exit 1; }
+	sqlc diff
 	go vet ./...
 	golangci-lint run ./...
 	govulncheck ./...
@@ -44,3 +49,15 @@ db-up: ## Start PostgreSQL and wait until it is healthy
 .PHONY: db-down
 db-down: ## Stop PostgreSQL and keep its data
 	docker compose down
+
+.PHONY: migrate
+migrate: build ## Apply pending database migrations
+	@$(LOAD_ENV) && ./bin/server migrate up
+
+.PHONY: migrate-down
+migrate-down: build ## Roll back the most recent migration
+	@$(LOAD_ENV) && ./bin/server migrate down
+
+.PHONY: psql
+psql: ## Open a SQL shell in the database container
+	@docker compose exec db sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'

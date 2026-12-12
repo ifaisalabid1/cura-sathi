@@ -1,4 +1,10 @@
 // Command server runs the Cura Sathi web application.
+//
+// Usage:
+//
+//	server                 start the web server
+//	server migrate up      apply pending migrations
+//	server migrate down    roll back the most recent migration
 package main
 
 import (
@@ -7,25 +13,34 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"net/http"
 	"os"
 	"os/signal"
+	"slices"
 	"syscall"
-	"time"
 
 	"github.com/ifaisalabid1/cura-sathi/internal/config"
+	"github.com/ifaisalabid1/cura-sathi/internal/database"
 )
 
-const shutdownTimeout = 15 * time.Second
+var errUsage = errors.New("usage: server [migrate up|down]")
 
 func main() {
-	if err := run(context.Background()); err != nil {
+	if err := run(context.Background(), os.Args[1:]); err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		os.Exit(1)
 	}
 }
 
-func run(ctx context.Context) error {
+func run(ctx context.Context, args []string) error {
+	// Reject bad arguments before touching config or the database.
+	isServe := len(args) == 0
+	isUp := slices.Equal(args, []string{"migrate", "up"})
+	isDown := slices.Equal(args, []string{"migrate", "down"})
+
+	if !isServe && !isUp && !isDown {
+		return errUsage
+	}
+
 	cfg, err := config.Load()
 	if err != nil {
 		return fmt.Errorf("load config: %w", err)
@@ -36,7 +51,20 @@ func run(ctx context.Context) error {
 	ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	return serve(ctx, cfg, logger)
+	pool, err := database.Open(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return fmt.Errorf("open database: %w", err)
+	}
+	defer pool.Close()
+
+	switch {
+	case isUp:
+		return database.MigrateUp(ctx, pool, logger)
+	case isDown:
+		return database.MigrateDown(ctx, pool, logger)
+	default:
+		return serve(ctx, cfg, logger, pool)
+	}
 }
 
 func newLogger(w io.Writer, cfg config.Config) *slog.Logger {
@@ -47,56 +75,4 @@ func newLogger(w io.Writer, cfg config.Config) *slog.Logger {
 	}
 
 	return slog.New(slog.NewTextHandler(w, opts))
-}
-
-func serve(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
-	srv := &http.Server{
-		Addr:              cfg.HTTPAddr,
-		Handler:           newRouter(),
-		ReadHeaderTimeout: 5 * time.Second,
-		ReadTimeout:       30 * time.Second,
-		WriteTimeout:      30 * time.Second,
-		IdleTimeout:       2 * time.Minute,
-		ErrorLog:          slog.NewLogLogger(logger.Handler(), slog.LevelError),
-	}
-
-	serveErr := make(chan error, 1)
-
-	go func() {
-		logger.Info("server starting", "addr", cfg.HTTPAddr, "env", cfg.Env)
-		serveErr <- srv.ListenAndServe()
-	}()
-
-	select {
-	case err := <-serveErr:
-		return fmt.Errorf("http server: %w", err)
-	case <-ctx.Done():
-	}
-
-	logger.Info("server shutting down", "timeout", shutdownTimeout.String())
-
-	// ctx is already cancelled, so the drain period needs its own deadline.
-	shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
-	defer cancel()
-
-	if err := srv.Shutdown(shutdownCtx); err != nil {
-		return fmt.Errorf("graceful shutdown: %w", errors.Join(err, srv.Close()))
-	}
-
-	logger.Info("server stopped")
-
-	return nil
-}
-
-func newRouter() http.Handler {
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /healthz", handleHealth)
-
-	return mux
-}
-
-func handleHealth(w http.ResponseWriter, _ *http.Request) {
-	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-store")
-	_, _ = io.WriteString(w, "ok\n")
 }
