@@ -1,0 +1,50 @@
+-- name: CreatePage :one
+INSERT INTO pages (slug, name, summary, body_html, seo_title, seo_description)
+VALUES (@slug, @name, @summary, @body_html, @seo_title, @seo_description)
+RETURNING *;
+
+-- name: UpdatePage :one
+UPDATE pages
+SET slug = @slug,
+    name = @name,
+    summary = @summary,
+    body_html = @body_html,
+    seo_title = @seo_title,
+    seo_description = @seo_description
+WHERE id = @id
+RETURNING *;
+
+-- name: PublishPage :one
+UPDATE pages
+SET published_at = coalesce(published_at, now())
+WHERE id = @id
+RETURNING *;
+
+-- name: UnpublishPage :one
+UPDATE pages
+SET published_at = NULL
+WHERE id = @id
+RETURNING *;
+
+-- name: DeletePage :execrows
+DELETE FROM pages
+WHERE id = @id;
+
+-- name: GetPage :one
+SELECT * FROM pages
+WHERE id = @id;
+
+-- name: ListPages :many
+SELECT id, slug, name, published_at, updated_at
+FROM pages
+ORDER BY name;
+
+-- name: GetPublishedPageBySlug :one
+SELECT * FROM pages
+WHERE slug = @slug AND published_at IS NOT NULL;
+
+-- name: ListPublishedPages :many
+SELECT id, slug, name, updated_at
+FROM pages
+WHERE published_at IS NOT NULL
+ORDER BY name;

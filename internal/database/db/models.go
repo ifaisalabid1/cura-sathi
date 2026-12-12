@@ -17,6 +17,26 @@ type Accreditation struct {
 	UpdatedAt time.Time
 }
 
+type Article struct {
+	ID             int64
+	Slug           string
+	Name           string
+	Summary        string
+	BodyHTML       string
+	SEOTitle       string
+	SEODescription string
+	ReviewerID     *int64
+	ReviewedOn     *time.Time
+	PublishedAt    *time.Time
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+}
+
+type ArticleTreatment struct {
+	ArticleID   int64
+	TreatmentID int64
+}
+
 type City struct {
 	ID        int64
 	Slug      string
@@ -81,6 +101,19 @@ type HospitalAccreditation struct {
 type HospitalTreatment struct {
 	HospitalID  int64
 	TreatmentID int64
+}
+
+type Page struct {
+	ID             int64
+	Slug           string
+	Name           string
+	Summary        string
+	BodyHTML       string
+	SEOTitle       string
+	SEODescription string
+	PublishedAt    *time.Time
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
 }
 
 type Specialty struct {
