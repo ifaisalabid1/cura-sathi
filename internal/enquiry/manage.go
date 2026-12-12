@@ -248,8 +248,8 @@ func (s *Service) AddNote(ctx context.Context, actorID, id int64, body string) (
 	return note, nil
 }
 
-// Erase permanently removes the patient's details and all notes. The status,
-// country and links stay for statistics. An unfinished enquiry is closed.
+// Erase permanently removes the patient's details, all notes and all emails. The
+// status, country and links stay for statistics. An unfinished enquiry is closed.
 func (s *Service) Erase(ctx context.Context, actorID, id int64) error {
 	err := s.change(ctx, id, func(q *db.Queries, current db.Enquiry) error {
 		status, closeReason := db.EnquiryStatusClosed, erasedReason
@@ -266,6 +266,10 @@ func (s *Service) Erase(ctx context.Context, actorID, id int64) error {
 		}
 
 		if err := q.DeleteEnquiryNotes(ctx, id); err != nil {
+			return err
+		}
+
+		if err := q.DeleteEnquiryEmails(ctx, &id); err != nil {
 			return err
 		}
 

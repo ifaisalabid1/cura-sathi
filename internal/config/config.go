@@ -7,8 +7,10 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
+	"net/mail"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
 )
 
@@ -28,6 +30,17 @@ type Config struct {
 	DatabaseURL   string
 	BaseURL       string // Without a trailing slash.
 	EncryptionKey []byte
+	SMTP          SMTP
+	EnquiryEmail  string // Receives an alert for every new enquiry.
+}
+
+// SMTP holds the settings of the mail server.
+type SMTP struct {
+	Host     string
+	Port     int
+	Username string // Empty for a server without a login.
+	Password string
+	From     string // Such as "Cura Sathi <hello@example.com>".
 }
 
 // Load reads the environment and reports all invalid settings at once.
@@ -38,6 +51,13 @@ func Load() (Config, error) {
 		Env:         Environment(getEnv("APP_ENV", string(Development))),
 		HTTPAddr:    getEnv("HTTP_ADDR", "127.0.0.1:8080"),
 		DatabaseURL: os.Getenv("DATABASE_URL"),
+		SMTP: SMTP{
+			Host:     os.Getenv("SMTP_HOST"),
+			Username: os.Getenv("SMTP_USERNAME"),
+			Password: os.Getenv("SMTP_PASSWORD"),
+			From:     os.Getenv("SMTP_FROM"),
+		},
+		EnquiryEmail: os.Getenv("ENQUIRY_EMAIL"),
 	}
 
 	if cfg.Env != Development && cfg.Env != Production {
@@ -64,6 +84,22 @@ func Load() (Config, error) {
 
 	if cfg.EncryptionKey, err = parseKey(os.Getenv("ENCRYPTION_KEY")); err != nil {
 		errs = append(errs, fmt.Errorf("ENCRYPTION_KEY: %w", err))
+	}
+
+	if cfg.SMTP.Host == "" {
+		errs = append(errs, errors.New("SMTP_HOST: is required"))
+	}
+
+	if cfg.SMTP.Port, err = strconv.Atoi(getEnv("SMTP_PORT", "587")); err != nil {
+		errs = append(errs, errors.New("SMTP_PORT: must be a number"))
+	}
+
+	if _, err := mail.ParseAddress(cfg.SMTP.From); err != nil {
+		errs = append(errs, errors.New(`SMTP_FROM: must be an address, such as "Cura Sathi <hello@example.com>"`))
+	}
+
+	if _, err := mail.ParseAddress(cfg.EnquiryEmail); err != nil {
+		errs = append(errs, errors.New("ENQUIRY_EMAIL: must be an email address"))
 	}
 
 	if err := errors.Join(errs...); err != nil {

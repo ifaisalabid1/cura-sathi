@@ -42,12 +42,12 @@ check: ## Check formatting and generated code, then vet, lint and scan
 	golangci-lint run ./...
 	govulncheck ./...
 
-.PHONY: db-up
-db-up: ## Start PostgreSQL and wait until it is healthy
-	docker compose up -d --wait db
+.PHONY: up
+up: ## Start PostgreSQL and Mailpit and wait until they are healthy
+	docker compose up -d --wait
 
-.PHONY: db-down
-db-down: ## Stop PostgreSQL and keep its data
+.PHONY: down
+down: ## Stop PostgreSQL and Mailpit and keep the data
 	docker compose down
 
 .PHONY: migrate

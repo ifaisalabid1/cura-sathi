@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"github.com/ifaisalabid1/cura-sathi/internal/auth"
+	"github.com/ifaisalabid1/cura-sathi/internal/config"
+	"github.com/ifaisalabid1/cura-sathi/internal/email"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -19,6 +21,7 @@ const (
 	shutdownTimeout  = 15 * time.Second
 	readinessTimeout = 2 * time.Second
 	cleanupInterval  = time.Hour
+	emailInterval    = 10 * time.Second
 )
 
 func serve(ctx context.Context, a app) error {
@@ -29,6 +32,18 @@ func serve(ctx context.Context, a app) error {
 		return err
 	}
 
+	emails, err := email.NewService(a.pool, logger, email.Config{
+		Host:       a.cfg.SMTP.Host,
+		Port:       a.cfg.SMTP.Port,
+		Username:   a.cfg.SMTP.Username,
+		Password:   a.cfg.SMTP.Password,
+		From:       a.cfg.SMTP.From,
+		RequireTLS: a.cfg.Env == config.Production,
+	})
+	if err != nil {
+		return fmt.Errorf("set up email: %w", err)
+	}
+
 	// Jobs stop on any return, and the pool is closed only after they have.
 	var jobs sync.WaitGroup
 	defer jobs.Wait()
@@ -37,6 +52,8 @@ func serve(ctx context.Context, a app) error {
 	defer cancelJobs()
 
 	jobs.Go(func() { runEvery(ctx, logger, "auth clean-up", cleanupInterval, users.DeleteExpired) })
+	jobs.Go(func() { runEvery(ctx, logger, "email clean-up", cleanupInterval, emails.DeleteOld) })
+	jobs.Go(func() { runEvery(ctx, logger, "send emails", emailInterval, emails.SendDue) })
 
 	srv := &http.Server{
 		Addr:              a.cfg.HTTPAddr,

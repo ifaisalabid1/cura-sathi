@@ -101,7 +101,7 @@ func normalisePhone(phone, country string) string {
 	return phone
 }
 
-// Submit saves a patient's enquiry.
+// Submit saves a patient's enquiry and queues the emails about it.
 func (s *Service) Submit(ctx context.Context, in Submission) (db.Enquiry, error) {
 	in, err := in.clean()
 	if err != nil {
@@ -118,10 +118,14 @@ func (s *Service) Submit(ctx context.Context, in Submission) (db.Enquiry, error)
 
 		enquiry = created
 
-		return q.CreateEnquiryEvent(ctx, db.CreateEnquiryEventParams{
+		if err := q.CreateEnquiryEvent(ctx, db.CreateEnquiryEventParams{
 			EnquiryID: created.ID,
 			Kind:      db.EnquiryEventKindCreated,
-		})
+		}); err != nil {
+			return err
+		}
+
+		return s.queueEmails(ctx, q, created)
 	})
 	if err != nil {
 		return db.Enquiry{}, fmt.Errorf("submit enquiry: %w", err)

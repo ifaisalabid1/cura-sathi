@@ -247,6 +247,20 @@ type DoctorTreatment struct {
 	TreatmentID int64
 }
 
+type Email struct {
+	ID            int64
+	EnquiryID     *int64
+	Recipient     string
+	Subject       string
+	Body          string
+	Attempts      int32
+	NextAttemptAt time.Time
+	LastError     string
+	SentAt        *time.Time
+	FailedAt      *time.Time
+	CreatedAt     time.Time
+}
+
 type Enquiry struct {
 	ID          int64
 	Reference   string
