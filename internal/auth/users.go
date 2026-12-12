@@ -3,7 +3,6 @@ package auth
 import (
 	"context"
 	"fmt"
-	"net/mail"
 	"strings"
 
 	"github.com/ifaisalabid1/cura-sathi/internal/database"
@@ -25,15 +24,11 @@ func (in UserInput) clean() (UserInput, error) {
 	in.Name = page.CollapseSpaces(in.Name)
 
 	errs.Required("email", in.Email)
-	errs.MaxLength("email", in.Email, 254)
+	errs.Email("email", in.Email)
 	errs.Required("name", in.Name)
 	errs.MaxLength("name", in.Name, 100)
 
-	if address, err := mail.ParseAddress(in.Email); err != nil || address.Address != in.Email {
-		errs.Add("email", "is not a valid email address")
-	}
-
-	if in.Role != db.UserRoleAdmin && in.Role != db.UserRoleCoordinator {
+	if !in.Role.Valid() {
 		errs.Add("role", "must be admin or coordinator")
 	}
 

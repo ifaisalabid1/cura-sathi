@@ -4,6 +4,7 @@ package validation
 import (
 	"fmt"
 	"maps"
+	"net/mail"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -47,6 +48,15 @@ func (e Errors) MinLength(field, value string, limit int) {
 func (e Errors) MaxLength(field, value string, limit int) {
 	if utf8.RuneCountInString(value) > limit {
 		e.Add(field, fmt.Sprintf("must be at most %d characters", limit))
+	}
+}
+
+// Email reports a value that is not a plain email address.
+func (e Errors) Email(field, value string) {
+	e.MaxLength(field, value, 254)
+
+	if address, err := mail.ParseAddress(value); err != nil || address.Address != value {
+		e.Add(field, "is not a valid email address")
 	}
 }
 

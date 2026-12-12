@@ -10,6 +10,124 @@ import (
 	"time"
 )
 
+type EnquiryEventKind string
+
+const (
+	EnquiryEventKindCreated       EnquiryEventKind = "created"
+	EnquiryEventKindViewed        EnquiryEventKind = "viewed"
+	EnquiryEventKindStatusChanged EnquiryEventKind = "status_changed"
+	EnquiryEventKindAssigned      EnquiryEventKind = "assigned"
+	EnquiryEventKindNoteAdded     EnquiryEventKind = "note_added"
+	EnquiryEventKindErased        EnquiryEventKind = "erased"
+)
+
+func (e *EnquiryEventKind) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = EnquiryEventKind(s)
+	case string:
+		*e = EnquiryEventKind(s)
+	default:
+		return fmt.Errorf("unsupported scan type for EnquiryEventKind: %T", src)
+	}
+	return nil
+}
+
+type NullEnquiryEventKind struct {
+	EnquiryEventKind EnquiryEventKind
+	Valid            bool // Valid is true if EnquiryEventKind is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullEnquiryEventKind) Scan(value interface{}) error {
+	if value == nil {
+		ns.EnquiryEventKind, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.EnquiryEventKind.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullEnquiryEventKind) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.EnquiryEventKind), nil
+}
+
+func (e EnquiryEventKind) Valid() bool {
+	switch e {
+	case EnquiryEventKindCreated,
+		EnquiryEventKindViewed,
+		EnquiryEventKindStatusChanged,
+		EnquiryEventKindAssigned,
+		EnquiryEventKindNoteAdded,
+		EnquiryEventKindErased:
+		return true
+	}
+	return false
+}
+
+type EnquiryStatus string
+
+const (
+	EnquiryStatusNew         EnquiryStatus = "new"
+	EnquiryStatusContacted   EnquiryStatus = "contacted"
+	EnquiryStatusOptionsSent EnquiryStatus = "options_sent"
+	EnquiryStatusConfirmed   EnquiryStatus = "confirmed"
+	EnquiryStatusCompleted   EnquiryStatus = "completed"
+	EnquiryStatusClosed      EnquiryStatus = "closed"
+)
+
+func (e *EnquiryStatus) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = EnquiryStatus(s)
+	case string:
+		*e = EnquiryStatus(s)
+	default:
+		return fmt.Errorf("unsupported scan type for EnquiryStatus: %T", src)
+	}
+	return nil
+}
+
+type NullEnquiryStatus struct {
+	EnquiryStatus EnquiryStatus
+	Valid         bool // Valid is true if EnquiryStatus is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullEnquiryStatus) Scan(value interface{}) error {
+	if value == nil {
+		ns.EnquiryStatus, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.EnquiryStatus.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullEnquiryStatus) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.EnquiryStatus), nil
+}
+
+func (e EnquiryStatus) Valid() bool {
+	switch e {
+	case EnquiryStatusNew,
+		EnquiryStatusContacted,
+		EnquiryStatusOptionsSent,
+		EnquiryStatusConfirmed,
+		EnquiryStatusCompleted,
+		EnquiryStatusClosed:
+		return true
+	}
+	return false
+}
+
 type UserRole string
 
 const (
@@ -50,6 +168,15 @@ func (ns NullUserRole) Value() (driver.Value, error) {
 		return nil, nil
 	}
 	return string(ns.UserRole), nil
+}
+
+func (e UserRole) Valid() bool {
+	switch e {
+	case UserRoleAdmin,
+		UserRoleCoordinator:
+		return true
+	}
+	return false
 }
 
 type Accreditation struct {
@@ -118,6 +245,45 @@ type DoctorHospital struct {
 type DoctorTreatment struct {
 	DoctorID    int64
 	TreatmentID int64
+}
+
+type Enquiry struct {
+	ID          int64
+	Reference   string
+	Status      EnquiryStatus
+	CloseReason string
+	AssignedTo  *int64
+	Name        string
+	Phone       string
+	Email       string
+	Country     string
+	Message     string
+	TreatmentID *int64
+	HospitalID  *int64
+	DoctorID    *int64
+	SourcePath  string
+	ConsentText string
+	ConsentedAt time.Time
+	ErasedAt    *time.Time
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+type EnquiryEvent struct {
+	ID        int64
+	EnquiryID int64
+	ActorID   *int64
+	Kind      EnquiryEventKind
+	Detail    string
+	CreatedAt time.Time
+}
+
+type EnquiryNote struct {
+	ID        int64
+	EnquiryID int64
+	AuthorID  int64
+	Body      string
+	CreatedAt time.Time
 }
 
 type FAQ struct {
