@@ -8,6 +8,15 @@ import (
 	"time"
 )
 
+type Accreditation struct {
+	ID        int64
+	Slug      string
+	Name      string
+	FullName  string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
 type City struct {
 	ID        int64
 	Slug      string
@@ -15,6 +24,33 @@ type City struct {
 	State     string
 	CreatedAt time.Time
 	UpdatedAt time.Time
+}
+
+type Hospital struct {
+	ID              int64
+	CityID          int64
+	Slug            string
+	Name            string
+	Summary         string
+	BodyHTML        string
+	SEOTitle        string
+	SEODescription  string
+	Address         string
+	EstablishedYear *int32
+	BedCount        *int32
+	PublishedAt     *time.Time
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+}
+
+type HospitalAccreditation struct {
+	HospitalID      int64
+	AccreditationID int64
+}
+
+type HospitalTreatment struct {
+	HospitalID  int64
+	TreatmentID int64
 }
 
 type Specialty struct {

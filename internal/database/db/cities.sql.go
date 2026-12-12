@@ -48,6 +48,25 @@ func (q *Queries) DeleteCity(ctx context.Context, id int64) (int64, error) {
 	return result.RowsAffected(), nil
 }
 
+const getCity = `-- name: GetCity :one
+SELECT id, slug, name, state, created_at, updated_at FROM cities
+WHERE id = $1
+`
+
+func (q *Queries) GetCity(ctx context.Context, id int64) (City, error) {
+	row := q.db.QueryRow(ctx, getCity, id)
+	var i City
+	err := row.Scan(
+		&i.ID,
+		&i.Slug,
+		&i.Name,
+		&i.State,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getCityBySlug = `-- name: GetCityBySlug :one
 SELECT id, slug, name, state, created_at, updated_at FROM cities
 WHERE slug = $1

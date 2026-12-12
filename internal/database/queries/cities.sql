@@ -20,3 +20,7 @@ RETURNING *;
 -- name: DeleteCity :execrows
 DELETE FROM cities
 WHERE id = $1;
+
+-- name: GetCity :one
+SELECT * FROM cities
+WHERE id = $1;
