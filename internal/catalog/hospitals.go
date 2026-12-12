@@ -198,7 +198,9 @@ func (s *Service) Hospital(ctx context.Context, id int64) (Hospital, error) {
 	return s.withLinks(ctx, row.Hospital, row.City, true)
 }
 
-// PublishedHospital returns a public hospital by slug with its public treatments.
+// PublishedHospital returns a public hospital, with its public treatments, by
+// its current or a former slug. Redirect when the returned Slug differs from the
+// one asked for.
 func (s *Service) PublishedHospital(ctx context.Context, slug string) (Hospital, error) {
 	row, err := s.queries.GetPublishedHospitalBySlug(ctx, slug)
 	if err != nil {

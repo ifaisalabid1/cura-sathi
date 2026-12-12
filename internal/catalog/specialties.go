@@ -110,7 +110,8 @@ func (s *Service) Specialties(ctx context.Context) ([]db.ListSpecialtiesRow, err
 	return specialties, nil
 }
 
-// PublishedSpecialty returns a public specialty by slug.
+// PublishedSpecialty returns a public specialty by its current or a former slug.
+// Redirect when the returned Slug differs from the one asked for.
 func (s *Service) PublishedSpecialty(ctx context.Context, slug string) (db.Specialty, error) {
 	specialty, err := s.queries.GetPublishedSpecialtyBySlug(ctx, slug)
 	if err != nil {

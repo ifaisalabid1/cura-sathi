@@ -41,6 +41,10 @@ func TranslateError(err error) error {
 		return validation.Errors{"name": "already exists in this city"}
 	case strings.HasSuffix(constraint, "_name_key"):
 		return validation.Errors{"name": "is already in use"}
+	case constraint == "faqs_treatment_id_fkey":
+		return validation.Errors{"treatment_id": "does not exist"}
+	case constraint == "faqs_hospital_id_fkey":
+		return validation.Errors{"hospital_id": "does not exist"}
 	case strings.HasSuffix(constraint, "_specialty_id_fkey"):
 		return validation.Errors{"specialty_id": "does not exist"}
 	case constraint == "hospitals_city_id_fkey":

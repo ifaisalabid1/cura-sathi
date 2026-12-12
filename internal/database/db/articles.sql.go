@@ -131,7 +131,8 @@ SELECT
     d.name AS reviewer_name,
     d.job_title AS reviewer_job_title,
     d.qualifications AS reviewer_qualifications
-FROM articles a
+FROM public_slugs ps
+JOIN articles a ON a.id = ps.record_id
 LEFT JOIN doctors d
     ON d.id = a.reviewer_id
     AND d.published_at IS NOT NULL
@@ -140,7 +141,8 @@ LEFT JOIN doctors d
         FROM specialties s
         WHERE s.id = d.specialty_id AND s.published_at IS NOT NULL
     )
-WHERE a.slug = $1 AND a.published_at IS NOT NULL
+WHERE ps.kind = 'articles' AND ps.slug = $1
+  AND a.published_at IS NOT NULL
 `
 
 type GetPublishedArticleBySlugRow struct {

@@ -114,7 +114,8 @@ func (s *Service) Page(ctx context.Context, id int64) (db.Page, error) {
 	return found, nil
 }
 
-// PublishedPage returns a public page by slug.
+// PublishedPage returns a public page by its current or a former slug. Redirect
+// when the returned Slug differs from the one asked for.
 func (s *Service) PublishedPage(ctx context.Context, slug string) (db.Page, error) {
 	found, err := s.queries.GetPublishedPageBySlug(ctx, slug)
 	if err != nil {

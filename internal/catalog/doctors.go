@@ -249,7 +249,9 @@ func (s *Service) Doctor(ctx context.Context, id int64) (Doctor, error) {
 	return Doctor{Doctor: doctor, Hospitals: hospitals, Treatments: treatments}, nil
 }
 
-// PublishedDoctor returns a public doctor by slug with their public links.
+// PublishedDoctor returns a public doctor, with their public links, by their
+// current or a former slug. Redirect when the returned Slug differs from the one
+// asked for.
 func (s *Service) PublishedDoctor(ctx context.Context, slug string) (PublicDoctor, error) {
 	doctor, err := s.queries.GetPublishedDoctorBySlug(ctx, slug)
 	if err != nil {

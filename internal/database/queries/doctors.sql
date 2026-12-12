@@ -61,9 +61,10 @@ SELECT
     d.job_title, d.qualifications, d.languages, d.practising_since, d.updated_at,
     s.slug AS specialty_slug,
     s.name AS specialty_name
-FROM doctors d
+FROM public_slugs ps
+JOIN doctors d ON d.id = ps.record_id
 JOIN specialties s ON s.id = d.specialty_id
-WHERE d.slug = @slug
+WHERE ps.kind = 'doctors' AND ps.slug = @slug
   AND d.published_at IS NOT NULL
   AND s.published_at IS NOT NULL;
 

@@ -173,9 +173,11 @@ func (q *Queries) GetHospital(ctx context.Context, id int64) (GetHospitalRow, er
 
 const getPublishedHospitalBySlug = `-- name: GetPublishedHospitalBySlug :one
 SELECT h.id, h.city_id, h.slug, h.name, h.summary, h.body_html, h.seo_title, h.seo_description, h.address, h.established_year, h.bed_count, h.published_at, h.created_at, h.updated_at, c.id, c.slug, c.name, c.state, c.created_at, c.updated_at
-FROM hospitals h
+FROM public_slugs ps
+JOIN hospitals h ON h.id = ps.record_id
 JOIN cities c ON c.id = h.city_id
-WHERE h.slug = $1 AND h.published_at IS NOT NULL
+WHERE ps.kind = 'hospitals' AND ps.slug = $1
+  AND h.published_at IS NOT NULL
 `
 
 type GetPublishedHospitalBySlugRow struct {

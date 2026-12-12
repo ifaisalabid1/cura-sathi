@@ -87,8 +87,11 @@ func (q *Queries) GetPage(ctx context.Context, id int64) (Page, error) {
 }
 
 const getPublishedPageBySlug = `-- name: GetPublishedPageBySlug :one
-SELECT id, slug, name, summary, body_html, seo_title, seo_description, published_at, created_at, updated_at FROM pages
-WHERE slug = $1 AND published_at IS NOT NULL
+SELECT p.id, p.slug, p.name, p.summary, p.body_html, p.seo_title, p.seo_description, p.published_at, p.created_at, p.updated_at
+FROM public_slugs ps
+JOIN pages p ON p.id = ps.record_id
+WHERE ps.kind = 'pages' AND ps.slug = $1
+  AND p.published_at IS NOT NULL
 `
 
 func (q *Queries) GetPublishedPageBySlug(ctx context.Context, slug string) (Page, error) {

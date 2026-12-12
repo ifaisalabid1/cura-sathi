@@ -186,7 +186,9 @@ func (s *Service) Article(ctx context.Context, id int64) (Article, error) {
 	return Article{Article: article, Treatments: treatments}, nil
 }
 
-// PublishedArticle returns a public article by slug with its public treatments.
+// PublishedArticle returns a public article, with its public treatments, by its
+// current or a former slug. Redirect when the returned Slug differs from the one
+// asked for.
 func (s *Service) PublishedArticle(ctx context.Context, slug string) (PublicArticle, error) {
 	row, err := s.queries.GetPublishedArticleBySlug(ctx, slug)
 	if err != nil {

@@ -1,4 +1,4 @@
-// Package content manages articles and static pages.
+// Package content manages articles, static pages and FAQs.
 package content
 
 import (

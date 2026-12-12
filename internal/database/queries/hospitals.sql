@@ -54,9 +54,11 @@ ORDER BY h.name, c.name;
 
 -- name: GetPublishedHospitalBySlug :one
 SELECT sqlc.embed(h), sqlc.embed(c)
-FROM hospitals h
+FROM public_slugs ps
+JOIN hospitals h ON h.id = ps.record_id
 JOIN cities c ON c.id = h.city_id
-WHERE h.slug = @slug AND h.published_at IS NOT NULL;
+WHERE ps.kind = 'hospitals' AND ps.slug = @slug
+  AND h.published_at IS NOT NULL;
 
 -- name: ListPublishedHospitals :many
 SELECT

@@ -40,8 +40,11 @@ FROM specialties
 ORDER BY name;
 
 -- name: GetPublishedSpecialtyBySlug :one
-SELECT * FROM specialties
-WHERE slug = @slug AND published_at IS NOT NULL;
+SELECT s.*
+FROM public_slugs ps
+JOIN specialties s ON s.id = ps.record_id
+WHERE ps.kind = 'specialties' AND ps.slug = @slug
+  AND s.published_at IS NOT NULL;
 
 -- name: ListPublishedSpecialties :many
 SELECT id, slug, name, summary, updated_at

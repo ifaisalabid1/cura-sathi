@@ -125,7 +125,8 @@ func (s *Service) Treatments(ctx context.Context, specialtyID *int64) ([]db.List
 	return treatments, nil
 }
 
-// PublishedTreatment returns a public treatment by slug.
+// PublishedTreatment returns a public treatment by its current or a former slug.
+// Redirect when the returned Slug differs from the one asked for.
 func (s *Service) PublishedTreatment(ctx context.Context, slug string) (db.GetPublishedTreatmentBySlugRow, error) {
 	treatment, err := s.queries.GetPublishedTreatmentBySlug(ctx, slug)
 	if err != nil {

@@ -69,9 +69,10 @@ func (q *Queries) DeleteTreatment(ctx context.Context, id int64) (int64, error) 
 const getPublishedTreatmentBySlug = `-- name: GetPublishedTreatmentBySlug :one
 
 SELECT t.id, t.specialty_id, t.slug, t.name, t.summary, t.body_html, t.seo_title, t.seo_description, t.published_at, t.created_at, t.updated_at, s.slug AS specialty_slug, s.name AS specialty_name
-FROM treatments t
+FROM public_slugs ps
+JOIN treatments t ON t.id = ps.record_id
 JOIN specialties s ON s.id = t.specialty_id
-WHERE t.slug = $1
+WHERE ps.kind = 'treatments' AND ps.slug = $1
   AND t.published_at IS NOT NULL
   AND s.published_at IS NOT NULL
 `

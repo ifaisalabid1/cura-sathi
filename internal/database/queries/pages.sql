@@ -40,8 +40,11 @@ FROM pages
 ORDER BY name;
 
 -- name: GetPublishedPageBySlug :one
-SELECT * FROM pages
-WHERE slug = @slug AND published_at IS NOT NULL;
+SELECT p.*
+FROM public_slugs ps
+JOIN pages p ON p.id = ps.record_id
+WHERE ps.kind = 'pages' AND ps.slug = @slug
+  AND p.published_at IS NOT NULL;
 
 -- name: ListPublishedPages :many
 SELECT id, slug, name, updated_at

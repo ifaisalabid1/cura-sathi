@@ -64,8 +64,11 @@ func (q *Queries) DeleteSpecialty(ctx context.Context, id int64) (int64, error) 
 }
 
 const getPublishedSpecialtyBySlug = `-- name: GetPublishedSpecialtyBySlug :one
-SELECT id, slug, name, summary, body_html, seo_title, seo_description, published_at, created_at, updated_at FROM specialties
-WHERE slug = $1 AND published_at IS NOT NULL
+SELECT s.id, s.slug, s.name, s.summary, s.body_html, s.seo_title, s.seo_description, s.published_at, s.created_at, s.updated_at
+FROM public_slugs ps
+JOIN specialties s ON s.id = ps.record_id
+WHERE ps.kind = 'specialties' AND ps.slug = $1
+  AND s.published_at IS NOT NULL
 `
 
 func (q *Queries) GetPublishedSpecialtyBySlug(ctx context.Context, slug string) (Specialty, error) {

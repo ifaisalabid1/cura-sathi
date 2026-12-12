@@ -76,6 +76,19 @@ type DoctorTreatment struct {
 	TreatmentID int64
 }
 
+type FAQ struct {
+	ID          int64
+	SpecialtyID *int64
+	TreatmentID *int64
+	HospitalID  *int64
+	Question    string
+	AnswerHTML  string
+	Position    int32
+	PublishedAt *time.Time
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
 type Hospital struct {
 	ID              int64
 	CityID          int64
@@ -114,6 +127,12 @@ type Page struct {
 	PublishedAt    *time.Time
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
+}
+
+type PublicSlug struct {
+	Kind     string
+	Slug     string
+	RecordID int64
 }
 
 type Specialty struct {
