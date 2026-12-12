@@ -36,6 +36,13 @@ func (e Errors) Required(field, value string) {
 	}
 }
 
+// MinLength reports a value shorter than limit characters.
+func (e Errors) MinLength(field, value string, limit int) {
+	if utf8.RuneCountInString(value) < limit {
+		e.Add(field, fmt.Sprintf("must be at least %d characters", limit))
+	}
+}
+
 // MaxLength reports a value longer than limit characters.
 func (e Errors) MaxLength(field, value string, limit int) {
 	if utf8.RuneCountInString(value) > limit {

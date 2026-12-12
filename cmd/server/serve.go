@@ -10,8 +10,6 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-
-	"github.com/ifaisalabid1/cura-sathi/internal/config"
 )
 
 const (
@@ -19,10 +17,12 @@ const (
 	readinessTimeout = 2 * time.Second
 )
 
-func serve(ctx context.Context, cfg config.Config, logger *slog.Logger, pool *pgxpool.Pool) error {
+func serve(ctx context.Context, a app) error {
+	logger := a.logger
+
 	srv := &http.Server{
-		Addr:              cfg.HTTPAddr,
-		Handler:           newRouter(logger, pool),
+		Addr:              a.cfg.HTTPAddr,
+		Handler:           newRouter(logger, a.pool),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,
@@ -33,7 +33,7 @@ func serve(ctx context.Context, cfg config.Config, logger *slog.Logger, pool *pg
 	serveErr := make(chan error, 1)
 
 	go func() {
-		logger.Info("server starting", "addr", cfg.HTTPAddr, "env", cfg.Env)
+		logger.Info("server starting", "addr", a.cfg.HTTPAddr, "env", a.cfg.Env)
 		serveErr <- srv.ListenAndServe()
 	}()
 

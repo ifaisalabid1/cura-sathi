@@ -61,3 +61,11 @@ migrate-down: build ## Roll back the most recent migration
 .PHONY: psql
 psql: ## Open a SQL shell in the database container
 	@docker compose exec db sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
+
+.PHONY: create-admin
+create-admin: build ## Add an admin: make create-admin email=a@b.com name="Full Name"
+	@$(LOAD_ENV) && ./bin/server create-admin "$(email)" "$(name)"
+
+.PHONY: reset-login
+reset-login: build ## Print a new setup link: make reset-login email=a@b.com
+	@$(LOAD_ENV) && ./bin/server reset-login "$(email)"

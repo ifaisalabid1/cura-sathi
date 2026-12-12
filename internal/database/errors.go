@@ -37,6 +37,10 @@ func TranslateError(err error) error {
 		return validation.Errors{"published": "needs a summary and page text"}
 	case constraint == "cities_name_state_key":
 		return validation.Errors{"name": "already exists in this state"}
+	case constraint == "users_email_key":
+		return validation.Errors{"email": "is already in use"}
+	case constraint == "user_setups_user_id_fkey":
+		return ErrNotFound
 	case constraint == "hospitals_city_id_name_key":
 		return validation.Errors{"name": "already exists in this city"}
 	case strings.HasSuffix(constraint, "_name_key"):

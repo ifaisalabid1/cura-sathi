@@ -5,8 +5,52 @@
 package db
 
 import (
+	"database/sql/driver"
+	"fmt"
 	"time"
 )
+
+type UserRole string
+
+const (
+	UserRoleAdmin       UserRole = "admin"
+	UserRoleCoordinator UserRole = "coordinator"
+)
+
+func (e *UserRole) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = UserRole(s)
+	case string:
+		*e = UserRole(s)
+	default:
+		return fmt.Errorf("unsupported scan type for UserRole: %T", src)
+	}
+	return nil
+}
+
+type NullUserRole struct {
+	UserRole UserRole
+	Valid    bool // Valid is true if UserRole is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullUserRole) Scan(value interface{}) error {
+	if value == nil {
+		ns.UserRole, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.UserRole.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullUserRole) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.UserRole), nil
+}
 
 type Accreditation struct {
 	ID        int64
@@ -160,4 +204,34 @@ type Treatment struct {
 	PublishedAt    *time.Time
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
+}
+
+type User struct {
+	ID         int64
+	Email      string
+	Name       string
+	Role       UserRole
+	DisabledAt *time.Time
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
+type UserCredential struct {
+	UserID       int64
+	PasswordHash string
+	TOTPSecret   []byte
+	TOTPLastStep int64
+	UpdatedAt    time.Time
+}
+
+type UserRecoveryCode struct {
+	UserID   int64
+	CodeHash []byte
+}
+
+type UserSetup struct {
+	UserID     int64
+	TokenHash  []byte
+	TOTPSecret []byte
+	ExpiresAt  time.Time
 }
