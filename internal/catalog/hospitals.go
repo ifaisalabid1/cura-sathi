@@ -6,13 +6,15 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ifaisalabid1/cura-sathi/internal/database"
 	"github.com/ifaisalabid1/cura-sathi/internal/database/db"
+	"github.com/ifaisalabid1/cura-sathi/internal/page"
 	"github.com/ifaisalabid1/cura-sathi/internal/validation"
 )
 
 // HospitalInput holds the editable fields of a hospital and its links.
 type HospitalInput struct {
-	Page
+	page.Page
 
 	CityID           int64
 	Address          string
@@ -24,7 +26,7 @@ type HospitalInput struct {
 
 func (in HospitalInput) clean() (HospitalInput, error) {
 	errs := validation.Errors{}
-	in.Page = in.Page.clean(errs)
+	in.Page = in.Clean(errs)
 	in.Address = strings.TrimSpace(in.Address)
 
 	errs.MaxLength("address", in.Address, 300)
@@ -68,7 +70,7 @@ func (s *Service) CreateHospital(ctx context.Context, in HospitalInput) (db.Hosp
 
 	var hospital db.Hospital
 
-	err = s.inTx(ctx, func(q *db.Queries) error {
+	err = database.InTx(ctx, s.pool, func(q *db.Queries) error {
 		created, err := q.CreateHospital(ctx, db.CreateHospitalParams{
 			CityID:          in.CityID,
 			Slug:            in.Slug,
@@ -90,7 +92,7 @@ func (s *Service) CreateHospital(ctx context.Context, in HospitalInput) (db.Hosp
 		return replaceHospitalLinks(ctx, q, created.ID, in)
 	})
 	if err != nil {
-		return db.Hospital{}, fmt.Errorf("create hospital: %w", translate(err))
+		return db.Hospital{}, fmt.Errorf("create hospital: %w", database.TranslateError(err))
 	}
 
 	return hospital, nil
@@ -105,7 +107,7 @@ func (s *Service) UpdateHospital(ctx context.Context, id int64, in HospitalInput
 
 	var hospital db.Hospital
 
-	err = s.inTx(ctx, func(q *db.Queries) error {
+	err = database.InTx(ctx, s.pool, func(q *db.Queries) error {
 		updated, err := q.UpdateHospital(ctx, db.UpdateHospitalParams{
 			ID:              id,
 			CityID:          in.CityID,
@@ -128,7 +130,7 @@ func (s *Service) UpdateHospital(ctx context.Context, id int64, in HospitalInput
 		return replaceHospitalLinks(ctx, q, id, in)
 	})
 	if err != nil {
-		return db.Hospital{}, fmt.Errorf("update hospital %d: %w", id, translate(err))
+		return db.Hospital{}, fmt.Errorf("update hospital %d: %w", id, database.TranslateError(err))
 	}
 
 	return hospital, nil
@@ -160,7 +162,7 @@ func replaceHospitalLinks(ctx context.Context, q *db.Queries, hospitalID int64, 
 func (s *Service) PublishHospital(ctx context.Context, id int64) (db.Hospital, error) {
 	hospital, err := s.queries.PublishHospital(ctx, id)
 	if err != nil {
-		return db.Hospital{}, fmt.Errorf("publish hospital %d: %w", id, translate(err))
+		return db.Hospital{}, fmt.Errorf("publish hospital %d: %w", id, database.TranslateError(err))
 	}
 
 	return hospital, nil
@@ -170,16 +172,16 @@ func (s *Service) PublishHospital(ctx context.Context, id int64) (db.Hospital, e
 func (s *Service) UnpublishHospital(ctx context.Context, id int64) (db.Hospital, error) {
 	hospital, err := s.queries.UnpublishHospital(ctx, id)
 	if err != nil {
-		return db.Hospital{}, fmt.Errorf("unpublish hospital %d: %w", id, translate(err))
+		return db.Hospital{}, fmt.Errorf("unpublish hospital %d: %w", id, database.TranslateError(err))
 	}
 
 	return hospital, nil
 }
 
-// DeleteHospital removes a hospital and its links, or returns ErrInUse if
+// DeleteHospital removes a hospital and its links, or returns database.ErrInUse if
 // other records refer to it.
 func (s *Service) DeleteHospital(ctx context.Context, id int64) error {
-	if err := translateDelete(s.queries.DeleteHospital(ctx, id)); err != nil {
+	if err := database.TranslateDeleteError(s.queries.DeleteHospital(ctx, id)); err != nil {
 		return fmt.Errorf("delete hospital %d: %w", id, err)
 	}
 
@@ -190,7 +192,7 @@ func (s *Service) DeleteHospital(ctx context.Context, id int64) error {
 func (s *Service) Hospital(ctx context.Context, id int64) (Hospital, error) {
 	row, err := s.queries.GetHospital(ctx, id)
 	if err != nil {
-		return Hospital{}, fmt.Errorf("get hospital %d: %w", id, translate(err))
+		return Hospital{}, fmt.Errorf("get hospital %d: %w", id, database.TranslateError(err))
 	}
 
 	return s.withLinks(ctx, row.Hospital, row.City, true)
@@ -200,7 +202,7 @@ func (s *Service) Hospital(ctx context.Context, id int64) (Hospital, error) {
 func (s *Service) PublishedHospital(ctx context.Context, slug string) (Hospital, error) {
 	row, err := s.queries.GetPublishedHospitalBySlug(ctx, slug)
 	if err != nil {
-		return Hospital{}, fmt.Errorf("get published hospital %q: %w", slug, translate(err))
+		return Hospital{}, fmt.Errorf("get published hospital %q: %w", slug, database.TranslateError(err))
 	}
 
 	return s.withLinks(ctx, row.Hospital, row.City, false)

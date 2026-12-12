@@ -4,38 +4,40 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/ifaisalabid1/cura-sathi/internal/database"
 	"github.com/ifaisalabid1/cura-sathi/internal/database/db"
+	"github.com/ifaisalabid1/cura-sathi/internal/page"
 	"github.com/ifaisalabid1/cura-sathi/internal/validation"
 )
 
 // CreateSpecialty saves a new draft specialty.
-func (s *Service) CreateSpecialty(ctx context.Context, page Page) (db.Specialty, error) {
+func (s *Service) CreateSpecialty(ctx context.Context, in page.Page) (db.Specialty, error) {
 	errs := validation.Errors{}
-	page = page.clean(errs)
+	in = in.Clean(errs)
 
 	if err := errs.Err(); err != nil {
 		return db.Specialty{}, err
 	}
 
 	specialty, err := s.queries.CreateSpecialty(ctx, db.CreateSpecialtyParams{
-		Slug:           page.Slug,
-		Name:           page.Name,
-		Summary:        page.Summary,
-		BodyHTML:       page.BodyHTML,
-		SEOTitle:       page.SEOTitle,
-		SEODescription: page.SEODescription,
+		Slug:           in.Slug,
+		Name:           in.Name,
+		Summary:        in.Summary,
+		BodyHTML:       in.BodyHTML,
+		SEOTitle:       in.SEOTitle,
+		SEODescription: in.SEODescription,
 	})
 	if err != nil {
-		return db.Specialty{}, fmt.Errorf("create specialty: %w", translate(err))
+		return db.Specialty{}, fmt.Errorf("create specialty: %w", database.TranslateError(err))
 	}
 
 	return specialty, nil
 }
 
 // UpdateSpecialty replaces every editable field of a specialty.
-func (s *Service) UpdateSpecialty(ctx context.Context, id int64, page Page) (db.Specialty, error) {
+func (s *Service) UpdateSpecialty(ctx context.Context, id int64, in page.Page) (db.Specialty, error) {
 	errs := validation.Errors{}
-	page = page.clean(errs)
+	in = in.Clean(errs)
 
 	if err := errs.Err(); err != nil {
 		return db.Specialty{}, err
@@ -43,15 +45,15 @@ func (s *Service) UpdateSpecialty(ctx context.Context, id int64, page Page) (db.
 
 	specialty, err := s.queries.UpdateSpecialty(ctx, db.UpdateSpecialtyParams{
 		ID:             id,
-		Slug:           page.Slug,
-		Name:           page.Name,
-		Summary:        page.Summary,
-		BodyHTML:       page.BodyHTML,
-		SEOTitle:       page.SEOTitle,
-		SEODescription: page.SEODescription,
+		Slug:           in.Slug,
+		Name:           in.Name,
+		Summary:        in.Summary,
+		BodyHTML:       in.BodyHTML,
+		SEOTitle:       in.SEOTitle,
+		SEODescription: in.SEODescription,
 	})
 	if err != nil {
-		return db.Specialty{}, fmt.Errorf("update specialty %d: %w", id, translate(err))
+		return db.Specialty{}, fmt.Errorf("update specialty %d: %w", id, database.TranslateError(err))
 	}
 
 	return specialty, nil
@@ -61,7 +63,7 @@ func (s *Service) UpdateSpecialty(ctx context.Context, id int64, page Page) (db.
 func (s *Service) PublishSpecialty(ctx context.Context, id int64) (db.Specialty, error) {
 	specialty, err := s.queries.PublishSpecialty(ctx, id)
 	if err != nil {
-		return db.Specialty{}, fmt.Errorf("publish specialty %d: %w", id, translate(err))
+		return db.Specialty{}, fmt.Errorf("publish specialty %d: %w", id, database.TranslateError(err))
 	}
 
 	return specialty, nil
@@ -72,16 +74,16 @@ func (s *Service) PublishSpecialty(ctx context.Context, id int64) (db.Specialty,
 func (s *Service) UnpublishSpecialty(ctx context.Context, id int64) (db.Specialty, error) {
 	specialty, err := s.queries.UnpublishSpecialty(ctx, id)
 	if err != nil {
-		return db.Specialty{}, fmt.Errorf("unpublish specialty %d: %w", id, translate(err))
+		return db.Specialty{}, fmt.Errorf("unpublish specialty %d: %w", id, database.TranslateError(err))
 	}
 
 	return specialty, nil
 }
 
-// DeleteSpecialty removes a specialty, or returns ErrInUse if it has
+// DeleteSpecialty removes a specialty, or returns database.ErrInUse if it has
 // treatments or doctors.
 func (s *Service) DeleteSpecialty(ctx context.Context, id int64) error {
-	if err := translateDelete(s.queries.DeleteSpecialty(ctx, id)); err != nil {
+	if err := database.TranslateDeleteError(s.queries.DeleteSpecialty(ctx, id)); err != nil {
 		return fmt.Errorf("delete specialty %d: %w", id, err)
 	}
 
@@ -92,7 +94,7 @@ func (s *Service) DeleteSpecialty(ctx context.Context, id int64) error {
 func (s *Service) Specialty(ctx context.Context, id int64) (db.Specialty, error) {
 	specialty, err := s.queries.GetSpecialty(ctx, id)
 	if err != nil {
-		return db.Specialty{}, fmt.Errorf("get specialty %d: %w", id, translate(err))
+		return db.Specialty{}, fmt.Errorf("get specialty %d: %w", id, database.TranslateError(err))
 	}
 
 	return specialty, nil
@@ -112,7 +114,7 @@ func (s *Service) Specialties(ctx context.Context) ([]db.ListSpecialtiesRow, err
 func (s *Service) PublishedSpecialty(ctx context.Context, slug string) (db.Specialty, error) {
 	specialty, err := s.queries.GetPublishedSpecialtyBySlug(ctx, slug)
 	if err != nil {
-		return db.Specialty{}, fmt.Errorf("get published specialty %q: %w", slug, translate(err))
+		return db.Specialty{}, fmt.Errorf("get published specialty %q: %w", slug, database.TranslateError(err))
 	}
 
 	return specialty, nil

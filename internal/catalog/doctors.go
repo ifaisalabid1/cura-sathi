@@ -7,13 +7,15 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ifaisalabid1/cura-sathi/internal/database"
 	"github.com/ifaisalabid1/cura-sathi/internal/database/db"
+	"github.com/ifaisalabid1/cura-sathi/internal/page"
 	"github.com/ifaisalabid1/cura-sathi/internal/validation"
 )
 
 // DoctorInput holds the editable fields of a doctor and their links.
 type DoctorInput struct {
-	Page
+	page.Page
 
 	SpecialtyID        int64
 	JobTitle           string
@@ -27,11 +29,11 @@ type DoctorInput struct {
 
 func (in DoctorInput) clean() (DoctorInput, error) {
 	errs := validation.Errors{}
-	in.Page = in.Page.clean(errs)
-	in.JobTitle = collapseSpaces(in.JobTitle)
-	in.Qualifications = collapseSpaces(in.Qualifications)
+	in.Page = in.Clean(errs)
+	in.JobTitle = page.CollapseSpaces(in.JobTitle)
+	in.Qualifications = page.CollapseSpaces(in.Qualifications)
 	in.Languages = cleanLanguages(in.Languages)
-	in.RegistrationNumber = collapseSpaces(in.RegistrationNumber)
+	in.RegistrationNumber = page.CollapseSpaces(in.RegistrationNumber)
 
 	errs.MaxLength("job_title", in.JobTitle, 150)
 	errs.MaxLength("qualifications", in.Qualifications, 300)
@@ -62,7 +64,7 @@ func cleanLanguages(languages []string) []string {
 	cleaned := make([]string, 0, len(languages))
 
 	for _, language := range languages {
-		language = collapseSpaces(language)
+		language = page.CollapseSpaces(language)
 
 		isRepeat := slices.ContainsFunc(cleaned, func(existing string) bool {
 			return strings.EqualFold(existing, language)
@@ -109,7 +111,7 @@ func (s *Service) CreateDoctor(ctx context.Context, in DoctorInput) (db.Doctor, 
 
 	var doctor db.Doctor
 
-	err = s.inTx(ctx, func(q *db.Queries) error {
+	err = database.InTx(ctx, s.pool, func(q *db.Queries) error {
 		created, err := q.CreateDoctor(ctx, db.CreateDoctorParams{
 			SpecialtyID:        in.SpecialtyID,
 			Slug:               in.Slug,
@@ -133,7 +135,7 @@ func (s *Service) CreateDoctor(ctx context.Context, in DoctorInput) (db.Doctor, 
 		return replaceDoctorLinks(ctx, q, created.ID, in)
 	})
 	if err != nil {
-		return db.Doctor{}, fmt.Errorf("create doctor: %w", translate(err))
+		return db.Doctor{}, fmt.Errorf("create doctor: %w", database.TranslateError(err))
 	}
 
 	return doctor, nil
@@ -148,7 +150,7 @@ func (s *Service) UpdateDoctor(ctx context.Context, id int64, in DoctorInput) (d
 
 	var doctor db.Doctor
 
-	err = s.inTx(ctx, func(q *db.Queries) error {
+	err = database.InTx(ctx, s.pool, func(q *db.Queries) error {
 		updated, err := q.UpdateDoctor(ctx, db.UpdateDoctorParams{
 			ID:                 id,
 			SpecialtyID:        in.SpecialtyID,
@@ -173,7 +175,7 @@ func (s *Service) UpdateDoctor(ctx context.Context, id int64, in DoctorInput) (d
 		return replaceDoctorLinks(ctx, q, id, in)
 	})
 	if err != nil {
-		return db.Doctor{}, fmt.Errorf("update doctor %d: %w", id, translate(err))
+		return db.Doctor{}, fmt.Errorf("update doctor %d: %w", id, database.TranslateError(err))
 	}
 
 	return doctor, nil
@@ -206,7 +208,7 @@ func replaceDoctorLinks(ctx context.Context, q *db.Queries, doctorID int64, in D
 func (s *Service) PublishDoctor(ctx context.Context, id int64) (db.Doctor, error) {
 	doctor, err := s.queries.PublishDoctor(ctx, id)
 	if err != nil {
-		return db.Doctor{}, fmt.Errorf("publish doctor %d: %w", id, translate(err))
+		return db.Doctor{}, fmt.Errorf("publish doctor %d: %w", id, database.TranslateError(err))
 	}
 
 	return doctor, nil
@@ -216,16 +218,16 @@ func (s *Service) PublishDoctor(ctx context.Context, id int64) (db.Doctor, error
 func (s *Service) UnpublishDoctor(ctx context.Context, id int64) (db.Doctor, error) {
 	doctor, err := s.queries.UnpublishDoctor(ctx, id)
 	if err != nil {
-		return db.Doctor{}, fmt.Errorf("unpublish doctor %d: %w", id, translate(err))
+		return db.Doctor{}, fmt.Errorf("unpublish doctor %d: %w", id, database.TranslateError(err))
 	}
 
 	return doctor, nil
 }
 
-// DeleteDoctor removes a doctor and their links, or returns ErrInUse if other
+// DeleteDoctor removes a doctor and their links, or returns database.ErrInUse if other
 // records refer to them.
 func (s *Service) DeleteDoctor(ctx context.Context, id int64) error {
-	if err := translateDelete(s.queries.DeleteDoctor(ctx, id)); err != nil {
+	if err := database.TranslateDeleteError(s.queries.DeleteDoctor(ctx, id)); err != nil {
 		return fmt.Errorf("delete doctor %d: %w", id, err)
 	}
 
@@ -236,7 +238,7 @@ func (s *Service) DeleteDoctor(ctx context.Context, id int64) error {
 func (s *Service) Doctor(ctx context.Context, id int64) (Doctor, error) {
 	doctor, err := s.queries.GetDoctor(ctx, id)
 	if err != nil {
-		return Doctor{}, fmt.Errorf("get doctor %d: %w", id, translate(err))
+		return Doctor{}, fmt.Errorf("get doctor %d: %w", id, database.TranslateError(err))
 	}
 
 	hospitals, treatments, err := s.doctorLinks(ctx, id, true)
@@ -251,7 +253,7 @@ func (s *Service) Doctor(ctx context.Context, id int64) (Doctor, error) {
 func (s *Service) PublishedDoctor(ctx context.Context, slug string) (PublicDoctor, error) {
 	doctor, err := s.queries.GetPublishedDoctorBySlug(ctx, slug)
 	if err != nil {
-		return PublicDoctor{}, fmt.Errorf("get published doctor %q: %w", slug, translate(err))
+		return PublicDoctor{}, fmt.Errorf("get published doctor %q: %w", slug, database.TranslateError(err))
 	}
 
 	hospitals, treatments, err := s.doctorLinks(ctx, doctor.ID, false)

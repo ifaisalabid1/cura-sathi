@@ -4,7 +4,9 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/ifaisalabid1/cura-sathi/internal/database"
 	"github.com/ifaisalabid1/cura-sathi/internal/database/db"
+	"github.com/ifaisalabid1/cura-sathi/internal/page"
 	"github.com/ifaisalabid1/cura-sathi/internal/validation"
 )
 
@@ -17,8 +19,8 @@ type CityInput struct {
 
 func (in CityInput) clean() (CityInput, error) {
 	errs := validation.Errors{}
-	in.Name, in.Slug = cleanNameAndSlug(in.Name, in.Slug, errs)
-	in.State = collapseSpaces(in.State)
+	in.Name, in.Slug = page.CleanNameAndSlug(in.Name, in.Slug, errs)
+	in.State = page.CollapseSpaces(in.State)
 
 	errs.Required("state", in.State)
 	errs.MaxLength("state", in.State, 80)
@@ -39,7 +41,7 @@ func (s *Service) CreateCity(ctx context.Context, in CityInput) (db.City, error)
 		State: in.State,
 	})
 	if err != nil {
-		return db.City{}, fmt.Errorf("create city: %w", translate(err))
+		return db.City{}, fmt.Errorf("create city: %w", database.TranslateError(err))
 	}
 
 	return city, nil
@@ -59,15 +61,15 @@ func (s *Service) UpdateCity(ctx context.Context, id int64, in CityInput) (db.Ci
 		State: in.State,
 	})
 	if err != nil {
-		return db.City{}, fmt.Errorf("update city %d: %w", id, translate(err))
+		return db.City{}, fmt.Errorf("update city %d: %w", id, database.TranslateError(err))
 	}
 
 	return city, nil
 }
 
-// DeleteCity removes a city, or returns ErrInUse if it has hospitals.
+// DeleteCity removes a city, or returns database.ErrInUse if it has hospitals.
 func (s *Service) DeleteCity(ctx context.Context, id int64) error {
-	if err := translateDelete(s.queries.DeleteCity(ctx, id)); err != nil {
+	if err := database.TranslateDeleteError(s.queries.DeleteCity(ctx, id)); err != nil {
 		return fmt.Errorf("delete city %d: %w", id, err)
 	}
 
@@ -78,7 +80,7 @@ func (s *Service) DeleteCity(ctx context.Context, id int64) error {
 func (s *Service) City(ctx context.Context, id int64) (db.City, error) {
 	city, err := s.queries.GetCity(ctx, id)
 	if err != nil {
-		return db.City{}, fmt.Errorf("get city %d: %w", id, translate(err))
+		return db.City{}, fmt.Errorf("get city %d: %w", id, database.TranslateError(err))
 	}
 
 	return city, nil
@@ -88,7 +90,7 @@ func (s *Service) City(ctx context.Context, id int64) (db.City, error) {
 func (s *Service) CityBySlug(ctx context.Context, slug string) (db.City, error) {
 	city, err := s.queries.GetCityBySlug(ctx, slug)
 	if err != nil {
-		return db.City{}, fmt.Errorf("get city %q: %w", slug, translate(err))
+		return db.City{}, fmt.Errorf("get city %q: %w", slug, database.TranslateError(err))
 	}
 
 	return city, nil

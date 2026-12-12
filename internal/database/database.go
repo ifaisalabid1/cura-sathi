@@ -6,7 +6,10 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/ifaisalabid1/cura-sathi/internal/database/db"
 )
 
 const connectTimeout = 5 * time.Second
@@ -39,4 +42,11 @@ func Open(ctx context.Context, url string) (*pgxpool.Pool, error) {
 	}
 
 	return pool, nil
+}
+
+// InTx runs fn in a transaction that is rolled back if fn returns an error.
+func InTx(ctx context.Context, pool *pgxpool.Pool, fn func(q *db.Queries) error) error {
+	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+		return fn(db.New(tx))
+	})
 }

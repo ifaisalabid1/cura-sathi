@@ -4,7 +4,9 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/ifaisalabid1/cura-sathi/internal/database"
 	"github.com/ifaisalabid1/cura-sathi/internal/database/db"
+	"github.com/ifaisalabid1/cura-sathi/internal/page"
 	"github.com/ifaisalabid1/cura-sathi/internal/validation"
 )
 
@@ -17,8 +19,8 @@ type AccreditationInput struct {
 
 func (in AccreditationInput) clean() (AccreditationInput, error) {
 	errs := validation.Errors{}
-	in.Name, in.Slug = cleanNameAndSlug(in.Name, in.Slug, errs)
-	in.FullName = collapseSpaces(in.FullName)
+	in.Name, in.Slug = page.CleanNameAndSlug(in.Name, in.Slug, errs)
+	in.FullName = page.CollapseSpaces(in.FullName)
 
 	errs.Required("full_name", in.FullName)
 	errs.MaxLength("full_name", in.FullName, 200)
@@ -39,7 +41,7 @@ func (s *Service) CreateAccreditation(ctx context.Context, in AccreditationInput
 		FullName: in.FullName,
 	})
 	if err != nil {
-		return db.Accreditation{}, fmt.Errorf("create accreditation: %w", translate(err))
+		return db.Accreditation{}, fmt.Errorf("create accreditation: %w", database.TranslateError(err))
 	}
 
 	return accreditation, nil
@@ -59,16 +61,16 @@ func (s *Service) UpdateAccreditation(ctx context.Context, id int64, in Accredit
 		FullName: in.FullName,
 	})
 	if err != nil {
-		return db.Accreditation{}, fmt.Errorf("update accreditation %d: %w", id, translate(err))
+		return db.Accreditation{}, fmt.Errorf("update accreditation %d: %w", id, database.TranslateError(err))
 	}
 
 	return accreditation, nil
 }
 
-// DeleteAccreditation removes an accreditation, or returns ErrInUse if a
+// DeleteAccreditation removes an accreditation, or returns database.ErrInUse if a
 // hospital holds it.
 func (s *Service) DeleteAccreditation(ctx context.Context, id int64) error {
-	if err := translateDelete(s.queries.DeleteAccreditation(ctx, id)); err != nil {
+	if err := database.TranslateDeleteError(s.queries.DeleteAccreditation(ctx, id)); err != nil {
 		return fmt.Errorf("delete accreditation %d: %w", id, err)
 	}
 

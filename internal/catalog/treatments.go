@@ -4,20 +4,22 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/ifaisalabid1/cura-sathi/internal/database"
 	"github.com/ifaisalabid1/cura-sathi/internal/database/db"
+	"github.com/ifaisalabid1/cura-sathi/internal/page"
 	"github.com/ifaisalabid1/cura-sathi/internal/validation"
 )
 
 // TreatmentInput holds the editable fields of a treatment.
 type TreatmentInput struct {
-	Page
+	page.Page
 
 	SpecialtyID int64
 }
 
 func (in TreatmentInput) clean() (TreatmentInput, error) {
 	errs := validation.Errors{}
-	in.Page = in.Page.clean(errs)
+	in.Page = in.Clean(errs)
 
 	if in.SpecialtyID <= 0 {
 		errs.Add("specialty_id", "is required")
@@ -43,7 +45,7 @@ func (s *Service) CreateTreatment(ctx context.Context, in TreatmentInput) (db.Tr
 		SEODescription: in.SEODescription,
 	})
 	if err != nil {
-		return db.Treatment{}, fmt.Errorf("create treatment: %w", translate(err))
+		return db.Treatment{}, fmt.Errorf("create treatment: %w", database.TranslateError(err))
 	}
 
 	return treatment, nil
@@ -67,7 +69,7 @@ func (s *Service) UpdateTreatment(ctx context.Context, id int64, in TreatmentInp
 		SEODescription: in.SEODescription,
 	})
 	if err != nil {
-		return db.Treatment{}, fmt.Errorf("update treatment %d: %w", id, translate(err))
+		return db.Treatment{}, fmt.Errorf("update treatment %d: %w", id, database.TranslateError(err))
 	}
 
 	return treatment, nil
@@ -78,7 +80,7 @@ func (s *Service) UpdateTreatment(ctx context.Context, id int64, in TreatmentInp
 func (s *Service) PublishTreatment(ctx context.Context, id int64) (db.Treatment, error) {
 	treatment, err := s.queries.PublishTreatment(ctx, id)
 	if err != nil {
-		return db.Treatment{}, fmt.Errorf("publish treatment %d: %w", id, translate(err))
+		return db.Treatment{}, fmt.Errorf("publish treatment %d: %w", id, database.TranslateError(err))
 	}
 
 	return treatment, nil
@@ -88,15 +90,15 @@ func (s *Service) PublishTreatment(ctx context.Context, id int64) (db.Treatment,
 func (s *Service) UnpublishTreatment(ctx context.Context, id int64) (db.Treatment, error) {
 	treatment, err := s.queries.UnpublishTreatment(ctx, id)
 	if err != nil {
-		return db.Treatment{}, fmt.Errorf("unpublish treatment %d: %w", id, translate(err))
+		return db.Treatment{}, fmt.Errorf("unpublish treatment %d: %w", id, database.TranslateError(err))
 	}
 
 	return treatment, nil
 }
 
-// DeleteTreatment removes a treatment, or returns ErrInUse if records refer to it.
+// DeleteTreatment removes a treatment, or returns database.ErrInUse if records refer to it.
 func (s *Service) DeleteTreatment(ctx context.Context, id int64) error {
-	if err := translateDelete(s.queries.DeleteTreatment(ctx, id)); err != nil {
+	if err := database.TranslateDeleteError(s.queries.DeleteTreatment(ctx, id)); err != nil {
 		return fmt.Errorf("delete treatment %d: %w", id, err)
 	}
 
@@ -107,7 +109,7 @@ func (s *Service) DeleteTreatment(ctx context.Context, id int64) error {
 func (s *Service) Treatment(ctx context.Context, id int64) (db.Treatment, error) {
 	treatment, err := s.queries.GetTreatment(ctx, id)
 	if err != nil {
-		return db.Treatment{}, fmt.Errorf("get treatment %d: %w", id, translate(err))
+		return db.Treatment{}, fmt.Errorf("get treatment %d: %w", id, database.TranslateError(err))
 	}
 
 	return treatment, nil
@@ -127,7 +129,7 @@ func (s *Service) Treatments(ctx context.Context, specialtyID *int64) ([]db.List
 func (s *Service) PublishedTreatment(ctx context.Context, slug string) (db.GetPublishedTreatmentBySlugRow, error) {
 	treatment, err := s.queries.GetPublishedTreatmentBySlug(ctx, slug)
 	if err != nil {
-		return db.GetPublishedTreatmentBySlugRow{}, fmt.Errorf("get published treatment %q: %w", slug, translate(err))
+		return db.GetPublishedTreatmentBySlugRow{}, fmt.Errorf("get published treatment %q: %w", slug, database.TranslateError(err))
 	}
 
 	return treatment, nil
