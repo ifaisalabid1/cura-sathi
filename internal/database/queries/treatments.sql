@@ -1,0 +1,62 @@
+-- name: CreateTreatment :one
+INSERT INTO treatments (specialty_id, slug, name, summary, body_html, seo_title, seo_description)
+VALUES (@specialty_id, @slug, @name, @summary, @body_html, @seo_title, @seo_description)
+RETURNING *;
+
+-- name: UpdateTreatment :one
+UPDATE treatments
+SET specialty_id = @specialty_id,
+    slug = @slug,
+    name = @name,
+    summary = @summary,
+    body_html = @body_html,
+    seo_title = @seo_title,
+    seo_description = @seo_description
+WHERE id = @id
+RETURNING *;
+
+-- name: PublishTreatment :one
+UPDATE treatments
+SET published_at = coalesce(published_at, now())
+WHERE id = @id
+RETURNING *;
+
+-- name: UnpublishTreatment :one
+UPDATE treatments
+SET published_at = NULL
+WHERE id = @id
+RETURNING *;
+
+-- name: DeleteTreatment :execrows
+DELETE FROM treatments
+WHERE id = @id;
+
+-- name: GetTreatment :one
+SELECT * FROM treatments
+WHERE id = @id;
+
+-- name: ListTreatments :many
+SELECT t.id, t.slug, t.name, t.published_at, t.updated_at, s.name AS specialty_name
+FROM treatments t
+JOIN specialties s ON s.id = t.specialty_id
+WHERE sqlc.narg(specialty_id)::bigint IS NULL OR t.specialty_id = sqlc.narg(specialty_id)
+ORDER BY t.name;
+
+-- A treatment is public only while its specialty is public too.
+
+-- name: GetPublishedTreatmentBySlug :one
+SELECT sqlc.embed(t), s.slug AS specialty_slug, s.name AS specialty_name
+FROM treatments t
+JOIN specialties s ON s.id = t.specialty_id
+WHERE t.slug = @slug
+  AND t.published_at IS NOT NULL
+  AND s.published_at IS NOT NULL;
+
+-- name: ListPublishedTreatments :many
+SELECT t.id, t.slug, t.name, t.summary, t.updated_at, s.slug AS specialty_slug, s.name AS specialty_name
+FROM treatments t
+JOIN specialties s ON s.id = t.specialty_id
+WHERE t.published_at IS NOT NULL
+  AND s.published_at IS NOT NULL
+  AND (sqlc.narg(specialty_id)::bigint IS NULL OR t.specialty_id = sqlc.narg(specialty_id))
+ORDER BY t.name;

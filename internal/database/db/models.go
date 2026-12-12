@@ -16,3 +16,30 @@ type City struct {
 	CreatedAt time.Time
 	UpdatedAt time.Time
 }
+
+type Specialty struct {
+	ID             int64
+	Slug           string
+	Name           string
+	Summary        string
+	BodyHTML       string
+	SEOTitle       string
+	SEODescription string
+	PublishedAt    *time.Time
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+}
+
+type Treatment struct {
+	ID             int64
+	SpecialtyID    int64
+	Slug           string
+	Name           string
+	Summary        string
+	BodyHTML       string
+	SEOTitle       string
+	SEODescription string
+	PublishedAt    *time.Time
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+}
