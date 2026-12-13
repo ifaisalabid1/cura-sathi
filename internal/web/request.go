@@ -10,7 +10,10 @@ import (
 
 type contextKey int
 
-const requestInfoKey contextKey = iota
+const (
+	requestInfoKey contextKey = iota
+	staffKey
+)
 
 // requestInfo identifies a request and its visitor.
 type requestInfo struct {

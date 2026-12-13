@@ -62,6 +62,8 @@ func serve(ctx context.Context, a app) error {
 	handler := web.NewHandler(logger, a.pool, web.Config{
 		Production: a.cfg.Env == config.Production,
 		ImagesURL:  a.cfg.Storage.ImagesURL,
+	}, web.Services{
+		Auth: users,
 	})
 
 	srv := &http.Server{

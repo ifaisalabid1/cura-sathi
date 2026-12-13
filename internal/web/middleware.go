@@ -131,6 +131,11 @@ func secureHeaders(cfg Config, next http.Handler) http.Handler {
 			h.Set("Strict-Transport-Security", "max-age=31536000")
 		}
 
+		// Admin pages show patient details, so no browser or proxy may keep them.
+		if r.URL.Path == "/admin" || strings.HasPrefix(r.URL.Path, "/admin/") {
+			h.Set("Cache-Control", "no-store")
+		}
+
 		next.ServeHTTP(w, r)
 	})
 }

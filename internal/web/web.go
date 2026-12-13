@@ -8,6 +8,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/time/rate"
+
+	"github.com/ifaisalabid1/cura-sathi/internal/auth"
 )
 
 // Config holds the settings the web layer needs.
@@ -16,16 +18,37 @@ type Config struct {
 	ImagesURL  string // Images may load from here as well as from the site.
 }
 
+// Services are the parts of the application the handlers call.
+type Services struct {
+	Auth *auth.Service
+}
+
+type server struct {
+	logger   *slog.Logger
+	pool     *pgxpool.Pool
+	cfg      Config
+	services Services
+}
+
 // NewHandler returns the handler for every request, wrapped in the middleware
 // that identifies, logs, protects and limits it.
-func NewHandler(logger *slog.Logger, pool *pgxpool.Pool, cfg Config) http.Handler {
+func NewHandler(logger *slog.Logger, pool *pgxpool.Pool, cfg Config, services Services) http.Handler {
+	s := &server{logger: logger, pool: pool, cfg: cfg, services: services}
+
+	// A loose limit for everything, and a tight one for guessing passwords and
+	// codes, on top of the lockout per account.
+	visitors := newRateLimiter(rate.Every(time.Second/30), 120)
+	signIns := newRateLimiter(rate.Every(12*time.Second), 5)
+
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", handleHealth)
 	mux.Handle("GET /readyz", handleReady(logger, pool))
 
-	// A loose limit for everything. Sign-in and the enquiry form get tighter
-	// ones of their own.
-	visitors := newRateLimiter(rate.Every(time.Second/30), 120)
+	mux.Handle("POST /admin/sign-in", signIns.wrap(http.HandlerFunc(s.handleSignIn)))
+	mux.Handle("POST /admin/sign-in/code", signIns.wrap(http.HandlerFunc(s.handleSignInCode)))
+	mux.Handle("POST /admin/setup/{token}", signIns.wrap(http.HandlerFunc(s.handleSetup)))
+	mux.Handle("POST /admin/sign-out", s.requireStaff(http.HandlerFunc(s.handleSignOut)))
+	mux.Handle("GET /admin/{$}", s.requireStaff(http.HandlerFunc(s.handleDashboard)))
 
 	// Each layer wraps the one before, so a request passes through them from
 	// the last to the first.
