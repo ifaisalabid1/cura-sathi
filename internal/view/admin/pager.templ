@@ -1,0 +1,18 @@
+package admin
+
+import "strconv"
+
+// pager links to the pages before and after the current one.
+templ pager(page, lastPage int, pageURL func(int) string) {
+	if lastPage > 1 {
+		<nav aria-label="Pages" class="join mt-4">
+			if page > 1 {
+				<a href={ pageURL(page - 1) } rel="prev" class="join-item btn">Previous</a>
+			}
+			<span class="join-item btn btn-disabled">Page { strconv.Itoa(page) } of { strconv.Itoa(lastPage) }</span>
+			if page < lastPage {
+				<a href={ pageURL(page + 1) } rel="next" class="join-item btn">Next</a>
+			}
+		</nav>
+	}
+}

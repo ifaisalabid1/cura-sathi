@@ -1,10 +1,6 @@
 package admin
 
-import (
-	"strconv"
-
-	"github.com/ifaisalabid1/cura-sathi/internal/database/db"
-)
+import "github.com/ifaisalabid1/cura-sathi/internal/database/db"
 
 // EnquiryInbox lists enquiries, newest first, with filters and search.
 templ EnquiryInbox(p Page, in Inbox) {
@@ -98,7 +94,7 @@ templ EnquiryInbox(p Page, in Inbox) {
 					</tbody>
 				</table>
 			</div>
-			@pagination(in)
+			@pager(in.Filter.Page, in.lastPage(), in.Filter.pageURL)
 		}
 	}
 }
@@ -109,19 +105,5 @@ templ statusTab(f InboxFilter, status db.EnquiryStatus, label string) {
 		<a href={ f.withStatus(status).URL() } class="tab tab-active" aria-current="page">{ label }</a>
 	} else {
 		<a href={ f.withStatus(status).URL() } class="tab">{ label }</a>
-	}
-}
-
-templ pagination(in Inbox) {
-	if in.lastPage() > 1 {
-		<nav aria-label="Pages" class="join mt-4">
-			if in.Filter.Page > 1 {
-				<a href={ in.Filter.withPage(in.Filter.Page - 1).URL() } rel="prev" class="join-item btn">Previous</a>
-			}
-			<span class="join-item btn btn-disabled">Page { strconv.Itoa(in.Filter.Page) } of { strconv.Itoa(in.lastPage()) }</span>
-			if in.Filter.Page < in.lastPage() {
-				<a href={ in.Filter.withPage(in.Filter.Page + 1).URL() } rel="next" class="join-item btn">Next</a>
-			}
-		</nav>
 	}
 }

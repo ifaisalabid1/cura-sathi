@@ -163,23 +163,11 @@ func (s *server) enquiryChanged(w http.ResponseWriter, r *http.Request, id int64
 	}
 
 	if err != nil {
-		s.enquiryFailed(w, r, err)
+		s.failed(w, r, err)
 		return
 	}
 
 	http.Redirect(w, r, "/admin/enquiries/"+strconv.FormatInt(id, 10), http.StatusSeeOther)
-}
-
-// enquiryFailed answers a change to an enquiry that could not be made.
-func (s *server) enquiryFailed(w http.ResponseWriter, r *http.Request, err error) {
-	switch {
-	case errors.Is(err, database.ErrNotFound):
-		s.notFound(w, r)
-	case errors.Is(err, enquiry.ErrErased):
-		s.errorPage(w, r, http.StatusConflict, "This enquiry has been erased, so it can no longer be changed.")
-	default:
-		s.serverError(w, r, err)
-	}
 }
 
 // pathID reads a record's ID from the named part of the address, or answers

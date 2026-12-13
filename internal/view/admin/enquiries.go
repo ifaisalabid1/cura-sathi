@@ -62,6 +62,10 @@ func (f InboxFilter) withPage(page int) InboxFilter {
 	return f
 }
 
+func (f InboxFilter) pageURL(page int) string {
+	return f.withPage(page).URL()
+}
+
 // Inbox is what the inbox page shows.
 type Inbox struct {
 	Filter InboxFilter
@@ -70,7 +74,7 @@ type Inbox struct {
 
 // lastPage is the number of the last page with enquiries on it.
 func (in Inbox) lastPage() int {
-	return int((in.List.Total + int64(in.List.PageSize) - 1) / int64(in.List.PageSize))
+	return pageCount(in.List.Total, in.List.PageSize)
 }
 
 // showing describes which enquiries are on the page, such as "51–100 of 230".

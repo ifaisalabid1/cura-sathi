@@ -160,7 +160,18 @@ func (s *server) signedIn(r *http.Request) bool {
 
 // parseForm reads a posted form, or answers with an error and returns false.
 func (s *server) parseForm(w http.ResponseWriter, r *http.Request) bool {
-	err := r.ParseForm()
+	return s.formRead(w, r, r.ParseForm())
+}
+
+// parseUpload reads a posted form with files. Up to 1 MB of the files is kept
+// in memory and the rest in temporary files, which the server removes after
+// the request.
+func (s *server) parseUpload(w http.ResponseWriter, r *http.Request) bool {
+	return s.formRead(w, r, r.ParseMultipartForm(1<<20))
+}
+
+// formRead answers a form that could not be read, and reports whether it was.
+func (s *server) formRead(w http.ResponseWriter, r *http.Request, err error) bool {
 	if err == nil {
 		return true
 	}

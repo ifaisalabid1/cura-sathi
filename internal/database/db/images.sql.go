@@ -7,7 +7,6 @@ package db
 
 import (
 	"context"
-	"time"
 )
 
 const createImage = `-- name: CreateImage :one
@@ -107,7 +106,7 @@ func (q *Queries) IsImageInText(ctx context.Context, key string) (bool, error) {
 }
 
 const listImages = `-- name: ListImages :many
-SELECT id, key, alt, content_type, width, height, size_bytes, created_at, updated_at, count(*) OVER () AS total
+SELECT images.id, images.key, images.alt, images.content_type, images.width, images.height, images.size_bytes, images.created_at, images.updated_at, count(*) OVER () AS total
 FROM images
 ORDER BY created_at DESC, id DESC
 LIMIT $2 OFFSET $1
@@ -119,16 +118,8 @@ type ListImagesParams struct {
 }
 
 type ListImagesRow struct {
-	ID          int64
-	Key         string
-	Alt         string
-	ContentType string
-	Width       int32
-	Height      int32
-	SizeBytes   int32
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
-	Total       int64
+	Image Image
+	Total int64
 }
 
 func (q *Queries) ListImages(ctx context.Context, arg ListImagesParams) ([]ListImagesRow, error) {
@@ -141,15 +132,15 @@ func (q *Queries) ListImages(ctx context.Context, arg ListImagesParams) ([]ListI
 	for rows.Next() {
 		var i ListImagesRow
 		if err := rows.Scan(
-			&i.ID,
-			&i.Key,
-			&i.Alt,
-			&i.ContentType,
-			&i.Width,
-			&i.Height,
-			&i.SizeBytes,
-			&i.CreatedAt,
-			&i.UpdatedAt,
+			&i.Image.ID,
+			&i.Image.Key,
+			&i.Image.Alt,
+			&i.Image.ContentType,
+			&i.Image.Width,
+			&i.Image.Height,
+			&i.Image.SizeBytes,
+			&i.Image.CreatedAt,
+			&i.Image.UpdatedAt,
 			&i.Total,
 		); err != nil {
 			return nil, err

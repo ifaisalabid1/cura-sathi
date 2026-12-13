@@ -1,0 +1,167 @@
+package admin
+
+import "strconv"
+
+// ImageLibraryPage lists the images pages can use, newest first, with a form
+// to upload another.
+templ ImageLibraryPage(p Page, l ImageLibrary) {
+	@layout(p) {
+		<h1 class="text-2xl font-semibold">Images</h1>
+		<section class="card mt-4 bg-base-100 shadow-sm">
+			<div class="card-body">
+				<h2 class="card-title">Upload an image</h2>
+				<form method="post" action="/admin/images" enctype="multipart/form-data" class="grid items-start gap-x-4 md:grid-cols-2">
+					<fieldset class="fieldset">
+						<label class="label" for="file">Image</label>
+						<input
+							id="file"
+							name="file"
+							type="file"
+							accept="image/jpeg,image/png,image/webp"
+							required
+							class={ "file-input w-full", templ.KV("file-input-error", l.Upload.Errors["file"] != "") }
+							{ invalid(l.Upload.Errors, "file")... }
+						/>
+						<p class="label">JPEG, PNG or WebP, at least 400 pixels wide and at most 10 MB.</p>
+						@fieldError(l.Upload.Errors, "file", "Image")
+					</fieldset>
+					<fieldset class="fieldset">
+						<label class="label" for="alt">Description</label>
+						<input
+							id="alt"
+							name="alt"
+							type="text"
+							value={ l.Upload.Alt }
+							maxlength="250"
+							required
+							class={ "input w-full", templ.KV("input-error", l.Upload.Errors["alt"] != "") }
+							{ invalid(l.Upload.Errors, "alt")... }
+						/>
+						<p class="label">What the image shows, for people who cannot see it.</p>
+						@fieldError(l.Upload.Errors, "alt", "Description")
+					</fieldset>
+					<button type="submit" class="btn btn-primary mt-2 w-fit">Upload</button>
+				</form>
+			</div>
+		</section>
+		if len(l.Images) == 0 {
+			<p class="mt-6 rounded-box bg-base-100 p-8 text-center">
+				if l.Page > 1 {
+					There are no images on this page. <a href={ imagesPageURL(1) } class="link">Go to the first page</a>
+				} else {
+					No images yet.
+				}
+			</p>
+		} else {
+			<p class="mt-6 text-sm text-base-content/70">{ strconv.FormatInt(l.Total, 10) } images</p>
+			<ul class="mt-2 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+				for _, image := range l.Images {
+					<li>
+						<a href={ imagePath(image.ID) } class="block overflow-hidden rounded-box bg-base-100 shadow-sm hover:ring-2 hover:ring-primary">
+							<img
+								src={ image.Thumb }
+								alt={ image.Alt }
+								width={ strconv.Itoa(int(image.Width)) }
+								height={ strconv.Itoa(int(image.Height)) }
+								loading="lazy"
+								class="aspect-square w-full object-cover"
+							/>
+							<span class="block truncate p-2 text-sm">{ image.Alt }</span>
+						</a>
+					</li>
+				}
+			</ul>
+			@pager(l.Page, l.lastPage(), imagesPageURL)
+		}
+	}
+}
+
+// ImagePage shows one image, where pages get it from, and its description.
+templ ImagePage(p Page, f ImageForm) {
+	@layout(p) {
+		<a href="/admin/images" class="link text-sm">Back to images</a>
+		<h1 class="mt-2 text-2xl font-semibold">Image</h1>
+		<div class="mt-4 grid gap-6 lg:grid-cols-3">
+			<div class="lg:col-span-2">
+				<img
+					src={ f.Image.Large }
+					alt={ f.Image.Alt }
+					width={ strconv.Itoa(int(f.Image.Width)) }
+					height={ strconv.Itoa(int(f.Image.Height)) }
+					class="h-auto w-full rounded-box bg-base-100 shadow-sm"
+				/>
+			</div>
+			<div class="space-y-6">
+				<section class="card bg-base-100 shadow-sm">
+					<div class="card-body">
+						<form method="post" action={ imagePath(f.Image.ID) }>
+							<fieldset class="fieldset">
+								<label class="label" for="alt">Description</label>
+								<textarea
+									id="alt"
+									name="alt"
+									rows="3"
+									maxlength="250"
+									required
+									class={ "textarea w-full", templ.KV("textarea-error", f.Errors["alt"] != "") }
+									{ invalid(f.Errors, "alt")... }
+								>{ f.Alt }</textarea>
+								<p class="label">What the image shows, for people who cannot see it.</p>
+								@fieldError(f.Errors, "alt", "Description")
+							</fieldset>
+							<button type="submit" class="btn mt-2">Save description</button>
+						</form>
+					</div>
+				</section>
+				<section class="card bg-base-100 shadow-sm">
+					<div class="card-body">
+						<h2 class="card-title">Details</h2>
+						<dl class="space-y-2 text-sm">
+							<div>
+								<dt class="font-medium">Size</dt>
+								<dd>{ dimensions(f.Image.Image) }, { formatSize(f.Image.SizeBytes) }, { imageFormat(f.Image.ContentType) }</dd>
+							</div>
+							<div>
+								<dt class="font-medium">Uploaded</dt>
+								<dd><time datetime={ machineTime(f.Image.CreatedAt) }>{ formatTime(f.Image.CreatedAt) }</time></dd>
+							</div>
+							<div>
+								<dt class="font-medium">Address</dt>
+								<dd><a href={ templ.URL(f.Image.Public) } class="link break-all" target="_blank" rel="noopener">{ f.Image.Public }</a></dd>
+							</div>
+						</dl>
+						if p.isAdmin() {
+							<a href={ imagePath(f.Image.ID) + "/delete" } class="btn btn-error btn-outline btn-sm mt-2 w-fit">Delete image</a>
+						}
+					</div>
+				</section>
+			</div>
+		</div>
+	}
+}
+
+// DeleteImage asks before an image is deleted.
+templ DeleteImage(p Page, image LibraryImage) {
+	@layout(p) {
+		<section class="card mx-auto max-w-xl bg-base-100 shadow-sm">
+			<div class="card-body">
+				<h1 class="card-title text-2xl">Delete this image?</h1>
+				<img
+					src={ image.Thumb }
+					alt={ image.Alt }
+					width={ strconv.Itoa(int(image.Width)) }
+					height={ strconv.Itoa(int(image.Height)) }
+					class="h-auto w-48 rounded-box"
+				/>
+				<p>
+					It will be removed from the library and from storage. This cannot be undone. An image that a page
+					still shows, as its cover or inside its text, cannot be deleted.
+				</p>
+				<form method="post" action={ imagePath(image.ID) + "/delete" } class="mt-4 flex flex-wrap gap-2">
+					<button type="submit" class="btn btn-error">Delete image</button>
+					<a href={ imagePath(image.ID) } class="btn btn-ghost">Cancel</a>
+				</form>
+			</div>
+		</section>
+	}
+}

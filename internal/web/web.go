@@ -12,6 +12,7 @@ import (
 	"github.com/ifaisalabid1/cura-sathi/internal/assets"
 	"github.com/ifaisalabid1/cura-sathi/internal/auth"
 	"github.com/ifaisalabid1/cura-sathi/internal/enquiry"
+	"github.com/ifaisalabid1/cura-sathi/internal/media"
 )
 
 // Config holds the settings the web layer needs.
@@ -25,6 +26,7 @@ type Config struct {
 type Services struct {
 	Auth      *auth.Service
 	Enquiries *enquiry.Service
+	Media     *media.Service
 }
 
 type server struct {
@@ -71,6 +73,13 @@ func NewHandler(logger *slog.Logger, pool *pgxpool.Pool, cfg Config, services Se
 		s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleDeleteReport))))
 	mux.Handle("GET /admin/enquiries/{id}/erase", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleErasePage))))
 	mux.Handle("POST /admin/enquiries/{id}/erase", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleErase))))
+
+	mux.Handle("GET /admin/images", s.requireStaff(http.HandlerFunc(s.handleImages)))
+	mux.Handle("POST /admin/images", s.requireStaff(http.HandlerFunc(s.handleUploadImage)))
+	mux.Handle("GET /admin/images/{id}", s.requireStaff(http.HandlerFunc(s.handleImage)))
+	mux.Handle("POST /admin/images/{id}", s.requireStaff(http.HandlerFunc(s.handleUpdateImage)))
+	mux.Handle("GET /admin/images/{id}/delete", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleDeleteImagePage))))
+	mux.Handle("POST /admin/images/{id}/delete", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleDeleteImage))))
 
 	// Any other admin address. Behind requireStaff, so only staff learn
 	// which addresses exist.

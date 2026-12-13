@@ -18,7 +18,7 @@ func (s *server) handleOpenReport(w http.ResponseWriter, r *http.Request) {
 
 	link, err := s.services.Enquiries.OpenReport(r.Context(), staffFrom(r.Context()).ID, id, reportID)
 	if err != nil {
-		s.enquiryFailed(w, r, err)
+		s.failed(w, r, err)
 		return
 	}
 

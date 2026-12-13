@@ -43,7 +43,9 @@ func serve(ctx context.Context, a app) error {
 		return fmt.Errorf("set up email: %w", err)
 	}
 
-	enquiries := enquiry.NewService(a.pool, newMediaService(a), enquiry.Config{
+	storage := newMediaService(a)
+
+	enquiries := enquiry.NewService(a.pool, storage, enquiry.Config{
 		AlertEmail: a.cfg.EnquiryEmail,
 		BaseURL:    a.cfg.BaseURL,
 	})
@@ -72,6 +74,7 @@ func serve(ctx context.Context, a app) error {
 	}, web.Services{
 		Auth:      users,
 		Enquiries: enquiries,
+		Media:     storage,
 	})
 
 	srv := &http.Server{

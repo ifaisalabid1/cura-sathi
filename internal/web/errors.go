@@ -1,8 +1,11 @@
 package web
 
 import (
+	"errors"
 	"net/http"
 
+	"github.com/ifaisalabid1/cura-sathi/internal/database"
+	"github.com/ifaisalabid1/cura-sathi/internal/enquiry"
 	"github.com/ifaisalabid1/cura-sathi/internal/view/admin"
 )
 
@@ -46,6 +49,20 @@ func (s *server) errorPage(w http.ResponseWriter, r *http.Request, status int, m
 
 func (s *server) notFound(w http.ResponseWriter, r *http.Request) {
 	s.errorPage(w, r, http.StatusNotFound, "This page does not exist, or what it showed has been deleted.")
+}
+
+// failed answers a request that a service refused or could not finish.
+func (s *server) failed(w http.ResponseWriter, r *http.Request, err error) {
+	switch {
+	case errors.Is(err, database.ErrNotFound):
+		s.notFound(w, r)
+	case errors.Is(err, database.ErrInUse):
+		s.errorPage(w, r, http.StatusConflict, "Other records still use this, so it cannot be deleted. Remove it from them first.")
+	case errors.Is(err, enquiry.ErrErased):
+		s.errorPage(w, r, http.StatusConflict, "This enquiry has been erased, so it can no longer be changed.")
+	default:
+		s.serverError(w, r, err)
+	}
 }
 
 // serverError logs an unexpected error and answers with a 500, keeping the

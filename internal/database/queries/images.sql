@@ -18,7 +18,7 @@ SELECT * FROM images
 WHERE id = @id;
 
 -- name: ListImages :many
-SELECT *, count(*) OVER () AS total
+SELECT sqlc.embed(images), count(*) OVER () AS total
 FROM images
 ORDER BY created_at DESC, id DESC
 LIMIT @page_size OFFSET @page_offset;
