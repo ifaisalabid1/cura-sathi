@@ -73,6 +73,19 @@ func (e EnquiryEventKind) Valid() bool {
 	return false
 }
 
+func AllEnquiryEventKindValues() []EnquiryEventKind {
+	return []EnquiryEventKind{
+		EnquiryEventKindCreated,
+		EnquiryEventKindViewed,
+		EnquiryEventKindStatusChanged,
+		EnquiryEventKindAssigned,
+		EnquiryEventKindNoteAdded,
+		EnquiryEventKindErased,
+		EnquiryEventKindReportOpened,
+		EnquiryEventKindReportDeleted,
+	}
+}
+
 type EnquiryStatus string
 
 const (
@@ -132,6 +145,17 @@ func (e EnquiryStatus) Valid() bool {
 	return false
 }
 
+func AllEnquiryStatusValues() []EnquiryStatus {
+	return []EnquiryStatus{
+		EnquiryStatusNew,
+		EnquiryStatusContacted,
+		EnquiryStatusOptionsSent,
+		EnquiryStatusConfirmed,
+		EnquiryStatusCompleted,
+		EnquiryStatusClosed,
+	}
+}
+
 type UserRole string
 
 const (
@@ -181,6 +205,13 @@ func (e UserRole) Valid() bool {
 		return true
 	}
 	return false
+}
+
+func AllUserRoleValues() []UserRole {
+	return []UserRole{
+		UserRoleAdmin,
+		UserRoleCoordinator,
+	}
 }
 
 type Accreditation struct {

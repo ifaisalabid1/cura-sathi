@@ -1,0 +1,159 @@
+package admin
+
+import "github.com/ifaisalabid1/cura-sathi/internal/enquiry"
+
+// Enquiry shows everything about one enquiry.
+templ Enquiry(p Page, d enquiry.Detail) {
+	@layout(p) {
+		{{ e := d.Enquiry }}
+		<a href="/admin/enquiries" class="link text-sm">Back to enquiries</a>
+		<div class="mt-2 flex flex-wrap items-center gap-3">
+			<h1 class="font-mono text-2xl font-semibold">{ e.Reference }</h1>
+			<span class={ statusClass(e.Status) }>{ statusLabel(e.Status) }</span>
+		</div>
+		<p class="mt-1 text-sm text-base-content/70">
+			Received <time datetime={ machineTime(e.CreatedAt) }>{ formatTime(e.CreatedAt) }</time>
+		</p>
+		if e.ErasedAt != nil {
+			<div role="status" class="alert alert-warning alert-soft mt-4">
+				<span>
+					The personal details were erased on <time datetime={ machineTime(*e.ErasedAt) }>{ formatTime(*e.ErasedAt) }</time>.
+				</span>
+			</div>
+		}
+		<div class="mt-6 grid gap-6 lg:grid-cols-3">
+			<div class="space-y-6 lg:col-span-2">
+				if e.ErasedAt == nil {
+					<section class="card bg-base-100 shadow-sm">
+						<div class="card-body">
+							<h2 class="card-title">Patient</h2>
+							<dl class="grid gap-x-6 gap-y-2 sm:grid-cols-[auto_1fr]">
+								<dt class="font-medium">Name</dt>
+								<dd>{ e.Name }</dd>
+								<dt class="font-medium">Phone</dt>
+								<dd class="flex flex-wrap gap-x-4">
+									<a href={ templ.URL("tel:" + e.Phone) } class="link">{ e.Phone }</a>
+									<a href={ templ.URL(whatsApp(e.Phone)) } class="link" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+								</dd>
+								<dt class="font-medium">Email</dt>
+								<dd>
+									if e.Email != "" {
+										<a href={ templ.URL("mailto:" + e.Email) } class="link">{ e.Email }</a>
+									} else {
+										<span class="text-base-content/50">Not given</span>
+									}
+								</dd>
+								<dt class="font-medium">Country</dt>
+								<dd>
+									if e.Country != "" {
+										{ e.Country }
+									} else {
+										<span class="text-base-content/50">Not given</span>
+									}
+								</dd>
+							</dl>
+						</div>
+					</section>
+					<section class="card bg-base-100 shadow-sm">
+						<div class="card-body">
+							<h2 class="card-title">Message</h2>
+							<p class="whitespace-pre-line break-words">{ e.Message }</p>
+						</div>
+					</section>
+				}
+				<section class="card bg-base-100 shadow-sm">
+					<div class="card-body">
+						<h2 class="card-title">Notes</h2>
+						if len(d.Notes) == 0 {
+							<p class="text-base-content/70">No notes yet.</p>
+						}
+						for _, note := range d.Notes {
+							<article class="border-b border-base-200 pb-3 last:border-0">
+								<p class="text-sm text-base-content/70">
+									{ note.AuthorName }, <time datetime={ machineTime(note.CreatedAt) }>{ formatTime(note.CreatedAt) }</time>
+								</p>
+								<p class="mt-1 whitespace-pre-line break-words">{ note.Body }</p>
+							</article>
+						}
+					</div>
+				</section>
+			</div>
+			<div class="space-y-6">
+				<section class="card bg-base-100 shadow-sm">
+					<div class="card-body">
+						<h2 class="card-title">Enquiry</h2>
+						<dl class="space-y-2">
+							<div>
+								<dt class="font-medium">About</dt>
+								<dd>{ about(d.TreatmentName, d.HospitalName, d.DoctorName) }</dd>
+							</div>
+							<div>
+								<dt class="font-medium">Assigned to</dt>
+								<dd>
+									if d.AssigneeName != nil {
+										{ *d.AssigneeName }
+									} else {
+										<span class="text-base-content/50">Nobody</span>
+									}
+								</dd>
+							</div>
+							if e.CloseReason != "" {
+								<div>
+									<dt class="font-medium">Reason for closing</dt>
+									<dd>{ e.CloseReason }</dd>
+								</div>
+							}
+							if e.SourcePath != "" {
+								<div>
+									<dt class="font-medium">Sent from</dt>
+									<dd class="break-all font-mono text-sm">{ e.SourcePath }</dd>
+								</div>
+							}
+						</dl>
+					</div>
+				</section>
+				<section class="card bg-base-100 shadow-sm">
+					<div class="card-body">
+						<h2 class="card-title">Medical reports</h2>
+						if len(d.Reports) == 0 {
+							<p class="text-base-content/70">None attached.</p>
+						} else {
+							<ul class="space-y-1">
+								for _, report := range d.Reports {
+									<li class="flex justify-between gap-3">
+										<span class="break-all">{ report.Name }</span>
+										<span class="whitespace-nowrap text-sm text-base-content/70">{ formatSize(report.SizeBytes) }</span>
+									</li>
+								}
+							</ul>
+						}
+					</div>
+				</section>
+				<section class="card bg-base-100 shadow-sm">
+					<div class="card-body">
+						<h2 class="card-title">Consent</h2>
+						<p class="text-sm">{ e.ConsentText }</p>
+						<p class="text-sm text-base-content/70">
+							Given <time datetime={ machineTime(e.ConsentedAt) }>{ formatTime(e.ConsentedAt) }</time>
+						</p>
+					</div>
+				</section>
+				<section class="card bg-base-100 shadow-sm">
+					<div class="card-body">
+						<h2 class="card-title">History</h2>
+						<ol class="space-y-2">
+							for _, event := range d.Events {
+								<li class="text-sm">
+									<p>{ eventText(event.Kind, event.Detail) }</p>
+									<p class="text-base-content/70">
+										{ actorName(event.Kind, event.ActorName) }, <time datetime={ machineTime(event.CreatedAt) }>{ formatTime(event.CreatedAt) }</time>
+									</p>
+								</li>
+							}
+						</ol>
+					</div>
+				</section>
+			</div>
+		</div>
+	}
+}

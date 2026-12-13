@@ -1,13 +1,29 @@
 package admin
 
-// Dashboard is the first page staff see after signing in.
-templ Dashboard(p Page) {
+import (
+	"strconv"
+
+	"github.com/ifaisalabid1/cura-sathi/internal/database/db"
+)
+
+// Dashboard is the first page staff see after signing in. It counts the
+// enquiries in each status.
+templ Dashboard(p Page, counts map[db.EnquiryStatus]int64) {
 	@layout(p) {
 		<h1 class="text-2xl font-semibold">Dashboard</h1>
-		<p class="mt-2">Signed in as { p.Staff.Name } ({ string(p.Staff.Role) }).</p>
-		<div x-data="{ open: false }" class="mt-6">
-			<button type="button" class="btn btn-primary" x-on:click="open = !open">Check that scripts work</button>
-			<p x-show="open" class="alert alert-success mt-4">Alpine is running.</p>
-		</div>
+		<h2 class="mt-6 text-lg font-semibold">Enquiries</h2>
+		<ul class="mt-2 grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
+			for _, status := range db.AllEnquiryStatusValues() {
+				<li>
+					<a href={ InboxFilter{Status: status}.URL() } class="block rounded-box bg-base-100 p-4 shadow-sm hover:bg-base-300">
+						<span class="block text-sm text-base-content/70">{ statusLabel(status) }</span>
+						<span class="block text-3xl font-semibold">{ strconv.FormatInt(counts[status], 10) }</span>
+					</a>
+				</li>
+			}
+		</ul>
+		<p class="mt-4">
+			<a href={ InboxFilter{Assigned: "me"}.URL() } class="link">Enquiries assigned to me</a>
+		</p>
 	}
 }

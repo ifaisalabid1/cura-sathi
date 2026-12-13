@@ -11,6 +11,7 @@ import (
 
 	"github.com/ifaisalabid1/cura-sathi/internal/assets"
 	"github.com/ifaisalabid1/cura-sathi/internal/auth"
+	"github.com/ifaisalabid1/cura-sathi/internal/enquiry"
 )
 
 // Config holds the settings the web layer needs.
@@ -22,7 +23,8 @@ type Config struct {
 
 // Services are the parts of the application the handlers call.
 type Services struct {
-	Auth *auth.Service
+	Auth      *auth.Service
+	Enquiries *enquiry.Service
 }
 
 type server struct {
@@ -55,6 +57,8 @@ func NewHandler(logger *slog.Logger, pool *pgxpool.Pool, cfg Config, services Se
 	mux.Handle("POST /admin/setup/{token}", signIns.wrap(http.HandlerFunc(s.handleSetup)))
 	mux.Handle("POST /admin/sign-out", s.requireStaff(http.HandlerFunc(s.handleSignOut)))
 	mux.Handle("GET /admin/{$}", s.requireStaff(http.HandlerFunc(s.handleDashboard)))
+	mux.Handle("GET /admin/enquiries", s.requireStaff(http.HandlerFunc(s.handleEnquiries)))
+	mux.Handle("GET /admin/enquiries/{id}", s.requireStaff(http.HandlerFunc(s.handleEnquiry)))
 
 	// Each layer wraps the one before, so a request passes through them from
 	// the last to the first.

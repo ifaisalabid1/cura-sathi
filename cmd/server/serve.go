@@ -70,7 +70,8 @@ func serve(ctx context.Context, a app) error {
 		ImagesURL:  a.cfg.Storage.ImagesURL,
 		Assets:     files,
 	}, web.Services{
-		Auth: users,
+		Auth:      users,
+		Enquiries: enquiries,
 	})
 
 	srv := &http.Server{

@@ -21,8 +21,13 @@ templ layout(p Page) {
 		@head(p)
 		<body class="min-h-screen bg-base-200">
 			<header class="navbar bg-base-100 shadow-sm">
-				<div class="flex-1">
+				<div class="flex flex-1 items-center gap-2">
 					<a href="/admin/" class="btn btn-ghost text-lg">Cura Sathi</a>
+					<nav aria-label="Main">
+						<ul class="menu menu-horizontal">
+							<li><a href="/admin/enquiries">Enquiries</a></li>
+						</ul>
+					</nav>
 				</div>
 				<div class="flex items-center gap-3">
 					<span class="text-sm">{ p.Staff.Name }</span>
