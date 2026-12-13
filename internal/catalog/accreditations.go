@@ -77,6 +77,16 @@ func (s *Service) DeleteAccreditation(ctx context.Context, id int64) error {
 	return nil
 }
 
+// Accreditation returns an accreditation by ID.
+func (s *Service) Accreditation(ctx context.Context, id int64) (db.Accreditation, error) {
+	accreditation, err := s.queries.GetAccreditation(ctx, id)
+	if err != nil {
+		return db.Accreditation{}, fmt.Errorf("get accreditation %d: %w", id, database.TranslateError(err))
+	}
+
+	return accreditation, nil
+}
+
 // Accreditations lists every accreditation.
 func (s *Service) Accreditations(ctx context.Context) ([]db.Accreditation, error) {
 	accreditations, err := s.queries.ListAccreditations(ctx)

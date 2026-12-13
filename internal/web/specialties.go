@@ -38,6 +38,7 @@ func (s *server) handleCreateSpecialty(w http.ResponseWriter, r *http.Request) {
 
 	specialty, err := s.services.Catalog.CreateSpecialty(r.Context(), in)
 	if problems, ok := errors.AsType[validation.Errors](err); ok {
+		blameName(problems, in.Slug)
 		s.renderSpecialtyForm(w, r, http.StatusUnprocessableEntity, admin.SpecialtyForm{Page: in, Errors: problems})
 		return
 	}
@@ -83,6 +84,7 @@ func (s *server) handleUpdateSpecialty(w http.ResponseWriter, r *http.Request) {
 			http.Redirect(w, r, "/admin/specialties/"+strconv.FormatInt(id, 10)+"?saved=1", http.StatusSeeOther)
 			return
 		case isInvalid:
+			blameName(invalid, in.Slug)
 			problems = invalid
 		default:
 			s.failed(w, r, err)

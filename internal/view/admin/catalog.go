@@ -33,6 +33,15 @@ type CityForm struct {
 	Errors validation.Errors
 }
 
+// AccreditationForm is what the accreditation form shows.
+type AccreditationForm struct {
+	ID       int64 // Zero for a new accreditation.
+	Name     string
+	FullName string
+	Slug     string
+	Errors   validation.Errors
+}
+
 // SpecialtyForm is what the specialty form shows.
 type SpecialtyForm struct {
 	ID          int64 // Zero for a new specialty.
@@ -68,6 +77,10 @@ type TreatmentList struct {
 
 func cityPath(id int64) string {
 	return "/admin/cities/" + strconv.FormatInt(id, 10)
+}
+
+func accreditationPath(id int64) string {
+	return "/admin/accreditations/" + strconv.FormatInt(id, 10)
 }
 
 func specialtyPath(id int64) string {

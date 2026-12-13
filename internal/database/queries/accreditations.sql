@@ -16,3 +16,7 @@ WHERE id = @id;
 -- name: ListAccreditations :many
 SELECT * FROM accreditations
 ORDER BY name;
+
+-- name: GetAccreditation :one
+SELECT * FROM accreditations
+WHERE id = @id;

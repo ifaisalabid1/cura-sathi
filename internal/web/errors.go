@@ -3,9 +3,11 @@ package web
 import (
 	"errors"
 	"net/http"
+	"strings"
 
 	"github.com/ifaisalabid1/cura-sathi/internal/database"
 	"github.com/ifaisalabid1/cura-sathi/internal/enquiry"
+	"github.com/ifaisalabid1/cura-sathi/internal/validation"
 	"github.com/ifaisalabid1/cura-sathi/internal/view/admin"
 )
 
@@ -62,6 +64,16 @@ func (s *server) failed(w http.ResponseWriter, r *http.Request, err error) {
 		s.errorPage(w, r, http.StatusConflict, "This enquiry has been erased, so it can no longer be changed.")
 	default:
 		s.serverError(w, r, err)
+	}
+}
+
+// blameName moves an address clash to the name when the address was left
+// empty, because it was then made from the name, and the name is what to
+// change.
+func blameName(problems validation.Errors, typedSlug string) {
+	if strings.TrimSpace(typedSlug) == "" && problems["slug"] != "" && problems["name"] == "" {
+		problems["name"] = "gives an address that is already in use. Change it, or type a different address"
+		delete(problems, "slug")
 	}
 }
 

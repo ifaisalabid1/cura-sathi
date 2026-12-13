@@ -92,6 +92,14 @@ func NewHandler(logger *slog.Logger, pool *pgxpool.Pool, cfg Config, services Se
 	mux.Handle("GET /admin/cities/{id}/delete", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleDeleteCityPage))))
 	mux.Handle("POST /admin/cities/{id}/delete", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleDeleteCity))))
 
+	mux.Handle("GET /admin/accreditations", s.requireStaff(http.HandlerFunc(s.handleAccreditations)))
+	mux.Handle("GET /admin/accreditations/new", s.requireStaff(http.HandlerFunc(s.handleNewAccreditation)))
+	mux.Handle("POST /admin/accreditations", s.requireStaff(http.HandlerFunc(s.handleCreateAccreditation)))
+	mux.Handle("GET /admin/accreditations/{id}", s.requireStaff(http.HandlerFunc(s.handleAccreditation)))
+	mux.Handle("POST /admin/accreditations/{id}", s.requireStaff(http.HandlerFunc(s.handleUpdateAccreditation)))
+	mux.Handle("GET /admin/accreditations/{id}/delete", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleDeleteAccreditationPage))))
+	mux.Handle("POST /admin/accreditations/{id}/delete", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleDeleteAccreditation))))
+
 	mux.Handle("GET /admin/specialties", s.requireStaff(http.HandlerFunc(s.handleSpecialties)))
 	mux.Handle("GET /admin/specialties/new", s.requireStaff(http.HandlerFunc(s.handleNewSpecialty)))
 	mux.Handle("POST /admin/specialties", s.requireStaff(http.HandlerFunc(s.handleCreateSpecialty)))

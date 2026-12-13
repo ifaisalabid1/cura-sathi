@@ -66,6 +66,7 @@ func (s *server) handleUpdateCity(w http.ResponseWriter, r *http.Request) {
 // form again with the problems.
 func (s *server) citySaved(w http.ResponseWriter, r *http.Request, title string, form admin.CityForm, err error) {
 	if problems, ok := errors.AsType[validation.Errors](err); ok {
+		blameName(problems, form.Slug)
 		form.Errors = problems
 		s.render(w, r, http.StatusUnprocessableEntity, admin.CityFormPage(s.adminPage(r, title), form))
 

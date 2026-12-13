@@ -65,6 +65,7 @@ func (s *server) handleCreateTreatment(w http.ResponseWriter, r *http.Request) {
 			http.Redirect(w, r, "/admin/treatments/"+strconv.FormatInt(treatment.ID, 10)+"?saved=1", http.StatusSeeOther)
 			return
 		case isInvalid:
+			blameName(invalid, in.Slug)
 			problems = invalid
 		default:
 			s.failed(w, r, err)
@@ -112,6 +113,7 @@ func (s *server) handleUpdateTreatment(w http.ResponseWriter, r *http.Request) {
 			http.Redirect(w, r, "/admin/treatments/"+strconv.FormatInt(id, 10)+"?saved=1", http.StatusSeeOther)
 			return
 		case isInvalid:
+			blameName(invalid, in.Slug)
 			problems = invalid
 		default:
 			s.failed(w, r, err)

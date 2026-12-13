@@ -1,0 +1,66 @@
+package admin
+
+import "github.com/ifaisalabid1/cura-sathi/internal/database/db"
+
+// AccreditationList lists every accreditation, by short name.
+templ AccreditationList(p Page, accreditations []db.Accreditation) {
+	@layout(p) {
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<h1 class="text-2xl font-semibold">Accreditations</h1>
+			<a href="/admin/accreditations/new" class="btn btn-primary">New accreditation</a>
+		</div>
+		if len(accreditations) == 0 {
+			<p class="mt-6 rounded-box bg-base-100 p-8 text-center">No accreditations yet.</p>
+		} else {
+			<div class="mt-6 overflow-x-auto rounded-box bg-base-100">
+				<table class="table">
+					<thead>
+						<tr>
+							<th scope="col">Name</th>
+							<th scope="col">Full name</th>
+							<th scope="col">Address</th>
+							<th scope="col">Updated</th>
+						</tr>
+					</thead>
+					<tbody>
+						for _, accreditation := range accreditations {
+							<tr>
+								<td><a href={ accreditationPath(accreditation.ID) } class="link">{ accreditation.Name }</a></td>
+								<td>{ accreditation.FullName }</td>
+								<td class="font-mono text-sm">{ accreditation.Slug }</td>
+								<td class="whitespace-nowrap">
+									<time datetime={ machineTime(accreditation.UpdatedAt) }>{ formatTime(accreditation.UpdatedAt) }</time>
+								</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+		}
+	}
+}
+
+// AccreditationFormPage creates or edits an accreditation.
+templ AccreditationFormPage(p Page, f AccreditationForm) {
+	@layout(p) {
+		<a href="/admin/accreditations" class="link text-sm">Back to accreditations</a>
+		<h1 class="mt-2 text-2xl font-semibold">{ p.Title }</h1>
+		<section class="card mt-4 max-w-2xl bg-base-100 shadow-sm">
+			<div class="card-body">
+				<form method="post" action={ formAction(f.ID, "/admin/accreditations", accreditationPath) }>
+					<fieldset class="fieldset">
+						@textInput("name", "Name", f.Name, "The short form patients know, such as JCI or NABH.", f.Errors, templ.Attributes{"maxlength": "120", "required": true})
+						@textInput("full_name", "Full name", f.FullName, "Such as Joint Commission International.", f.Errors, templ.Attributes{"maxlength": "200", "required": true})
+						@textInput("slug", "Address", f.Slug, "Used in web addresses. Leave empty to make one from the name.", f.Errors, templ.Attributes{"maxlength": "120"})
+					</fieldset>
+					<div class="mt-4 flex flex-wrap gap-2">
+						<button type="submit" class="btn btn-primary">Save accreditation</button>
+						if f.ID != 0 && p.isAdmin() {
+							<a href={ accreditationPath(f.ID) + "/delete" } class="btn btn-error btn-outline">Delete accreditation</a>
+						}
+					</div>
+				</form>
+			</div>
+		</section>
+	}
+}

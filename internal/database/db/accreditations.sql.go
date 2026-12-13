@@ -48,6 +48,25 @@ func (q *Queries) DeleteAccreditation(ctx context.Context, id int64) (int64, err
 	return result.RowsAffected(), nil
 }
 
+const getAccreditation = `-- name: GetAccreditation :one
+SELECT id, slug, name, full_name, created_at, updated_at FROM accreditations
+WHERE id = $1
+`
+
+func (q *Queries) GetAccreditation(ctx context.Context, id int64) (Accreditation, error) {
+	row := q.db.QueryRow(ctx, getAccreditation, id)
+	var i Accreditation
+	err := row.Scan(
+		&i.ID,
+		&i.Slug,
+		&i.Name,
+		&i.FullName,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const listAccreditations = `-- name: ListAccreditations :many
 SELECT id, slug, name, full_name, created_at, updated_at FROM accreditations
 ORDER BY name
