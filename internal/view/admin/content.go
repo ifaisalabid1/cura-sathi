@@ -26,6 +26,20 @@ type ArticleForm struct {
 	HiddenReviewer string        // The chosen reviewer, when visitors cannot see them.
 }
 
+// StaticPageForm is what the form for a static page, such as About, shows.
+type StaticPageForm struct {
+	ID          int64 // Zero for a new page.
+	Page        page.Page
+	PublishedAt *time.Time
+	Cover       *LibraryImage
+	Saved       bool
+	Errors      validation.Errors
+}
+
 func articlePath(id int64) string {
 	return "/admin/articles/" + strconv.FormatInt(id, 10)
+}
+
+func staticPagePath(id int64) string {
+	return "/admin/pages/" + strconv.FormatInt(id, 10)
 }

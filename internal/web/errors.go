@@ -67,12 +67,12 @@ func (s *server) failed(w http.ResponseWriter, r *http.Request, err error) {
 	}
 }
 
-// blameName moves an address clash to the name when the address was left
-// empty, because it was then made from the name, and the name is what to
-// change.
+// blameName moves an address problem, such as a clash, to the name when the
+// address was left empty, because it was then made from the name, and the name
+// is what to change.
 func blameName(problems validation.Errors, typedSlug string) {
 	if strings.TrimSpace(typedSlug) == "" && problems["slug"] != "" && problems["name"] == "" {
-		problems["name"] = "gives a web address that is already in use. Change it, or type a different web address"
+		problems["name"] = "gives a web address that " + problems["slug"] + ". Change it, or type a different web address"
 		delete(problems, "slug")
 	}
 }

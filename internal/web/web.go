@@ -152,6 +152,16 @@ func NewHandler(logger *slog.Logger, pool *pgxpool.Pool, cfg Config, services Se
 	mux.Handle("GET /admin/articles/{id}/delete", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleDeleteArticlePage))))
 	mux.Handle("POST /admin/articles/{id}/delete", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleDeleteArticle))))
 
+	mux.Handle("GET /admin/pages", s.requireStaff(http.HandlerFunc(s.handleStaticPages)))
+	mux.Handle("GET /admin/pages/new", s.requireStaff(http.HandlerFunc(s.handleNewStaticPage)))
+	mux.Handle("POST /admin/pages", s.requireStaff(http.HandlerFunc(s.handleCreateStaticPage)))
+	mux.Handle("GET /admin/pages/{id}", s.requireStaff(http.HandlerFunc(s.handleStaticPage)))
+	mux.Handle("POST /admin/pages/{id}", s.requireStaff(http.HandlerFunc(s.handleUpdateStaticPage)))
+	mux.Handle("POST /admin/pages/{id}/publish", s.requireStaff(http.HandlerFunc(s.handlePublishStaticPage)))
+	mux.Handle("POST /admin/pages/{id}/unpublish", s.requireStaff(http.HandlerFunc(s.handleUnpublishStaticPage)))
+	mux.Handle("GET /admin/pages/{id}/delete", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleDeleteStaticPagePage))))
+	mux.Handle("POST /admin/pages/{id}/delete", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleDeleteStaticPage))))
+
 	// Any other admin address. Behind requireStaff, so only staff learn
 	// which addresses exist.
 	mux.Handle("/admin/", s.requireStaff(http.HandlerFunc(s.notFound)))
