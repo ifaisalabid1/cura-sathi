@@ -236,17 +236,19 @@ func (q *Queries) ListArticleTreatments(ctx context.Context, arg ListArticleTrea
 }
 
 const listArticles = `-- name: ListArticles :many
-SELECT id, slug, name, published_at, updated_at
-FROM articles
-ORDER BY created_at DESC, id DESC
+SELECT a.id, a.slug, a.name, a.published_at, a.updated_at, d.name AS reviewer_name
+FROM articles a
+LEFT JOIN doctors d ON d.id = a.reviewer_id
+ORDER BY a.created_at DESC, a.id DESC
 `
 
 type ListArticlesRow struct {
-	ID          int64
-	Slug        string
-	Name        string
-	PublishedAt *time.Time
-	UpdatedAt   time.Time
+	ID           int64
+	Slug         string
+	Name         string
+	PublishedAt  *time.Time
+	UpdatedAt    time.Time
+	ReviewerName *string
 }
 
 func (q *Queries) ListArticles(ctx context.Context) ([]ListArticlesRow, error) {
@@ -264,6 +266,7 @@ func (q *Queries) ListArticles(ctx context.Context) ([]ListArticlesRow, error) {
 			&i.Name,
 			&i.PublishedAt,
 			&i.UpdatedAt,
+			&i.ReviewerName,
 		); err != nil {
 			return nil, err
 		}

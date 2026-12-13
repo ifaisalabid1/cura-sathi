@@ -1,0 +1,138 @@
+package admin
+
+import (
+	"strconv"
+
+	"github.com/ifaisalabid1/cura-sathi/internal/database/db"
+)
+
+// ArticleList lists every article, newest first, including drafts.
+templ ArticleList(p Page, articles []db.ListArticlesRow) {
+	@layout(p) {
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<h1 class="text-2xl font-semibold">Articles</h1>
+			<a href="/admin/articles/new" class="btn btn-primary">New article</a>
+		</div>
+		if len(articles) == 0 {
+			<p class="mt-6 rounded-box bg-base-100 p-8 text-center">No articles yet.</p>
+		} else {
+			<div class="mt-6 overflow-x-auto rounded-box bg-base-100">
+				<table class="table">
+					<thead>
+						<tr>
+							<th scope="col">Title</th>
+							<th scope="col">Medical reviewer</th>
+							<th scope="col">Address</th>
+							<th scope="col">Status</th>
+							<th scope="col">Updated</th>
+						</tr>
+					</thead>
+					<tbody>
+						for _, article := range articles {
+							<tr>
+								<td><a href={ articlePath(article.ID) } class="link">{ article.Name }</a></td>
+								<td>
+									if article.ReviewerName != nil {
+										{ *article.ReviewerName }
+									} else {
+										<span class="text-base-content/60">Not reviewed</span>
+									}
+								</td>
+								<td class="font-mono text-sm">{ article.Slug }</td>
+								<td class="whitespace-nowrap">
+									@published(article.PublishedAt)
+								</td>
+								<td class="whitespace-nowrap">
+									<time datetime={ machineTime(article.UpdatedAt) }>{ formatTime(article.UpdatedAt) }</time>
+								</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+		}
+	}
+}
+
+// ArticleFormPage creates or edits an article with its reviewer and related
+// treatments. A saved article can be published from here.
+templ ArticleFormPage(p Page, f ArticleForm) {
+	@layout(p) {
+		<a href="/admin/articles" class="link text-sm">Back to articles</a>
+		<div class="mt-2 flex flex-wrap items-center gap-3">
+			<h1 class="text-2xl font-semibold">{ p.Title }</h1>
+			if f.ID != 0 {
+				@published(f.PublishedAt)
+			}
+		</div>
+		if f.Saved {
+			<div role="status" class="alert alert-success alert-soft mt-4 max-w-3xl"><span>Saved.</span></div>
+		}
+		<div class="mt-4 grid gap-6 lg:grid-cols-3">
+			<section class="card bg-base-100 shadow-sm lg:col-span-2">
+				<div class="card-body">
+					<form method="post" action={ formAction(f.ID, "/admin/articles", articlePath) }>
+						<fieldset class="fieldset">
+							@textInput("name", "Title", f.Page.Name, "As readers should see it.", f.Errors, templ.Attributes{"maxlength": "120", "required": true})
+							@textInput("slug", "Address", f.Page.Slug, "Used in the web address. Leave empty to make one from the title. Old addresses of a published page keep working.", f.Errors, templ.Attributes{"maxlength": "120"})
+							@textArea("summary", "Summary", f.Page.Summary, "A sentence or two for lists and search results. Needed to publish.", 3, f.Errors, templ.Attributes{"maxlength": "300"})
+							@bodyField(f.Page.BodyHTML, f.Errors)
+							<div class="grid gap-x-4 sm:grid-cols-2">
+								<div>
+									<label class="label" for="reviewer_id">Medical reviewer</label>
+									<select
+										id="reviewer_id"
+										name="reviewer_id"
+										class={ "select w-full", templ.KV("select-error", f.Errors["reviewer_id"] != "") }
+										{ invalid(f.Errors, "reviewer_id")... }
+									>
+										<option value="" selected?={ f.ReviewerID == 0 }>Not reviewed</option>
+										for _, doctor := range f.Reviewers {
+											<option value={ strconv.FormatInt(doctor.ID, 10) } selected?={ doctor.ID == f.ReviewerID }>{ doctor.Label }</option>
+										}
+									</select>
+									<p class="label whitespace-normal">The doctor who checked the article for accuracy.</p>
+									@fieldError(f.Errors, "reviewer_id", "Medical reviewer")
+								</div>
+								<div>
+									<label class="label" for="reviewed_on">Reviewed on</label>
+									<input
+										id="reviewed_on"
+										name="reviewed_on"
+										type="date"
+										value={ f.ReviewedOn }
+										class={ "input w-full", templ.KV("input-error", f.Errors["reviewed_on"] != "") }
+										{ invalid(f.Errors, "reviewed_on")... }
+									/>
+									<p class="label whitespace-normal">Needed with a reviewer.</p>
+									@fieldError(f.Errors, "reviewed_on", "Review date")
+								</div>
+							</div>
+							@textInput("seo_title", "Search title", f.Page.SEOTitle, "The title search engines show. Up to 100 characters.", f.Errors, templ.Attributes{"maxlength": "100"})
+							@textArea("seo_description", "Search description", f.Page.SEODescription, "The text search engines show under the title. Up to 200 characters.", 2, f.Errors, templ.Attributes{"maxlength": "200"})
+							@coverImage(f.Cover, f.Errors)
+						</fieldset>
+						@checkboxes("treatment_ids", "Related treatments", "The article is listed on these treatments' pages. Drafts are not shown to visitors.", f.Treatments, f.TreatmentIDs, f.Errors)
+						<button type="submit" class="btn btn-primary mt-4">Save article</button>
+					</form>
+				</div>
+			</section>
+			if f.ID != 0 {
+				<section class="card h-fit bg-base-100 shadow-sm">
+					<div class="card-body">
+						<h2 class="card-title">Publishing</h2>
+						if f.HiddenReviewer != "" {
+							<div role="note" class="alert alert-warning alert-soft text-sm">
+								<span>
+									The reviewer, { f.HiddenReviewer }, is not public, so visitors see this article
+									without a reviewer until their page is published too.
+								</span>
+							</div>
+						}
+						@publishControls(p, f.PublishedAt, articlePath(f.ID), f.Errors)
+					</div>
+				</section>
+			}
+		</div>
+	}
+}

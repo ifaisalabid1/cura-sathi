@@ -12,6 +12,7 @@ import (
 	"github.com/ifaisalabid1/cura-sathi/internal/assets"
 	"github.com/ifaisalabid1/cura-sathi/internal/auth"
 	"github.com/ifaisalabid1/cura-sathi/internal/catalog"
+	"github.com/ifaisalabid1/cura-sathi/internal/content"
 	"github.com/ifaisalabid1/cura-sathi/internal/enquiry"
 	"github.com/ifaisalabid1/cura-sathi/internal/media"
 )
@@ -29,6 +30,7 @@ type Services struct {
 	Enquiries *enquiry.Service
 	Media     *media.Service
 	Catalog   *catalog.Service
+	Content   *content.Service
 }
 
 type server struct {
@@ -139,6 +141,16 @@ func NewHandler(logger *slog.Logger, pool *pgxpool.Pool, cfg Config, services Se
 	mux.Handle("POST /admin/doctors/{id}/unpublish", s.requireStaff(http.HandlerFunc(s.handleUnpublishDoctor)))
 	mux.Handle("GET /admin/doctors/{id}/delete", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleDeleteDoctorPage))))
 	mux.Handle("POST /admin/doctors/{id}/delete", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleDeleteDoctor))))
+
+	mux.Handle("GET /admin/articles", s.requireStaff(http.HandlerFunc(s.handleArticles)))
+	mux.Handle("GET /admin/articles/new", s.requireStaff(http.HandlerFunc(s.handleNewArticle)))
+	mux.Handle("POST /admin/articles", s.requireStaff(http.HandlerFunc(s.handleCreateArticle)))
+	mux.Handle("GET /admin/articles/{id}", s.requireStaff(http.HandlerFunc(s.handleArticle)))
+	mux.Handle("POST /admin/articles/{id}", s.requireStaff(http.HandlerFunc(s.handleUpdateArticle)))
+	mux.Handle("POST /admin/articles/{id}/publish", s.requireStaff(http.HandlerFunc(s.handlePublishArticle)))
+	mux.Handle("POST /admin/articles/{id}/unpublish", s.requireStaff(http.HandlerFunc(s.handleUnpublishArticle)))
+	mux.Handle("GET /admin/articles/{id}/delete", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleDeleteArticlePage))))
+	mux.Handle("POST /admin/articles/{id}/delete", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleDeleteArticle))))
 
 	// Any other admin address. Behind requireStaff, so only staff learn
 	// which addresses exist.

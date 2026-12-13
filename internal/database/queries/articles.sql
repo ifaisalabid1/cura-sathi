@@ -42,9 +42,10 @@ SELECT * FROM articles
 WHERE id = @id;
 
 -- name: ListArticles :many
-SELECT id, slug, name, published_at, updated_at
-FROM articles
-ORDER BY created_at DESC, id DESC;
+SELECT a.id, a.slug, a.name, a.published_at, a.updated_at, d.name AS reviewer_name
+FROM articles a
+LEFT JOIN doctors d ON d.id = a.reviewer_id
+ORDER BY a.created_at DESC, a.id DESC;
 
 -- The reviewer is returned only while their own page is public, so the
 -- reviewer columns are NULL when there is nobody to show.

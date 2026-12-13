@@ -13,6 +13,7 @@ import (
 	"github.com/ifaisalabid1/cura-sathi/internal/auth"
 	"github.com/ifaisalabid1/cura-sathi/internal/catalog"
 	"github.com/ifaisalabid1/cura-sathi/internal/config"
+	"github.com/ifaisalabid1/cura-sathi/internal/content"
 	"github.com/ifaisalabid1/cura-sathi/internal/email"
 	"github.com/ifaisalabid1/cura-sathi/internal/enquiry"
 	"github.com/ifaisalabid1/cura-sathi/internal/web"
@@ -77,6 +78,7 @@ func serve(ctx context.Context, a app) error {
 		Enquiries: enquiries,
 		Media:     storage,
 		Catalog:   catalog.NewService(a.pool),
+		Content:   content.NewService(a.pool),
 	})
 
 	srv := &http.Server{
