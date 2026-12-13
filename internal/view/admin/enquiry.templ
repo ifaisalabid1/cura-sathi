@@ -126,12 +126,18 @@ templ Enquiry(p Page, d enquiry.Detail, f EnquiryForm) {
 						} else {
 							<ul class="space-y-1">
 								for _, report := range d.Reports {
-									<li class="flex justify-between gap-3">
-										<span class="break-all">{ report.Name }</span>
-										<span class="whitespace-nowrap text-sm text-base-content/70">{ formatSize(report.SizeBytes) }</span>
+									<li class="flex items-baseline justify-between gap-3">
+										<a href={ reportPath(e.ID, report.ID) } class="link break-all">{ report.Name }</a>
+										<span class="whitespace-nowrap text-sm text-base-content/70">
+											{ formatSize(report.SizeBytes) }
+											if p.isAdmin() {
+												<a href={ reportPath(e.ID, report.ID) + "/delete" } class="link link-error ms-2">Delete</a>
+											}
+										</span>
 									</li>
 								}
 							</ul>
+							<p class="text-sm text-base-content/70">Opening a report downloads it and is recorded in the history.</p>
 						}
 					</div>
 				</section>

@@ -67,6 +67,10 @@ templ enquiryActions(p Page, e db.Enquiry, f EnquiryForm) {
 					<button type="submit" class="btn btn-ghost btn-sm">Assign to me</button>
 				</form>
 			}
+			if p.isAdmin() {
+				<div class="divider my-1"></div>
+				<a href={ enquiryPath(e.ID) + "/erase" } class="btn btn-error btn-outline btn-sm">Erase personal details</a>
+			}
 		</div>
 	</section>
 }

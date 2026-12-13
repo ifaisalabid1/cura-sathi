@@ -10,3 +10,9 @@ type Page struct {
 	CSS   string // Address of the built stylesheet.
 	JS    string // Address of the built script.
 }
+
+// isAdmin reports whether the signed-in staff member may do what only admins
+// can, such as erasing an enquiry.
+func (p Page) isAdmin() bool {
+	return p.Staff.Role == db.UserRoleAdmin
+}

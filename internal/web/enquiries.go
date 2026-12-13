@@ -65,7 +65,7 @@ func inboxFilter(r *http.Request) admin.InboxFilter {
 }
 
 func (s *server) handleEnquiry(w http.ResponseWriter, r *http.Request) {
-	id, ok := enquiryID(w, r)
+	id, ok := pathID(w, r, "id")
 	if !ok {
 		return
 	}
@@ -73,17 +73,11 @@ func (s *server) handleEnquiry(w http.ResponseWriter, r *http.Request) {
 	s.renderEnquiry(w, r, http.StatusOK, id, admin.EnquiryForm{})
 }
 
-// renderEnquiry shows an enquiry and records that the signed-in staff member
-// saw it. form holds what was entered into a form that had a problem.
+// renderEnquiry shows an enquiry. form holds what was entered into a form
+// that had a problem.
 func (s *server) renderEnquiry(w http.ResponseWriter, r *http.Request, status int, id int64, form admin.EnquiryForm) {
-	detail, err := s.services.Enquiries.Open(r.Context(), staffFrom(r.Context()).ID, id)
-	if errors.Is(err, database.ErrNotFound) {
-		http.NotFound(w, r)
-		return
-	}
-
-	if err != nil {
-		s.serverError(w, r, err)
+	detail, ok := s.openEnquiry(w, r, id)
+	if !ok {
 		return
 	}
 
@@ -111,7 +105,7 @@ func (s *server) renderEnquiry(w http.ResponseWriter, r *http.Request, status in
 }
 
 func (s *server) handleEnquiryStatus(w http.ResponseWriter, r *http.Request) {
-	id, ok := enquiryID(w, r)
+	id, ok := pathID(w, r, "id")
 	if !ok || !s.parseForm(w, r) {
 		return
 	}
@@ -124,7 +118,7 @@ func (s *server) handleEnquiryStatus(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) handleEnquiryAssign(w http.ResponseWriter, r *http.Request) {
-	id, ok := enquiryID(w, r)
+	id, ok := pathID(w, r, "id")
 	if !ok || !s.parseForm(w, r) {
 		return
 	}
@@ -146,7 +140,7 @@ func (s *server) handleEnquiryAssign(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) handleEnquiryNote(w http.ResponseWriter, r *http.Request) {
-	id, ok := enquiryID(w, r)
+	id, ok := pathID(w, r, "id")
 	if !ok || !s.parseForm(w, r) {
 		return
 	}
@@ -168,9 +162,17 @@ func (s *server) enquiryChanged(w http.ResponseWriter, r *http.Request, id int64
 		return
 	}
 
+	if err != nil {
+		s.enquiryFailed(w, r, err)
+		return
+	}
+
+	http.Redirect(w, r, "/admin/enquiries/"+strconv.FormatInt(id, 10), http.StatusSeeOther)
+}
+
+// enquiryFailed answers a change to an enquiry that could not be made.
+func (s *server) enquiryFailed(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
-	case err == nil:
-		http.Redirect(w, r, "/admin/enquiries/"+strconv.FormatInt(id, 10), http.StatusSeeOther)
 	case errors.Is(err, database.ErrNotFound):
 		http.NotFound(w, r)
 	case errors.Is(err, enquiry.ErrErased):
@@ -180,13 +182,31 @@ func (s *server) enquiryChanged(w http.ResponseWriter, r *http.Request, id int64
 	}
 }
 
-// enquiryID reads the enquiry's ID from the address, or answers 404.
-func enquiryID(w http.ResponseWriter, r *http.Request) (int64, bool) {
-	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+// pathID reads a record's ID from the named part of the address, or answers
+// 404.
+func pathID(w http.ResponseWriter, r *http.Request, name string) (int64, bool) {
+	id, err := strconv.ParseInt(r.PathValue(name), 10, 64)
 	if err != nil {
 		http.NotFound(w, r)
 		return 0, false
 	}
 
 	return id, true
+}
+
+// openEnquiry loads an enquiry and records that the signed-in staff member
+// saw it, or answers with an error and returns false.
+func (s *server) openEnquiry(w http.ResponseWriter, r *http.Request, id int64) (enquiry.Detail, bool) {
+	detail, err := s.services.Enquiries.Open(r.Context(), staffFrom(r.Context()).ID, id)
+	if errors.Is(err, database.ErrNotFound) {
+		http.NotFound(w, r)
+		return enquiry.Detail{}, false
+	}
+
+	if err != nil {
+		s.serverError(w, r, err)
+		return enquiry.Detail{}, false
+	}
+
+	return detail, true
 }

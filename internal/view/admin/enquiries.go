@@ -219,3 +219,13 @@ func enquiryPath(id int64) string {
 func isAssignedTo(assignedTo *int64, userID int64) bool {
 	return assignedTo != nil && *assignedTo == userID
 }
+
+func reportPath(enquiryID, reportID int64) string {
+	return enquiryPath(enquiryID) + "/reports/" + strconv.FormatInt(reportID, 10)
+}
+
+// EraseForm is what the page that confirms erasing an enquiry shows.
+type EraseForm struct {
+	Confirm string // The reference as typed.
+	Error   string
+}

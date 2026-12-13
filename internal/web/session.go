@@ -107,3 +107,15 @@ func safeNext(next string) string {
 
 	return u.RequestURI()
 }
+
+// requireAdmin lets only admins through. Use it inside requireStaff.
+func requireAdmin(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if staffFrom(r.Context()).Role != db.UserRoleAdmin {
+			http.Error(w, "Only admins can do this.", http.StatusForbidden)
+			return
+		}
+
+		next.ServeHTTP(w, r)
+	})
+}

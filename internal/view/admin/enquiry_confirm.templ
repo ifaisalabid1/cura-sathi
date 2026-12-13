@@ -1,0 +1,66 @@
+package admin
+
+import "github.com/ifaisalabid1/cura-sathi/internal/database/db"
+
+// DeleteReport asks before a medical report is deleted.
+templ DeleteReport(p Page, e db.Enquiry, report db.ListEnquiryReportsRow) {
+	@layout(p) {
+		<section class="card mx-auto max-w-xl bg-base-100 shadow-sm">
+			<div class="card-body">
+				<h1 class="card-title text-2xl">Delete this report?</h1>
+				<p>
+					<strong class="break-all">{ report.Name }</strong> ({ formatSize(report.SizeBytes) }) will be deleted
+					from enquiry <span class="font-mono">{ e.Reference }</span>. This cannot be undone.
+				</p>
+				<form method="post" action={ reportPath(e.ID, report.ID) + "/delete" } class="mt-4 flex flex-wrap gap-2">
+					<button type="submit" class="btn btn-error">Delete report</button>
+					<a href={ enquiryPath(e.ID) } class="btn btn-ghost">Cancel</a>
+				</form>
+			</div>
+		</section>
+	}
+}
+
+// EraseEnquiry asks before an enquiry's personal details are erased. Typing
+// the reference makes erasing the wrong enquiry by accident unlikely.
+templ EraseEnquiry(p Page, e db.Enquiry, f EraseForm) {
+	@layout(p) {
+		<section class="card mx-auto max-w-xl bg-base-100 shadow-sm">
+			<div class="card-body">
+				<h1 class="card-title text-2xl">Erase personal details?</h1>
+				<p>This permanently deletes from enquiry <span class="font-mono">{ e.Reference }</span>:</p>
+				<ul class="ms-5 list-disc">
+					<li>the patient's name, phone number, email and message</li>
+					<li>all notes</li>
+					<li>the emails about it</li>
+					<li>its medical reports</li>
+				</ul>
+				<p>
+					The reference, status, country, what it was about, the consent record and the history stay, so
+					the numbers still add up. An enquiry that is not completed is closed. This cannot be undone.
+				</p>
+				<form method="post" action={ enquiryPath(e.ID) + "/erase" } class="mt-2">
+					@formError(f.Error)
+					<fieldset class="fieldset">
+						<label class="label" for="confirm">Type <span class="font-mono">{ e.Reference }</span> to confirm</label>
+						<input
+							id="confirm"
+							name="confirm"
+							type="text"
+							value={ f.Confirm }
+							autocomplete="off"
+							autocapitalize="characters"
+							spellcheck="false"
+							required
+							class={ "input w-full font-mono", templ.KV("input-error", f.Error != "") }
+						/>
+					</fieldset>
+					<div class="mt-4 flex flex-wrap gap-2">
+						<button type="submit" class="btn btn-error">Erase personal details</button>
+						<a href={ enquiryPath(e.ID) } class="btn btn-ghost">Cancel</a>
+					</div>
+				</form>
+			</div>
+		</section>
+	}
+}
