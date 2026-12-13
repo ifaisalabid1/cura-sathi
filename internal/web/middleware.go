@@ -84,7 +84,7 @@ func (r *statusRecorder) Unwrap() http.ResponseWriter {
 
 // recoverPanics turns a panic in a handler into a 500 response and an error in
 // the log, instead of a dropped connection.
-func recoverPanics(logger *slog.Logger, next http.Handler) http.Handler {
+func (s *server) recoverPanics(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		defer func() {
 			v := recover()
@@ -96,10 +96,10 @@ func recoverPanics(logger *slog.Logger, next http.Handler) http.Handler {
 				panic(v)
 			}
 
-			logger.ErrorContext(r.Context(), "handler panicked", "panic", v, "stack", string(debug.Stack()))
+			s.logger.ErrorContext(r.Context(), "handler panicked", "panic", v, "stack", string(debug.Stack()))
 
 			w.Header().Set("Connection", "close")
-			http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+			s.errorPage(w, r, http.StatusInternalServerError, "The server could not finish this request. Please try again.")
 		}()
 
 		next.ServeHTTP(w, r)
@@ -132,7 +132,7 @@ func secureHeaders(cfg Config, next http.Handler) http.Handler {
 		}
 
 		// Admin pages show patient details, so no browser or proxy may keep them.
-		if r.URL.Path == "/admin" || strings.HasPrefix(r.URL.Path, "/admin/") {
+		if isAdminPath(r.URL.Path) {
 			h.Set("Cache-Control", "no-store")
 		}
 
@@ -154,7 +154,7 @@ func origin(rawURL string) string {
 // limitBody caps the size of every request body before anything reads it.
 // Upload forms get a larger cap and more time, for patients on slow
 // connections.
-func limitBody(logger *slog.Logger, next http.Handler) http.Handler {
+func (s *server) limitBody(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		limit := int64(maxBodyBytes)
 
@@ -166,16 +166,16 @@ func limitBody(logger *slog.Logger, next http.Handler) http.Handler {
 			rc := http.NewResponseController(w)
 
 			if err := rc.SetReadDeadline(deadline); err != nil {
-				logger.WarnContext(r.Context(), "could not extend upload time", "error", err)
+				s.logger.WarnContext(r.Context(), "could not extend upload time", "error", err)
 			}
 
 			if err := rc.SetWriteDeadline(deadline); err != nil {
-				logger.WarnContext(r.Context(), "could not extend upload time", "error", err)
+				s.logger.WarnContext(r.Context(), "could not extend upload time", "error", err)
 			}
 		}
 
 		if r.ContentLength > limit {
-			http.Error(w, "The request is too large.", http.StatusRequestEntityTooLarge)
+			s.errorPage(w, r, http.StatusRequestEntityTooLarge, "What you sent is larger than this form accepts.")
 			return
 		}
 
@@ -183,4 +183,9 @@ func limitBody(logger *slog.Logger, next http.Handler) http.Handler {
 
 		next.ServeHTTP(w, r)
 	})
+}
+
+// isAdminPath reports whether path is in the staff area.
+func isAdminPath(path string) bool {
+	return path == "/admin" || strings.HasPrefix(path, "/admin/")
 }

@@ -166,17 +166,10 @@ func (s *server) parseForm(w http.ResponseWriter, r *http.Request) bool {
 	}
 
 	if _, tooLarge := errors.AsType[*http.MaxBytesError](err); tooLarge {
-		http.Error(w, "The request is too large.", http.StatusRequestEntityTooLarge)
+		s.errorPage(w, r, http.StatusRequestEntityTooLarge, "What you sent is larger than this form accepts.")
 	} else {
-		http.Error(w, "The form could not be read.", http.StatusBadRequest)
+		s.errorPage(w, r, http.StatusBadRequest, "Please go back and try again.")
 	}
 
 	return false
-}
-
-// serverError logs an unexpected error and answers with a plain 500, keeping
-// the details out of the response.
-func (s *server) serverError(w http.ResponseWriter, r *http.Request, err error) {
-	s.logger.ErrorContext(r.Context(), "request failed", "error", err)
-	http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 }

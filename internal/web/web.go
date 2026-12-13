@@ -50,11 +50,11 @@ func NewHandler(logger *slog.Logger, pool *pgxpool.Pool, cfg Config, services Se
 	mux.Handle("GET /assets/", cfg.Assets.Handler())
 
 	mux.HandleFunc("GET /admin/sign-in", s.handleSignInPage)
-	mux.Handle("POST /admin/sign-in", signIns.wrap(http.HandlerFunc(s.handleSignIn)))
+	mux.Handle("POST /admin/sign-in", s.rateLimit(signIns, http.HandlerFunc(s.handleSignIn)))
 	mux.HandleFunc("GET /admin/sign-in/code", s.handleCodePage)
-	mux.Handle("POST /admin/sign-in/code", signIns.wrap(http.HandlerFunc(s.handleSignInCode)))
+	mux.Handle("POST /admin/sign-in/code", s.rateLimit(signIns, http.HandlerFunc(s.handleSignInCode)))
 	mux.HandleFunc("GET /admin/setup/{token}", s.handleSetupPage)
-	mux.Handle("POST /admin/setup/{token}", signIns.wrap(http.HandlerFunc(s.handleSetup)))
+	mux.Handle("POST /admin/setup/{token}", s.rateLimit(signIns, http.HandlerFunc(s.handleSetup)))
 	mux.Handle("POST /admin/sign-out", s.requireStaff(http.HandlerFunc(s.handleSignOut)))
 	mux.Handle("GET /admin/{$}", s.requireStaff(http.HandlerFunc(s.handleDashboard)))
 	mux.Handle("GET /admin/enquiries", s.requireStaff(http.HandlerFunc(s.handleEnquiries)))
@@ -66,19 +66,28 @@ func NewHandler(logger *slog.Logger, pool *pgxpool.Pool, cfg Config, services Se
 
 	// Only admins may remove anything a patient sent.
 	mux.Handle("GET /admin/enquiries/{id}/reports/{report}/delete",
-		s.requireStaff(requireAdmin(http.HandlerFunc(s.handleDeleteReportPage))))
+		s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleDeleteReportPage))))
 	mux.Handle("POST /admin/enquiries/{id}/reports/{report}/delete",
-		s.requireStaff(requireAdmin(http.HandlerFunc(s.handleDeleteReport))))
-	mux.Handle("GET /admin/enquiries/{id}/erase", s.requireStaff(requireAdmin(http.HandlerFunc(s.handleErasePage))))
-	mux.Handle("POST /admin/enquiries/{id}/erase", s.requireStaff(requireAdmin(http.HandlerFunc(s.handleErase))))
+		s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleDeleteReport))))
+	mux.Handle("GET /admin/enquiries/{id}/erase", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleErasePage))))
+	mux.Handle("POST /admin/enquiries/{id}/erase", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleErase))))
+
+	// Any other admin address. Behind requireStaff, so only staff learn
+	// which addresses exist.
+	mux.Handle("/admin/", s.requireStaff(http.HandlerFunc(s.notFound)))
+
+	crossOrigin := http.NewCrossOriginProtection()
+	crossOrigin.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		s.errorPage(w, r, http.StatusForbidden, "This form was sent from another website, so it was refused.")
+	}))
 
 	// Each layer wraps the one before, so a request passes through them from
 	// the last to the first.
-	handler := http.NewCrossOriginProtection().Handler(mux)
-	handler = limitBody(logger, handler)
-	handler = visitors.wrap(handler)
+	handler := crossOrigin.Handler(mux)
+	handler = s.limitBody(handler)
+	handler = s.rateLimit(visitors, handler)
 	handler = secureHeaders(cfg, handler)
-	handler = recoverPanics(logger, handler)
+	handler = s.recoverPanics(handler)
 	handler = logRequests(logger, handler)
 	handler = withRequestInfo(handler)
 

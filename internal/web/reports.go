@@ -11,7 +11,7 @@ import (
 // because the security policy stops forms from redirecting to the storage
 // domain. Recording on GET matches how opening an enquiry is recorded.
 func (s *server) handleOpenReport(w http.ResponseWriter, r *http.Request) {
-	id, reportID, ok := reportIDs(w, r)
+	id, reportID, ok := s.reportIDs(w, r)
 	if !ok {
 		return
 	}
@@ -26,7 +26,7 @@ func (s *server) handleOpenReport(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) handleDeleteReportPage(w http.ResponseWriter, r *http.Request) {
-	id, reportID, ok := reportIDs(w, r)
+	id, reportID, ok := s.reportIDs(w, r)
 	if !ok {
 		return
 	}
@@ -43,11 +43,11 @@ func (s *server) handleDeleteReportPage(w http.ResponseWriter, r *http.Request) 
 		}
 	}
 
-	http.NotFound(w, r)
+	s.notFound(w, r)
 }
 
 func (s *server) handleDeleteReport(w http.ResponseWriter, r *http.Request) {
-	id, reportID, ok := reportIDs(w, r)
+	id, reportID, ok := s.reportIDs(w, r)
 	if !ok {
 		return
 	}
@@ -56,12 +56,12 @@ func (s *server) handleDeleteReport(w http.ResponseWriter, r *http.Request) {
 	s.enquiryChanged(w, r, id, err, admin.EnquiryForm{})
 }
 
-func reportIDs(w http.ResponseWriter, r *http.Request) (id, reportID int64, ok bool) {
-	if id, ok = pathID(w, r, "id"); !ok {
+func (s *server) reportIDs(w http.ResponseWriter, r *http.Request) (id, reportID int64, ok bool) {
+	if id, ok = s.pathID(w, r, "id"); !ok {
 		return 0, 0, false
 	}
 
-	if reportID, ok = pathID(w, r, "report"); !ok {
+	if reportID, ok = s.pathID(w, r, "report"); !ok {
 		return 0, 0, false
 	}
 

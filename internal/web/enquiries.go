@@ -65,7 +65,7 @@ func inboxFilter(r *http.Request) admin.InboxFilter {
 }
 
 func (s *server) handleEnquiry(w http.ResponseWriter, r *http.Request) {
-	id, ok := pathID(w, r, "id")
+	id, ok := s.pathID(w, r, "id")
 	if !ok {
 		return
 	}
@@ -105,7 +105,7 @@ func (s *server) renderEnquiry(w http.ResponseWriter, r *http.Request, status in
 }
 
 func (s *server) handleEnquiryStatus(w http.ResponseWriter, r *http.Request) {
-	id, ok := pathID(w, r, "id")
+	id, ok := s.pathID(w, r, "id")
 	if !ok || !s.parseForm(w, r) {
 		return
 	}
@@ -118,7 +118,7 @@ func (s *server) handleEnquiryStatus(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) handleEnquiryAssign(w http.ResponseWriter, r *http.Request) {
-	id, ok := pathID(w, r, "id")
+	id, ok := s.pathID(w, r, "id")
 	if !ok || !s.parseForm(w, r) {
 		return
 	}
@@ -140,7 +140,7 @@ func (s *server) handleEnquiryAssign(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) handleEnquiryNote(w http.ResponseWriter, r *http.Request) {
-	id, ok := pathID(w, r, "id")
+	id, ok := s.pathID(w, r, "id")
 	if !ok || !s.parseForm(w, r) {
 		return
 	}
@@ -174,9 +174,9 @@ func (s *server) enquiryChanged(w http.ResponseWriter, r *http.Request, id int64
 func (s *server) enquiryFailed(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.Is(err, database.ErrNotFound):
-		http.NotFound(w, r)
+		s.notFound(w, r)
 	case errors.Is(err, enquiry.ErrErased):
-		http.Error(w, "This enquiry has been erased, so it can no longer be changed.", http.StatusConflict)
+		s.errorPage(w, r, http.StatusConflict, "This enquiry has been erased, so it can no longer be changed.")
 	default:
 		s.serverError(w, r, err)
 	}
@@ -184,10 +184,10 @@ func (s *server) enquiryFailed(w http.ResponseWriter, r *http.Request, err error
 
 // pathID reads a record's ID from the named part of the address, or answers
 // 404.
-func pathID(w http.ResponseWriter, r *http.Request, name string) (int64, bool) {
+func (s *server) pathID(w http.ResponseWriter, r *http.Request, name string) (int64, bool) {
 	id, err := strconv.ParseInt(r.PathValue(name), 10, 64)
 	if err != nil {
-		http.NotFound(w, r)
+		s.notFound(w, r)
 		return 0, false
 	}
 
@@ -199,7 +199,7 @@ func pathID(w http.ResponseWriter, r *http.Request, name string) (int64, bool) {
 func (s *server) openEnquiry(w http.ResponseWriter, r *http.Request, id int64) (enquiry.Detail, bool) {
 	detail, err := s.services.Enquiries.Open(r.Context(), staffFrom(r.Context()).ID, id)
 	if errors.Is(err, database.ErrNotFound) {
-		http.NotFound(w, r)
+		s.notFound(w, r)
 		return enquiry.Detail{}, false
 	}
 

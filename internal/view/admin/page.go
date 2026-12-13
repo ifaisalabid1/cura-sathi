@@ -16,3 +16,10 @@ type Page struct {
 func (p Page) isAdmin() bool {
 	return p.Staff.Role == db.UserRoleAdmin
 }
+
+// Problem explains why a request failed.
+type Problem struct {
+	Status    int
+	Message   string
+	RequestID string // Shown for server errors, so staff can quote it.
+}

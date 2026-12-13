@@ -86,7 +86,7 @@ func (s *server) requireStaff(next http.Handler) http.Handler {
 			return
 		}
 
-		http.Error(w, "Please sign in again.", http.StatusUnauthorized)
+		s.errorPage(w, r, http.StatusUnauthorized, "Your session has ended. Sign in again, then repeat what you were doing.")
 	})
 }
 
@@ -109,10 +109,10 @@ func safeNext(next string) string {
 }
 
 // requireAdmin lets only admins through. Use it inside requireStaff.
-func requireAdmin(next http.Handler) http.Handler {
+func (s *server) requireAdmin(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if staffFrom(r.Context()).Role != db.UserRoleAdmin {
-			http.Error(w, "Only admins can do this.", http.StatusForbidden)
+			s.errorPage(w, r, http.StatusForbidden, "Only admins can do this. Ask an admin if it needs doing.")
 			return
 		}
 

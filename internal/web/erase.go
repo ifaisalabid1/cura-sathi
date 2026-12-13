@@ -10,7 +10,7 @@ import (
 )
 
 func (s *server) handleErasePage(w http.ResponseWriter, r *http.Request) {
-	id, ok := pathID(w, r, "id")
+	id, ok := s.pathID(w, r, "id")
 	if !ok {
 		return
 	}
@@ -24,7 +24,7 @@ func (s *server) handleErasePage(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) handleErase(w http.ResponseWriter, r *http.Request) {
-	id, ok := pathID(w, r, "id")
+	id, ok := s.pathID(w, r, "id")
 	if !ok || !s.parseForm(w, r) {
 		return
 	}

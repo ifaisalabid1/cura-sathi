@@ -41,14 +41,14 @@ func newRateLimiter(limit rate.Limit, burst int) *rateLimiter {
 	}
 }
 
-// wrap rejects requests over the limit with 429 Too Many Requests.
-func (l *rateLimiter) wrap(next http.Handler) http.Handler {
+// rateLimit rejects requests over l's limit with 429 Too Many Requests.
+func (s *server) rateLimit(l *rateLimiter, next http.Handler) http.Handler {
 	retryAfter := strconv.Itoa(int(math.Ceil(1 / float64(l.limit))))
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !l.allow(infoFrom(r.Context()).IP) {
 			w.Header().Set("Retry-After", retryAfter)
-			http.Error(w, "Too many requests. Please wait a moment and try again.", http.StatusTooManyRequests)
+			s.errorPage(w, r, http.StatusTooManyRequests, "Please wait a moment, then try again.")
 
 			return
 		}

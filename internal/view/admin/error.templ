@@ -1,0 +1,35 @@
+package admin
+
+import "strconv"
+
+// ErrorPage explains why a request failed. Staff who are signed in keep the
+// navigation; everyone else sees the signed-out frame.
+templ ErrorPage(p Page, problem Problem) {
+	if p.Staff.ID != 0 {
+		@layout(p) {
+			<section class="card mx-auto max-w-xl bg-base-100 shadow-sm">
+				<div class="card-body">
+					@problemText(p.Title, problem)
+					<a href="/admin/" class="btn btn-primary mt-2 w-fit">Back to the dashboard</a>
+				</div>
+			</section>
+		}
+	} else {
+		@signedOut(p) {
+			@problemText(p.Title, problem)
+			<a href="/admin/" class="btn btn-primary mt-2 w-full">Back to Cura Sathi admin</a>
+		}
+	}
+}
+
+templ problemText(title string, problem Problem) {
+	<p class="text-sm text-base-content/60">Error { strconv.Itoa(problem.Status) }</p>
+	<h1 class="card-title text-2xl">{ title }</h1>
+	<p>{ problem.Message }</p>
+	if problem.RequestID != "" {
+		<p class="text-sm">
+			If this keeps happening, tell your administrator this code:
+			<code class="font-mono">{ problem.RequestID }</code>
+		</p>
+	}
+}
