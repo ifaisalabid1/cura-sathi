@@ -65,6 +65,11 @@ img.ProseMirror-separator {
     caret-color: transparent;
 }
 
+/* An image chosen with a click, ready to be moved or deleted. */
+.ProseMirror img.ProseMirror-selectednode {
+    outline: 3px solid var(--color-primary);
+}
+
 /* Cells chosen by dragging across a table. */
 .ProseMirror .selectedCell {
     background-color: var(--color-base-200);

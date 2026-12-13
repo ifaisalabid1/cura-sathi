@@ -76,6 +76,21 @@ Alpine.data("richText", () => {
     link() {
       editor.link();
     },
+
+    open() {
+      this.$refs.dialog.showModal();
+    },
+
+    close() {
+      this.$refs.dialog.close();
+    },
+
+    // pick inserts an image from the library where the cursor was. The dialog
+    // closes first, so the editor can take the focus back.
+    pick(event) {
+      this.close();
+      editor.insertImage(event.currentTarget.dataset);
+    },
   };
 });
 

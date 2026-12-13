@@ -40,6 +40,13 @@ templ bodyField(value string, errs validation.Errors) {
 					@toolToggle("orderedList", "Numbered list")
 					@toolToggle("blockquote", "Quote")
 					@toolButton("table", "Table")
+					<button
+						type="button"
+						class="btn btn-ghost btn-sm"
+						x-on:click="open"
+						hx-get="/admin/images/picker"
+						hx-target="#text-picker-body"
+					>Image</button>
 				</div>
 				<div class="flex flex-wrap gap-1">
 					@toolButton("undo", "Undo")
@@ -66,6 +73,7 @@ templ bodyField(value string, errs validation.Errors) {
 		>{ value }</textarea>
 		<p class="label whitespace-normal">Needed to publish. Anything a page cannot show is removed when saved.</p>
 		@fieldError(errs, "body_html", "Page text")
+		@pickerDialog("Insert an image", "text-picker-body")
 	</div>
 }
 

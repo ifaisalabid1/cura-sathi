@@ -119,6 +119,21 @@ export function createEditor(element, source, onChange) {
       editLink(editor);
     },
 
+    // insertImage adds an image from the library picker. Its width and height
+    // keep the page from jumping while it loads.
+    insertImage(image) {
+      editor
+        .chain()
+        .focus()
+        .setImage({
+          src: image.src,
+          alt: image.alt,
+          width: image.width,
+          height: image.height,
+        })
+        .run();
+    },
+
     destroy() {
       editor.destroy();
     },

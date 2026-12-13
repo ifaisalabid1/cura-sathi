@@ -145,8 +145,8 @@ func (s *server) handleDeleteImage(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/admin/images", http.StatusSeeOther)
 }
 
-// handleImagePicker shows a page of the library inside the cover image
-// picker. htmx swaps it into the dialog.
+// handleImagePicker shows a page of the library inside an image picker, for a
+// cover image or for page text. htmx swaps it into the dialog.
 func (s *server) handleImagePicker(w http.ResponseWriter, r *http.Request) {
 	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
 

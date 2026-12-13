@@ -35,28 +35,36 @@ templ coverImage(cover *LibraryImage, errs validation.Errors) {
 					class="btn btn-sm"
 					x-on:click="open"
 					hx-get="/admin/images/picker"
-					hx-target="#image-picker-body"
+					hx-target="#cover-picker-body"
 				>Choose image</button>
 				<button type="button" class="btn btn-ghost btn-sm" x-bind:hidden="empty" x-on:click="clear">Remove</button>
 			</div>
 		</div>
 		@fieldError(errs, "image_id", "Cover image")
-		<dialog x-ref="dialog" class="modal" aria-labelledby="image-picker-title">
-			<div class="modal-box w-11/12 max-w-5xl">
-				<div class="flex items-center justify-between gap-4">
-					<h2 id="image-picker-title" class="text-lg font-semibold">Choose a cover image</h2>
-					<button type="button" class="btn btn-sm" x-on:click="close">Cancel</button>
-				</div>
-				<div id="image-picker-body" class="mt-4">
-					<p class="text-sm">Loading…</p>
-				</div>
-			</div>
-		</dialog>
+		@pickerDialog("Choose a cover image", "cover-picker-body")
 	</div>
 }
 
-// ImagePicker is one page of the library inside the picker dialog. It is
-// swapped into the dialog by htmx, and Alpine wires up its buttons.
+// pickerDialog is the dialog an image picker shows the library in. A button
+// with hx-target set to "#" + bodyID loads the library into it, and the
+// component around it supplies close and pick.
+templ pickerDialog(title, bodyID string) {
+	<dialog x-ref="dialog" class="modal" aria-labelledby={ bodyID + "-title" }>
+		<div class="modal-box w-11/12 max-w-5xl">
+			<div class="flex items-center justify-between gap-4">
+				<h2 id={ bodyID + "-title" } class="text-lg font-semibold">{ title }</h2>
+				<button type="button" class="btn btn-sm" x-on:click="close">Cancel</button>
+			</div>
+			<div id={ bodyID } data-picker-body class="mt-4">
+				<p class="text-sm">Loading…</p>
+			</div>
+		</div>
+	</dialog>
+}
+
+// ImagePicker is one page of the library inside a picker dialog. It is swapped
+// into the dialog by htmx, and Alpine wires up its buttons. Each image carries
+// what the cover field and the editor need to use it.
 templ ImagePicker(l ImageLibrary) {
 	if len(l.Images) == 0 {
 		<p>
@@ -74,6 +82,9 @@ templ ImagePicker(l ImageLibrary) {
 						data-id={ strconv.FormatInt(image.ID, 10) }
 						data-thumb={ image.Thumb }
 						data-alt={ image.Alt }
+						data-src={ image.Public }
+						data-width={ strconv.Itoa(int(image.Width)) }
+						data-height={ strconv.Itoa(int(image.Height)) }
 					>
 						<img
 							src={ image.Thumb }
@@ -91,11 +102,11 @@ templ ImagePicker(l ImageLibrary) {
 		if l.lastPage() > 1 {
 			<div class="join mt-4">
 				if l.Page > 1 {
-					<button type="button" class="join-item btn btn-sm" hx-get={ pickerURL(l.Page - 1) } hx-target="#image-picker-body">Previous</button>
+					<button type="button" class="join-item btn btn-sm" hx-get={ pickerURL(l.Page - 1) } hx-target="closest [data-picker-body]">Previous</button>
 				}
 				<span class="join-item btn btn-sm btn-disabled">Page { strconv.Itoa(l.Page) } of { strconv.Itoa(l.lastPage()) }</span>
 				if l.Page < l.lastPage() {
-					<button type="button" class="join-item btn btn-sm" hx-get={ pickerURL(l.Page + 1) } hx-target="#image-picker-body">Next</button>
+					<button type="button" class="join-item btn btn-sm" hx-get={ pickerURL(l.Page + 1) } hx-target="closest [data-picker-body]">Next</button>
 				}
 			</div>
 		}
