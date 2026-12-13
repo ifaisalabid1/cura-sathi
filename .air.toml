@@ -1,0 +1,20 @@
+# Settings for air, which `make dev` runs: it rebuilds and restarts the server
+# whenever a Go file, a template or a built stylesheet or script changes.
+root = "."
+tmp_dir = "tmp"
+
+[build]
+pre_cmd = ["templ generate"]
+cmd = "go build -o ./tmp/server ./cmd/server"
+entrypoint = ["./tmp/server"]
+include_ext = ["go", "templ", "css", "js"]
+exclude_dir = ["tmp", "bin", "node_modules", "web"]
+exclude_regex = ["_templ\\.go$"]
+exclude_unchanged = true
+delay = 500
+stop_on_error = true
+send_interrupt = true
+kill_delay = 3000
+
+[misc]
+clean_on_exit = true

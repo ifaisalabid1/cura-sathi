@@ -26,17 +26,31 @@ tools: ## Install the pinned development tools
 run: build ## Build and run the server with .env loaded
 	@$(LOAD_ENV) && exec ./bin/server
 
+.PHONY: dev
+dev: assets ## Run the server, rebuilding it on every change (Ctrl+C stops it)
+	@pnpm watch & WATCH=$$!; $(LOAD_ENV) && air; kill $$WATCH
+
 .PHONY: build
-build: ## Build the server binary into bin/
+build: assets ## Build the server binary, with its stylesheets and scripts, into bin/
 	CGO_ENABLED=0 go build -trimpath -o bin/server ./cmd/server
 
+.PHONY: assets
+assets: node_modules ## Build the stylesheets and scripts
+	pnpm build
+
+node_modules: package.json pnpm-lock.yaml
+	pnpm ci
+	@touch node_modules
+
 .PHONY: generate
-generate: ## Generate Go code from the SQL queries
+generate: ## Generate Go code from the SQL queries and templates
 	sqlc generate
+	templ generate
 
 .PHONY: fmt
-fmt: ## Format the code and sort the imports
+fmt: ## Format the code and templates and sort the imports
 	golangci-lint fmt
+	templ fmt internal/view
 
 .PHONY: check
 check: ## Check formatting and generated code, then vet, lint and scan

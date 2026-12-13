@@ -1,0 +1,32 @@
+package admin
+
+// layout is the frame around every page for signed-in staff.
+templ layout(p Page) {
+	<!DOCTYPE html>
+	<html lang="en" data-theme="light">
+		<head>
+			<meta charset="utf-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<meta name="robots" content="noindex, nofollow"/>
+			<title>{ p.Title } · Cura Sathi admin</title>
+			<link rel="stylesheet" href={ p.CSS }/>
+			<script type="module" src={ p.JS }></script>
+		</head>
+		<body class="min-h-screen bg-base-200">
+			<header class="navbar bg-base-100 shadow-sm">
+				<div class="flex-1">
+					<a href="/admin/" class="btn btn-ghost text-lg">Cura Sathi</a>
+				</div>
+				<div class="flex items-center gap-3">
+					<span class="text-sm">{ p.Staff.Name }</span>
+					<form method="post" action="/admin/sign-out">
+						<button type="submit" class="btn btn-sm">Sign out</button>
+					</form>
+				</div>
+			</header>
+			<main class="mx-auto max-w-6xl p-6">
+				{ children... }
+			</main>
+		</body>
+	</html>
+}

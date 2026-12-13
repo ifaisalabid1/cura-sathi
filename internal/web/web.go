@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/time/rate"
 
+	"github.com/ifaisalabid1/cura-sathi/internal/assets"
 	"github.com/ifaisalabid1/cura-sathi/internal/auth"
 )
 
@@ -16,6 +17,7 @@ import (
 type Config struct {
 	Production bool
 	ImagesURL  string // Images may load from here as well as from the site.
+	Assets     *assets.Assets
 }
 
 // Services are the parts of the application the handlers call.
@@ -43,6 +45,7 @@ func NewHandler(logger *slog.Logger, pool *pgxpool.Pool, cfg Config, services Se
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", handleHealth)
 	mux.Handle("GET /readyz", handleReady(logger, pool))
+	mux.Handle("GET /assets/", cfg.Assets.Handler())
 
 	mux.Handle("POST /admin/sign-in", signIns.wrap(http.HandlerFunc(s.handleSignIn)))
 	mux.Handle("POST /admin/sign-in/code", signIns.wrap(http.HandlerFunc(s.handleSignInCode)))

@@ -93,14 +93,6 @@ func (s *server) handleSetup(w http.ResponseWriter, r *http.Request) {
 		strings.Join(codes, "\n"))
 }
 
-// handleDashboard is a stand-in until the admin pages exist.
-func (s *server) handleDashboard(w http.ResponseWriter, r *http.Request) {
-	staff := staffFrom(r.Context())
-
-	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	_, _ = fmt.Fprintf(w, "Signed in as %s (%s)\n", staff.Name, staff.Role)
-}
-
 // authError answers a failed sign-in or setup. Until the admin pages exist it
 // sends the message as plain text; then it will show the form again.
 func (s *server) authError(w http.ResponseWriter, r *http.Request, err error) {

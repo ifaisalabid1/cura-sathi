@@ -37,4 +37,4 @@ go.work.sum
 
 # Frontend
 node_modules/
-/web/dist/
+/internal/assets/static/dist/

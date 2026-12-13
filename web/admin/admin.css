@@ -1,0 +1,8 @@
+/* Admin styles. Only the admin templates are scanned, so DaisyUI classes can
+   never end up in the public stylesheet, and the reverse. */
+@import "tailwindcss" source(none);
+@source "../../internal/view/admin";
+
+@plugin "daisyui" {
+    themes: light --default;
+}

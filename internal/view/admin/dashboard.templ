@@ -1,0 +1,13 @@
+package admin
+
+// Dashboard is the first page staff see after signing in.
+templ Dashboard(p Page) {
+	@layout(p) {
+		<h1 class="text-2xl font-semibold">Dashboard</h1>
+		<p class="mt-2">Signed in as { p.Staff.Name } ({ string(p.Staff.Role) }).</p>
+		<div x-data="{ open: false }" class="mt-6">
+			<button type="button" class="btn btn-primary" x-on:click="open = !open">Check that scripts work</button>
+			<p x-show="open" class="alert alert-success mt-4">Alpine is running.</p>
+		</div>
+	}
+}

@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/ifaisalabid1/cura-sathi/internal/assets"
 	"github.com/ifaisalabid1/cura-sathi/internal/auth"
 	"github.com/ifaisalabid1/cura-sathi/internal/config"
 	"github.com/ifaisalabid1/cura-sathi/internal/email"
@@ -59,9 +60,15 @@ func serve(ctx context.Context, a app) error {
 	jobs.Go(func() { runEvery(ctx, logger, "send emails", emailInterval, emails.SendDue) })
 	jobs.Go(func() { runEvery(ctx, logger, "report clean-up", cleanupInterval, enquiries.DeleteExpiredReports) })
 
+	files, err := assets.Load()
+	if err != nil {
+		return err
+	}
+
 	handler := web.NewHandler(logger, a.pool, web.Config{
 		Production: a.cfg.Env == config.Production,
 		ImagesURL:  a.cfg.Storage.ImagesURL,
+		Assets:     files,
 	}, web.Services{
 		Auth: users,
 	})
