@@ -327,19 +327,22 @@ func (q *Queries) ListDoctorTreatments(ctx context.Context, arg ListDoctorTreatm
 }
 
 const listDoctors = `-- name: ListDoctors :many
-SELECT d.id, d.slug, d.name, d.published_at, d.updated_at, s.name AS specialty_name
+SELECT
+    d.id, d.slug, d.name, d.published_at, d.updated_at,
+    s.name AS specialty_name, s.published_at AS specialty_published_at
 FROM doctors d
 JOIN specialties s ON s.id = d.specialty_id
 ORDER BY d.name
 `
 
 type ListDoctorsRow struct {
-	ID            int64
-	Slug          string
-	Name          string
-	PublishedAt   *time.Time
-	UpdatedAt     time.Time
-	SpecialtyName string
+	ID                   int64
+	Slug                 string
+	Name                 string
+	PublishedAt          *time.Time
+	UpdatedAt            time.Time
+	SpecialtyName        string
+	SpecialtyPublishedAt *time.Time
 }
 
 func (q *Queries) ListDoctors(ctx context.Context) ([]ListDoctorsRow, error) {
@@ -358,6 +361,7 @@ func (q *Queries) ListDoctors(ctx context.Context) ([]ListDoctorsRow, error) {
 			&i.PublishedAt,
 			&i.UpdatedAt,
 			&i.SpecialtyName,
+			&i.SpecialtyPublishedAt,
 		); err != nil {
 			return nil, err
 		}

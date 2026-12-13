@@ -95,6 +95,30 @@ type HospitalForm struct {
 	Treatments     []OptionGroup // The treatment checkboxes, by specialty.
 }
 
+// DoctorForm is what the doctor form shows. Languages and the year stay as
+// typed, so a mistake can be shown and corrected.
+type DoctorForm struct {
+	ID                 int64 // Zero for a new doctor.
+	Page               page.Page
+	SpecialtyID        int64
+	JobTitle           string
+	Qualifications     string
+	Languages          string // Comma-separated.
+	PractisingSince    string
+	RegistrationNumber string
+	HospitalIDs        []int64
+	TreatmentIDs       []int64
+	PublishedAt        *time.Time
+	Cover              *LibraryImage
+	Saved              bool
+	Errors             validation.Errors
+
+	Specialties    []Option      // The specialty menu.
+	Hospitals      []OptionGroup // The hospital checkboxes, by city.
+	Treatments     []OptionGroup // The treatment checkboxes, by specialty.
+	DraftSpecialty string        // As on TreatmentForm.
+}
+
 // TreatmentList is what the treatment list shows.
 type TreatmentList struct {
 	Treatments  []db.ListTreatmentsRow
@@ -116,6 +140,10 @@ func specialtyPath(id int64) string {
 
 func hospitalPath(id int64) string {
 	return "/admin/hospitals/" + strconv.FormatInt(id, 10)
+}
+
+func doctorPath(id int64) string {
+	return "/admin/doctors/" + strconv.FormatInt(id, 10)
 }
 
 func treatmentPath(id int64) string {

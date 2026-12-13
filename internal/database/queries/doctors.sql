@@ -48,7 +48,9 @@ SELECT * FROM doctors
 WHERE id = @id;
 
 -- name: ListDoctors :many
-SELECT d.id, d.slug, d.name, d.published_at, d.updated_at, s.name AS specialty_name
+SELECT
+    d.id, d.slug, d.name, d.published_at, d.updated_at,
+    s.name AS specialty_name, s.published_at AS specialty_published_at
 FROM doctors d
 JOIN specialties s ON s.id = d.specialty_id
 ORDER BY d.name;

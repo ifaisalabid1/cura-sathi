@@ -1,0 +1,113 @@
+package admin
+
+import "github.com/ifaisalabid1/cura-sathi/internal/database/db"
+
+// DoctorList lists every doctor, including drafts.
+templ DoctorList(p Page, doctors []db.ListDoctorsRow) {
+	@layout(p) {
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<h1 class="text-2xl font-semibold">Doctors</h1>
+			<a href="/admin/doctors/new" class="btn btn-primary">New doctor</a>
+		</div>
+		if len(doctors) == 0 {
+			<p class="mt-6 rounded-box bg-base-100 p-8 text-center">No doctors yet.</p>
+		} else {
+			<div class="mt-6 overflow-x-auto rounded-box bg-base-100">
+				<table class="table">
+					<thead>
+						<tr>
+							<th scope="col">Name</th>
+							<th scope="col">Specialty</th>
+							<th scope="col">Address</th>
+							<th scope="col">Status</th>
+							<th scope="col">Updated</th>
+						</tr>
+					</thead>
+					<tbody>
+						for _, doctor := range doctors {
+							<tr>
+								<td><a href={ doctorPath(doctor.ID) } class="link">{ doctor.Name }</a></td>
+								<td>{ doctor.SpecialtyName }</td>
+								<td class="font-mono text-sm">{ doctor.Slug }</td>
+								<td class="whitespace-nowrap">
+									@published(doctor.PublishedAt)
+									if doctor.PublishedAt != nil && doctor.SpecialtyPublishedAt == nil {
+										<span class="badge badge-warning ms-1" title="Their specialty is a draft">Hidden</span>
+									}
+								</td>
+								<td class="whitespace-nowrap">
+									<time datetime={ machineTime(doctor.UpdatedAt) }>{ formatTime(doctor.UpdatedAt) }</time>
+								</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+		}
+	}
+}
+
+// DoctorFormPage creates or edits a doctor with their hospitals and
+// treatments. A saved doctor can be published from here.
+templ DoctorFormPage(p Page, f DoctorForm) {
+	@layout(p) {
+		<a href="/admin/doctors" class="link text-sm">Back to doctors</a>
+		<div class="mt-2 flex flex-wrap items-center gap-3">
+			<h1 class="text-2xl font-semibold">{ p.Title }</h1>
+			if f.ID != 0 {
+				@published(f.PublishedAt)
+			}
+		</div>
+		if f.Saved {
+			<div role="status" class="alert alert-success alert-soft mt-4 max-w-3xl"><span>Saved.</span></div>
+		}
+		<div class="mt-4 grid gap-6 lg:grid-cols-3">
+			<section class="card bg-base-100 shadow-sm lg:col-span-2">
+				<div class="card-body">
+					<form method="post" action={ formAction(f.ID, "/admin/doctors", doctorPath) }>
+						<fieldset class="fieldset">
+							@textInput("name", "Name", f.Page.Name, "As patients should see it, such as Dr Asha Rao.", f.Errors, templ.Attributes{"maxlength": "120", "required": true})
+							@idSelect("specialty_id", "Specialty", f.SpecialtyID, f.Specialties, "Choose a specialty", f.Errors)
+							@textInput("job_title", "Job title", f.JobTitle, "Such as Senior Consultant, Cardiothoracic Surgery.", f.Errors, templ.Attributes{"maxlength": "150"})
+							@textInput("qualifications", "Qualifications", f.Qualifications, "Such as MBBS, MS, MCh.", f.Errors, templ.Attributes{"maxlength": "300"})
+							<div class="grid gap-x-4 sm:grid-cols-2">
+								<div>
+									@textInput("languages", "Languages", f.Languages, "Separated by commas, such as English, Hindi, Bengali.", f.Errors, templ.Attributes{"maxlength": "600"})
+								</div>
+								<div>
+									@textInput("practising_since", "Practising since", f.PractisingSince, "Optional year.", f.Errors, templ.Attributes{"inputmode": "numeric", "maxlength": "4"})
+								</div>
+							</div>
+							@textInput("registration_number", "Medical registration number", f.RegistrationNumber, "For staff only. It is never shown on the site.", f.Errors, templ.Attributes{"maxlength": "100", "autocomplete": "off"})
+							@textInput("slug", "Address", f.Page.Slug, "Used in the web address. Leave empty to make one from the name. Old addresses of a published page keep working.", f.Errors, templ.Attributes{"maxlength": "120"})
+							@textArea("summary", "Summary", f.Page.Summary, "A sentence or two for lists and search results. Needed to publish.", 3, f.Errors, templ.Attributes{"maxlength": "300"})
+							@bodyField(f.Page.BodyHTML, f.Errors)
+							@textInput("seo_title", "Search title", f.Page.SEOTitle, "The title search engines show. Up to 100 characters.", f.Errors, templ.Attributes{"maxlength": "100"})
+							@textArea("seo_description", "Search description", f.Page.SEODescription, "The text search engines show under the title. Up to 200 characters.", 2, f.Errors, templ.Attributes{"maxlength": "200"})
+							@coverImage(f.Cover, f.Errors)
+						</fieldset>
+						@checkboxes("hospital_ids", "Hospitals", "Where this doctor works. Drafts are not shown to visitors.", f.Hospitals, f.HospitalIDs, f.Errors)
+						@checkboxes("treatment_ids", "Treatments", "Treatments this doctor performs. Drafts are not shown to visitors.", f.Treatments, f.TreatmentIDs, f.Errors)
+						<button type="submit" class="btn btn-primary mt-4">Save doctor</button>
+					</form>
+				</div>
+			</section>
+			if f.ID != 0 {
+				<section class="card h-fit bg-base-100 shadow-sm">
+					<div class="card-body">
+						<h2 class="card-title">Publishing</h2>
+						if f.DraftSpecialty != "" {
+							<div role="note" class="alert alert-warning alert-soft text-sm">
+								<span>
+									Their specialty, { f.DraftSpecialty }, is a draft, so visitors cannot see this doctor
+									until the specialty is published too.
+								</span>
+							</div>
+						}
+						@publishControls(p, f.PublishedAt, doctorPath(f.ID), f.Errors)
+					</div>
+				</section>
+			}
+		</div>
+	}
+}
