@@ -1,0 +1,155 @@
+package admin
+
+import "github.com/ifaisalabid1/cura-sathi/internal/database/db"
+
+// StaffList lists everyone who can sign in to the admin, or could.
+templ StaffList(p Page, users []db.ListUsersRow) {
+	@layout(p) {
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<h1 class="text-2xl font-semibold">Staff</h1>
+			<a href="/admin/staff/new" class="btn btn-primary">Add someone</a>
+		</div>
+		<div class="mt-6 overflow-x-auto rounded-box bg-base-100">
+			<table class="table">
+				<thead>
+					<tr>
+						<th scope="col">Name</th>
+						<th scope="col">Email</th>
+						<th scope="col">Role</th>
+						<th scope="col">Status</th>
+					</tr>
+				</thead>
+				<tbody>
+					for _, row := range users {
+						<tr>
+							<td>
+								<a href={ staffPath(row.User.ID) } class="link">{ row.User.Name }</a>
+								if row.User.ID == p.Staff.ID {
+									<span class="text-sm text-base-content/60">(you)</span>
+								}
+							</td>
+							<td>{ row.User.Email }</td>
+							<td>{ roleLabel(row.User.Role) }</td>
+							<td class="whitespace-nowrap">
+								switch  {
+									case row.User.DisabledAt != nil:
+										<span class="badge badge-ghost">Disabled</span>
+									case !row.IsSetUp:
+										<span class="badge badge-warning">Not set up</span>
+									default:
+										<span class="badge badge-success">Active</span>
+								}
+							</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		</div>
+	}
+}
+
+// StaffFormPage adds someone or edits their details. For someone saved, it
+// also disables or enables them and makes a new setup link.
+templ StaffFormPage(p Page, f StaffForm) {
+	@layout(p) {
+		<a href="/admin/staff" class="link text-sm">Back to staff</a>
+		<div class="mt-2 flex flex-wrap items-center gap-3">
+			<h1 class="text-2xl font-semibold">{ p.Title }</h1>
+			if f.ID != 0 && f.DisabledAt != nil {
+				<span class="badge badge-ghost">Disabled</span>
+			}
+		</div>
+		if f.Saved {
+			<div role="status" class="alert alert-success alert-soft mt-4 max-w-3xl"><span>Saved.</span></div>
+		}
+		<div class="mt-4 grid gap-6 lg:grid-cols-3">
+			<section class="card bg-base-100 shadow-sm lg:col-span-2">
+				<div class="card-body">
+					<form method="post" action={ formAction(f.ID, "/admin/staff", staffPath) }>
+						<fieldset class="fieldset">
+							@textInput("name", "Name", f.Name, "", f.Errors, templ.Attributes{"maxlength": "100", "required": true, "autocomplete": "off"})
+							@textInput("email", "Email", f.Email, "They sign in with it.", f.Errors, templ.Attributes{"maxlength": "254", "required": true, "autocomplete": "off", "inputmode": "email"})
+						</fieldset>
+						<fieldset class="fieldset mt-2" { invalid(f.Errors, "role")... }>
+							<legend class="fieldset-legend">Role</legend>
+							for _, role := range roles {
+								<label class="label w-fit cursor-pointer items-start gap-3 whitespace-normal">
+									<input type="radio" name="role" value={ string(role.Value) } checked?={ f.Role == role.Value } class="radio radio-sm mt-0.5"/>
+									<span>
+										<span class="block font-medium text-base-content">{ role.Label }</span>
+										<span class="block">{ role.Description }</span>
+									</span>
+								</label>
+							}
+							@fieldError(f.Errors, "role", "Role")
+						</fieldset>
+						<button type="submit" class="btn btn-primary mt-4">
+							if f.ID == 0 {
+								Add and make setup link
+							} else {
+								Save
+							}
+						</button>
+					</form>
+				</div>
+			</section>
+			if f.ID != 0 {
+				<section class="card h-fit bg-base-100 shadow-sm">
+					<div class="card-body gap-3">
+						<h2 class="card-title">Account</h2>
+						if f.ID == p.Staff.ID {
+							<p class="text-sm">This is your account. Disabling it, or making yourself a coordinator, takes away your access to this page.</p>
+						}
+						@formError(f.Problem)
+						if f.DisabledAt == nil {
+							<p class="text-sm">
+								A new setup link lets them choose a new password and connect a new authenticator app. Their current ones keep working until they use it.
+							</p>
+							<form method="post" action={ staffPath(f.ID) + "/setup-link" }>
+								<button type="submit" class="btn">Make a setup link</button>
+							</form>
+							<div class="divider my-1"></div>
+							<p class="text-sm">Disabling signs them out everywhere at once and stops them signing in.</p>
+							<form method="post" action={ staffPath(f.ID) + "/disable" }>
+								<button type="submit" class="btn btn-error btn-outline">Disable</button>
+							</form>
+						} else {
+							<p class="text-sm">
+								Disabled since <time datetime={ machineTime(*f.DisabledAt) }>{ formatTime(*f.DisabledAt) }</time>, so they cannot sign in.
+							</p>
+							<form method="post" action={ staffPath(f.ID) + "/enable" }>
+								<button type="submit" class="btn">Enable</button>
+							</form>
+						}
+					</div>
+				</section>
+			}
+		</div>
+	}
+}
+
+// StaffLinkPage shows a setup link once. It is never stored or sent by the
+// site, so an admin passes it on.
+templ StaffLinkPage(p Page, l StaffLink) {
+	@layout(p) {
+		<a href={ staffPath(l.ID) } class="link text-sm">Back to { l.Name }</a>
+		<h1 class="mt-2 text-2xl font-semibold">{ p.Title }</h1>
+		<section class="card mt-4 max-w-3xl bg-base-100 shadow-sm">
+			<div class="card-body gap-4">
+				if l.New {
+					<p>{ l.Name } ({ l.Email }) can now be set up. Nothing has been sent to them.</p>
+				}
+				<p>
+					Send this link to { l.Name } privately, such as in a direct message. With it they choose a password
+					and connect an authenticator app.
+				</p>
+				<code class="block select-all break-all rounded-box bg-base-200 p-4 text-sm">{ l.URL }</code>
+				<ul class="list-disc space-y-1 ps-5 text-sm">
+					<li>It works once, until <time datetime={ machineTime(l.ExpiresAt) }>{ formatTime(l.ExpiresAt) }</time>.</li>
+					<li>This is the only time it is shown. If it is lost, make a new one from their page.</li>
+					<li>Anyone with the link can take over the account, so do not post it anywhere shared.</li>
+				</ul>
+			</div>
+		</section>
+	}
+}

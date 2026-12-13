@@ -20,6 +20,7 @@ import (
 // Config holds the settings the web layer needs.
 type Config struct {
 	Production bool
+	BaseURL    string // The site's own address, for links shown to staff.
 	ImagesURL  string // Images may load from here as well as from the site.
 	Assets     *assets.Assets
 }
@@ -174,6 +175,15 @@ func NewHandler(logger *slog.Logger, pool *pgxpool.Pool, cfg Config, services Se
 	mux.Handle("POST /admin/faqs/{id}/move", s.requireStaff(http.HandlerFunc(s.handleMoveFAQ)))
 	mux.Handle("GET /admin/faqs/{id}/delete", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleDeleteFAQPage))))
 	mux.Handle("POST /admin/faqs/{id}/delete", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleDeleteFAQ))))
+
+	mux.Handle("GET /admin/staff", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleStaff))))
+	mux.Handle("GET /admin/staff/new", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleNewStaff))))
+	mux.Handle("POST /admin/staff", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleCreateStaff))))
+	mux.Handle("GET /admin/staff/{id}", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleStaffMember))))
+	mux.Handle("POST /admin/staff/{id}", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleUpdateStaff))))
+	mux.Handle("POST /admin/staff/{id}/disable", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleDisableStaff))))
+	mux.Handle("POST /admin/staff/{id}/enable", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleEnableStaff))))
+	mux.Handle("POST /admin/staff/{id}/setup-link", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleStaffSetupLink))))
 
 	// Any other admin address. Behind requireStaff, so only staff learn
 	// which addresses exist.

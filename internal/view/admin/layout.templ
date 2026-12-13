@@ -50,6 +50,9 @@ templ layout(p Page) {
 								</details>
 							</li>
 							<li><a href="/admin/images">Images</a></li>
+							if p.isAdmin() {
+								<li><a href="/admin/staff">Staff</a></li>
+							}
 						</ul>
 					</nav>
 				</div>

@@ -71,6 +71,7 @@ func serve(ctx context.Context, a app) error {
 
 	handler := web.NewHandler(logger, a.pool, web.Config{
 		Production: a.cfg.Env == config.Production,
+		BaseURL:    a.cfg.BaseURL,
 		ImagesURL:  a.cfg.Storage.ImagesURL,
 		Assets:     files,
 	}, web.Services{
