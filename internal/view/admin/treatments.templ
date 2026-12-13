@@ -77,6 +77,9 @@ templ TreatmentFormPage(p Page, f TreatmentForm) {
 				@published(f.PublishedAt)
 			}
 		</div>
+		if f.ID != 0 {
+			<a href={ FAQListURL("treatment", f.ID) } class="link mt-1 inline-block text-sm">Questions</a>
+		}
 		if f.Saved {
 			<div role="status" class="alert alert-success alert-soft mt-4 max-w-3xl"><span>Saved.</span></div>
 		}

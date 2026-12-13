@@ -59,7 +59,10 @@ templ SpecialtyFormPage(p Page, f SpecialtyForm) {
 			}
 		</div>
 		if f.ID != 0 {
-			<a href={ specialtyTreatmentsURL(f.ID) } class="link mt-1 inline-block text-sm">Treatments in this specialty</a>
+			<div class="mt-1 flex flex-wrap gap-x-4 text-sm">
+				<a href={ specialtyTreatmentsURL(f.ID) } class="link">Treatments in this specialty</a>
+				<a href={ FAQListURL("specialty", f.ID) } class="link">Questions</a>
+			</div>
 		}
 		if f.Saved {
 			<div role="status" class="alert alert-success alert-soft mt-4 max-w-3xl"><span>Saved.</span></div>

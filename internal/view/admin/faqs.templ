@@ -1,0 +1,74 @@
+package admin
+
+import "strconv"
+
+// FAQListPage lists one owner's questions in the order visitors see them, with
+// buttons to move each one.
+templ FAQListPage(p Page, l FAQList) {
+	@layout(p) {
+		if l.Owner.recordURL() != "" {
+			<a href={ l.Owner.recordURL() } class="link text-sm">Back to { l.Owner.Name }</a>
+		}
+		<div class="mt-2 flex flex-wrap items-center justify-between gap-3">
+			<h1 class="text-2xl font-semibold">{ p.Title }</h1>
+			<a href={ l.Owner.newURL() } class="btn btn-primary">New question</a>
+		</div>
+		<p class="mt-2 max-w-3xl text-sm">{ l.Owner.shownOn() } Visitors see the published ones in this order.</p>
+		if len(l.FAQs) == 0 {
+			<p class="mt-6 rounded-box bg-base-100 p-8 text-center">No questions yet.</p>
+		} else {
+			<ol class="mt-6 divide-y divide-base-200 rounded-box bg-base-100">
+				for i, faq := range l.FAQs {
+					<li id={ "faq-" + strconv.FormatInt(faq.ID, 10) } class="flex flex-wrap items-center gap-3 p-4">
+						<span class="w-6 text-right text-sm text-base-content/60">{ strconv.Itoa(i + 1) }.</span>
+						<a href={ faqPath(faq.ID) } class="link min-w-48 flex-1">{ faq.Question }</a>
+						@published(faq.PublishedAt)
+						<form method="post" action={ faqPath(faq.ID) + "/move" } class="join">
+							<button type="submit" name="direction" value="up" class="join-item btn btn-sm" disabled?={ i == 0 }>Move up</button>
+							<button type="submit" name="direction" value="down" class="join-item btn btn-sm" disabled?={ i == len(l.FAQs)-1 }>Move down</button>
+						</form>
+					</li>
+				}
+			</ol>
+		}
+	}
+}
+
+// FAQFormPage creates or edits one question. A saved question can be
+// published from here.
+templ FAQFormPage(p Page, f FAQForm) {
+	@layout(p) {
+		<a href={ f.Owner.listURL() } class="link text-sm">Back to questions</a>
+		<div class="mt-2 flex flex-wrap items-center gap-3">
+			<h1 class="text-2xl font-semibold">{ p.Title }</h1>
+			if f.ID != 0 {
+				@published(f.PublishedAt)
+			}
+		</div>
+		<p class="mt-1 text-sm text-base-content/70">{ f.Owner.Heading() }</p>
+		if f.Saved {
+			<div role="status" class="alert alert-success alert-soft mt-4 max-w-3xl"><span>Saved.</span></div>
+		}
+		<div class="mt-4 grid gap-6 lg:grid-cols-3">
+			<section class="card bg-base-100 shadow-sm lg:col-span-2">
+				<div class="card-body">
+					<form method="post" action={ f.action() }>
+						<fieldset class="fieldset">
+							@textInput("question", "Question", f.Question, "As a visitor would ask it. Up to 200 characters.", f.Errors, templ.Attributes{"maxlength": "200", "required": true})
+							@richTextField("answer_html", "Answer", "Anything a page cannot show is removed when saved.", f.AnswerHTML, f.Errors)
+						</fieldset>
+						<button type="submit" class="btn btn-primary mt-4">Save question</button>
+					</form>
+				</div>
+			</section>
+			if f.ID != 0 {
+				<section class="card h-fit bg-base-100 shadow-sm">
+					<div class="card-body">
+						<h2 class="card-title">Publishing</h2>
+						@publishControls(p, f.PublishedAt, faqPath(f.ID), f.Errors)
+					</div>
+				</section>
+			}
+		</div>
+	}
+}

@@ -162,6 +162,19 @@ func NewHandler(logger *slog.Logger, pool *pgxpool.Pool, cfg Config, services Se
 	mux.Handle("GET /admin/pages/{id}/delete", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleDeleteStaticPagePage))))
 	mux.Handle("POST /admin/pages/{id}/delete", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleDeleteStaticPage))))
 
+	// The list of questions is chosen with ?specialty=, ?treatment= or
+	// ?hospital=, or none for the whole site. A saved question knows its list.
+	mux.Handle("GET /admin/faqs", s.requireStaff(http.HandlerFunc(s.handleFAQs)))
+	mux.Handle("GET /admin/faqs/new", s.requireStaff(http.HandlerFunc(s.handleNewFAQ)))
+	mux.Handle("POST /admin/faqs", s.requireStaff(http.HandlerFunc(s.handleCreateFAQ)))
+	mux.Handle("GET /admin/faqs/{id}", s.requireStaff(http.HandlerFunc(s.handleFAQ)))
+	mux.Handle("POST /admin/faqs/{id}", s.requireStaff(http.HandlerFunc(s.handleUpdateFAQ)))
+	mux.Handle("POST /admin/faqs/{id}/publish", s.requireStaff(http.HandlerFunc(s.handlePublishFAQ)))
+	mux.Handle("POST /admin/faqs/{id}/unpublish", s.requireStaff(http.HandlerFunc(s.handleUnpublishFAQ)))
+	mux.Handle("POST /admin/faqs/{id}/move", s.requireStaff(http.HandlerFunc(s.handleMoveFAQ)))
+	mux.Handle("GET /admin/faqs/{id}/delete", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleDeleteFAQPage))))
+	mux.Handle("POST /admin/faqs/{id}/delete", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleDeleteFAQ))))
+
 	// Any other admin address. Behind requireStaff, so only staff learn
 	// which addresses exist.
 	mux.Handle("/admin/", s.requireStaff(http.HandlerFunc(s.notFound)))

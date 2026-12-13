@@ -2,18 +2,24 @@ package admin
 
 import "github.com/ifaisalabid1/cura-sathi/internal/validation"
 
-// bodyField is a page's text. With scripts it is a rich-text editor that writes
-// its HTML into the textarea; without them staff edit the HTML itself.
+// bodyField is a page's text.
 templ bodyField(value string, errs validation.Errors) {
+	@richTextField("body_html", "Page text", "Needed to publish. Anything a page cannot show is removed when saved.", value, errs)
+}
+
+// richTextField is HTML text, such as a page's text or an answer. With scripts
+// it is a rich-text editor that writes its HTML into the textarea; without
+// them staff edit the HTML itself.
+templ richTextField(name, label, hint, value string, errs validation.Errors) {
 	<div x-data="richText">
-		<label id="body_html-label" class="label" for="body_html">Page text</label>
+		<label id={ name + "-label" } class="label" for={ name }>{ label }</label>
 		<div
 			x-cloak
 			x-bind:hidden="!ready"
 			class={
 				"mt-1 rounded-box border focus-within:outline-2 focus-within:outline-offset-2",
-				templ.KV("border-base-300 focus-within:outline-base-content/20", errs["body_html"] == ""),
-				templ.KV("border-error focus-within:outline-error", errs["body_html"] != ""),
+				templ.KV("border-base-300 focus-within:outline-base-content/20", errs[name] == ""),
+				templ.KV("border-error focus-within:outline-error", errs[name] != ""),
 			}
 		>
 			<div
@@ -63,16 +69,16 @@ templ bodyField(value string, errs validation.Errors) {
 			<div x-ref="editor" class="prose max-w-none"></div>
 		</div>
 		<textarea
-			id="body_html"
-			name="body_html"
+			id={ name }
+			name={ name }
 			rows="14"
 			x-ref="source"
 			x-bind:hidden="ready"
-			class={ "textarea w-full font-mono text-sm", templ.KV("textarea-error", errs["body_html"] != "") }
-			{ invalid(errs, "body_html")... }
+			class={ "textarea w-full font-mono text-sm", templ.KV("textarea-error", errs[name] != "") }
+			{ invalid(errs, name)... }
 		>{ value }</textarea>
-		<p class="label whitespace-normal">Needed to publish. Anything a page cannot show is removed when saved.</p>
-		@fieldError(errs, "body_html", "Page text")
+		<p class="label whitespace-normal">{ hint }</p>
+		@fieldError(errs, name, label)
 		@pickerDialog("Insert an image", "text-picker-body")
 	</div>
 }
