@@ -10,11 +10,11 @@ import (
 	"sync"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/ifaisalabid1/cura-sathi/internal/auth"
 	"github.com/ifaisalabid1/cura-sathi/internal/config"
 	"github.com/ifaisalabid1/cura-sathi/internal/email"
-
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 const (

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"os"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -12,6 +13,7 @@ import (
 	"github.com/ifaisalabid1/cura-sathi/internal/config"
 	"github.com/ifaisalabid1/cura-sathi/internal/database"
 	"github.com/ifaisalabid1/cura-sathi/internal/database/db"
+	"github.com/ifaisalabid1/cura-sathi/internal/media"
 )
 
 var errUsage = errors.New(`usage:
@@ -19,7 +21,8 @@ var errUsage = errors.New(`usage:
   server migrate up                   apply pending migrations
   server migrate down                 roll back the most recent migration
   server create-admin <email> <name>  add an admin and print their setup link
-  server reset-login <email>          print a new setup link for a user`)
+  server reset-login <email>          print a new setup link for a user
+  server upload-image <file> <alt>    add an image to the library`)
 
 // app holds what every command needs.
 type app struct {
@@ -45,6 +48,8 @@ func parseCommand(args []string) (command, error) {
 		return createAdmin(rest[0], rest[1]), nil
 	case name == "reset-login" && len(rest) == 1:
 		return resetLogin(rest[0]), nil
+	case name == "upload-image" && len(rest) == 2:
+		return uploadImage(rest[0], rest[1]), nil
 	default:
 		return nil, errUsage
 	}
@@ -108,4 +113,36 @@ func resetLogin(email string) command {
 func printSetupLink(cfg config.Config, user db.User, link auth.SetupLink) {
 	fmt.Printf("Setup link for %s (%s), valid until %s:\n\n  %s%s\n\n",
 		user.Name, user.Email, link.ExpiresAt.Format("2 Jan 2006 15:04 MST"), cfg.BaseURL, link.Path())
+}
+
+func uploadImage(path, alt string) command {
+	return func(ctx context.Context, a app) error {
+		file, err := os.Open(path)
+		if err != nil {
+			return err
+		}
+		defer func() { _ = file.Close() }()
+
+		images := newMediaService(a)
+
+		image, err := images.UploadImage(ctx, media.UploadInput{File: file, Alt: alt})
+		if err != nil {
+			return err
+		}
+
+		fmt.Printf("Image %d, %d×%d pixels:\n\n  %s\n\n", image.ID, image.Width, image.Height, images.ImageURL(image.Key, 1600))
+
+		return nil
+	}
+}
+
+func newMediaService(a app) *media.Service {
+	return media.NewService(a.pool, a.logger, media.Config{
+		Endpoint:        a.cfg.Storage.Endpoint,
+		AccessKeyID:     a.cfg.Storage.AccessKeyID,
+		SecretAccessKey: a.cfg.Storage.SecretAccessKey,
+		ImagesBucket:    a.cfg.Storage.ImagesBucket,
+		ImagesURL:       a.cfg.Storage.ImagesURL,
+		ResizeImages:    a.cfg.Storage.ResizeImages,
+	})
 }

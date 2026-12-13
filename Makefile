@@ -34,20 +34,24 @@ build: ## Build the server binary into bin/
 generate: ## Generate Go code from the SQL queries
 	sqlc generate
 
+.PHONY: fmt
+fmt: ## Format the code and sort the imports
+	golangci-lint fmt
+
 .PHONY: check
 check: ## Check formatting and generated code, then vet, lint and scan
-	@test -z "$$(gofmt -l .)" || { echo "run gofmt on:"; gofmt -l .; exit 1; }
 	sqlc diff
 	go vet ./...
 	golangci-lint run ./...
 	govulncheck ./...
 
 .PHONY: up
-up: ## Start PostgreSQL and Mailpit and wait until they are healthy
+up: ## Start PostgreSQL, Mailpit and storage, and create the images bucket
 	docker compose up -d --wait
+	docker compose run --rm storage-init
 
 .PHONY: down
-down: ## Stop PostgreSQL and Mailpit and keep the data
+down: ## Stop PostgreSQL, Mailpit and storage and keep the data
 	docker compose down
 
 .PHONY: migrate
@@ -69,3 +73,7 @@ create-admin: build ## Add an admin: make create-admin email=a@b.com name="Full 
 .PHONY: reset-login
 reset-login: build ## Print a new setup link: make reset-login email=a@b.com
 	@$(LOAD_ENV) && ./bin/server reset-login "$(email)"
+
+.PHONY: upload-image
+upload-image: build ## Add an image: make upload-image file=photo.jpg alt="Description"
+	@$(LOAD_ENV) && ./bin/server upload-image "$(file)" "$(alt)"

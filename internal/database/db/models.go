@@ -340,6 +340,18 @@ type HospitalTreatment struct {
 	TreatmentID int64
 }
 
+type Image struct {
+	ID          int64
+	Key         string
+	Alt         string
+	ContentType string
+	Width       int32
+	Height      int32
+	SizeBytes   int32
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
 type Page struct {
 	ID             int64
 	Slug           string

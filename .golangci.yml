@@ -1,0 +1,13 @@
+version: "2"
+
+formatters:
+  enable:
+    - gci
+    - gofmt
+  settings:
+    gci:
+      # Standard library, then other modules, then this project's own packages.
+      sections:
+        - standard
+        - default
+        - localmodule

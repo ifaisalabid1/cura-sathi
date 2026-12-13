@@ -21,5 +21,48 @@ services:
       - '127.0.0.1:1025:1025'
       - '127.0.0.1:8025:8025'
 
+  storage:
+    image: versity/versitygw:v1.12.0
+    ports:
+      - '127.0.0.1:7070:7070'
+    environment:
+      ROOT_ACCESS_KEY: ${STORAGE_ACCESS_KEY_ID}
+      ROOT_SECRET_KEY: ${STORAGE_SECRET_ACCESS_KEY}
+      VGW_BACKEND: posix
+      VGW_BACKEND_ARG: /data
+      VGW_ALLOW_ANY_REGION: 'true'
+      VGW_HEALTH: /health
+      VGW_QUIET: 'true'
+    volumes:
+      - storage:/data
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:7070/health']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Creates the images bucket once and lets anyone read its files, but not
+  # list, change or delete them, like a public R2 bucket.
+  storage-init:
+    image: curlimages/curl:8.24.0
+    profiles: [setup] # Run by make up, after the others are healthy.
+    depends_on:
+      storage:
+        condition: service_healthy
+    environment:
+      AUTH: ${STORAGE_ACCESS_KEY_ID}:${STORAGE_SECRET_ACCESS_KEY}
+      BUCKET: ${STORAGE_IMAGES_BUCKET}
+    entrypoint: ['sh', '-euc']
+    command:
+      - |
+        s3() { curl -sS -o /dev/null -w '%{http_code}' --aws-sigv4 aws:amz:auto:s3 --user "$$AUTH" -X PUT "$$@"; }
+        status=$$(s3 "http://storage:7070/$$BUCKET")
+        [ "$$status" = 200 ] || [ "$$status" = 409 ] || { echo "create bucket: HTTP $$status"; exit 1; }
+        policy='{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":"*","Action":"s3:GetObject","Resource":"arn:aws:s3:::'$$BUCKET'/*"}]}'
+        status=$$(s3 --data "$$policy" "http://storage:7070/$$BUCKET?policy")
+        [ "$$status" = 204 ] || { echo "set bucket policy: HTTP $$status"; exit 1; }
+        echo "bucket $$BUCKET is ready"
+
 volumes:
   pgdata:
+  storage:

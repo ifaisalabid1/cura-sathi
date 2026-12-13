@@ -32,6 +32,7 @@ type Config struct {
 	EncryptionKey []byte
 	SMTP          SMTP
 	EnquiryEmail  string // Receives an alert for every new enquiry.
+	Storage       Storage
 }
 
 // SMTP holds the settings of the mail server.
@@ -41,6 +42,16 @@ type SMTP struct {
 	Username string // Empty for a server without a login.
 	Password string
 	From     string // Such as "Cura Sathi <hello@example.com>".
+}
+
+// Storage holds the settings of the S3-compatible file storage.
+type Storage struct {
+	Endpoint        string // The S3 API, such as https://<account>.r2.cloudflarestorage.com.
+	AccessKeyID     string
+	SecretAccessKey string
+	ImagesBucket    string
+	ImagesURL       string // Where ImagesBucket is served publicly, without a trailing slash.
+	ResizeImages    bool   // Serve smaller copies through Cloudflare Images.
 }
 
 // Load reads the environment and reports all invalid settings at once.
@@ -58,6 +69,11 @@ func Load() (Config, error) {
 			From:     os.Getenv("SMTP_FROM"),
 		},
 		EnquiryEmail: os.Getenv("ENQUIRY_EMAIL"),
+		Storage: Storage{
+			AccessKeyID:     os.Getenv("STORAGE_ACCESS_KEY_ID"),
+			SecretAccessKey: os.Getenv("STORAGE_SECRET_ACCESS_KEY"),
+			ImagesBucket:    os.Getenv("STORAGE_IMAGES_BUCKET"),
+		},
 	}
 
 	if cfg.Env != Development && cfg.Env != Production {
@@ -102,6 +118,26 @@ func Load() (Config, error) {
 		errs = append(errs, errors.New("ENQUIRY_EMAIL: must be an email address"))
 	}
 
+	if cfg.Storage.Endpoint, err = parseURL(os.Getenv("STORAGE_ENDPOINT"), cfg.Env); err != nil {
+		errs = append(errs, fmt.Errorf("STORAGE_ENDPOINT: %w", err))
+	}
+
+	if cfg.Storage.AccessKeyID == "" || cfg.Storage.SecretAccessKey == "" {
+		errs = append(errs, errors.New("STORAGE_ACCESS_KEY_ID and STORAGE_SECRET_ACCESS_KEY: are required"))
+	}
+
+	if cfg.Storage.ImagesBucket == "" {
+		errs = append(errs, errors.New("STORAGE_IMAGES_BUCKET: is required"))
+	}
+
+	if cfg.Storage.ImagesURL, err = parseURL(os.Getenv("STORAGE_IMAGES_URL"), cfg.Env); err != nil {
+		errs = append(errs, fmt.Errorf("STORAGE_IMAGES_URL: %w", err))
+	}
+
+	if cfg.Storage.ResizeImages, err = strconv.ParseBool(getEnv("RESIZE_IMAGES", "false")); err != nil {
+		errs = append(errs, errors.New("RESIZE_IMAGES: must be true or false"))
+	}
+
 	if err := errors.Join(errs...); err != nil {
 		return Config{}, err
 	}
@@ -124,6 +160,25 @@ func parseBaseURL(value string, env Environment) (string, error) {
 	}
 
 	return u.Scheme + "://" + u.Host, nil
+}
+
+// parseURL accepts a full address that may include a path, and returns it
+// without a trailing slash.
+func parseURL(value string, env Environment) (string, error) {
+	u, err := url.Parse(value)
+	if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
+		return "", errors.New("must be a full address, such as https://example.com")
+	}
+
+	if u.RawQuery != "" || u.Fragment != "" || u.User != nil {
+		return "", errors.New("must not contain a query, fragment or login")
+	}
+
+	if env == Production && u.Scheme != "https" {
+		return "", errors.New("must use https in production")
+	}
+
+	return strings.TrimRight(u.String(), "/"), nil
 }
 
 // parseKey never repeats value in an error, because it is a secret.
