@@ -1,0 +1,68 @@
+package admin
+
+// SignIn asks for an email and password.
+templ SignIn(p Page, f SignInForm) {
+	@signedOut(p) {
+		<h1 class="card-title text-2xl">Sign in</h1>
+		@formError(f.Error)
+		<form method="post" action="/admin/sign-in">
+			<input type="hidden" name="next" value={ f.Next }/>
+			<fieldset class="fieldset">
+				<label class="label" for="email">Email</label>
+				<input
+					id="email"
+					name="email"
+					type="email"
+					class="input w-full"
+					value={ f.Email }
+					autocomplete="username"
+					required
+					autofocus?={ f.Email == "" }
+				/>
+				<label class="label" for="password">Password</label>
+				<input
+					id="password"
+					name="password"
+					type="password"
+					class="input w-full"
+					autocomplete="current-password"
+					required
+					autofocus?={ f.Email != "" }
+				/>
+			</fieldset>
+			<button type="submit" class="btn btn-primary mt-4 w-full">Continue</button>
+		</form>
+	}
+}
+
+// SignInCode asks for the code from the authenticator app.
+templ SignInCode(p Page, f CodeForm) {
+	@signedOut(p) {
+		<h1 class="card-title text-2xl">Enter your code</h1>
+		<p class="text-sm">
+			Open your authenticator app and enter the 6-digit code for Cura Sathi.
+			If you have lost your phone, enter one of your recovery codes instead.
+		</p>
+		@formError(f.Error)
+		<form method="post" action="/admin/sign-in/code">
+			<input type="hidden" name="next" value={ f.Next }/>
+			<fieldset class="fieldset">
+				<label class="label" for="code">Code</label>
+				<input
+					id="code"
+					name="code"
+					type="text"
+					class="input w-full font-mono"
+					autocomplete="one-time-code"
+					autocapitalize="characters"
+					spellcheck="false"
+					maxlength="24"
+					required
+					autofocus
+				/>
+			</fieldset>
+			<button type="submit" class="btn btn-primary mt-4 w-full">Sign in</button>
+		</form>
+		<a href="/admin/sign-in" class="link text-sm">Start again</a>
+	}
+}

@@ -47,8 +47,11 @@ func NewHandler(logger *slog.Logger, pool *pgxpool.Pool, cfg Config, services Se
 	mux.Handle("GET /readyz", handleReady(logger, pool))
 	mux.Handle("GET /assets/", cfg.Assets.Handler())
 
+	mux.HandleFunc("GET /admin/sign-in", s.handleSignInPage)
 	mux.Handle("POST /admin/sign-in", signIns.wrap(http.HandlerFunc(s.handleSignIn)))
+	mux.HandleFunc("GET /admin/sign-in/code", s.handleCodePage)
 	mux.Handle("POST /admin/sign-in/code", signIns.wrap(http.HandlerFunc(s.handleSignInCode)))
+	mux.HandleFunc("GET /admin/setup/{token}", s.handleSetupPage)
 	mux.Handle("POST /admin/setup/{token}", signIns.wrap(http.HandlerFunc(s.handleSetup)))
 	mux.Handle("POST /admin/sign-out", s.requireStaff(http.HandlerFunc(s.handleSignOut)))
 	mux.Handle("GET /admin/{$}", s.requireStaff(http.HandlerFunc(s.handleDashboard)))

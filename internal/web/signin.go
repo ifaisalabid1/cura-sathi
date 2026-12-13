@@ -2,16 +2,27 @@ package web
 
 import (
 	"errors"
-	"fmt"
 	"math"
 	"net/http"
 	"net/url"
 	"strconv"
-	"strings"
 
 	"github.com/ifaisalabid1/cura-sathi/internal/auth"
-	"github.com/ifaisalabid1/cura-sathi/internal/validation"
+	"github.com/ifaisalabid1/cura-sathi/internal/view/admin"
 )
+
+// handleSignInPage shows the sign-in form, or the dashboard to staff who are
+// already signed in.
+func (s *server) handleSignInPage(w http.ResponseWriter, r *http.Request) {
+	if s.signedIn(r) {
+		http.Redirect(w, r, "/admin/", http.StatusSeeOther)
+		return
+	}
+
+	s.render(w, r, http.StatusOK, admin.SignIn(s.adminPage(r, "Sign in"), admin.SignInForm{
+		Next: safeNext(r.URL.Query().Get("next")),
+	}))
+}
 
 // handleSignIn checks the email and password, then asks for a code.
 func (s *server) handleSignIn(w http.ResponseWriter, r *http.Request) {
@@ -19,16 +30,31 @@ func (s *server) handleSignIn(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	challenge, err := s.services.Auth.StartSignIn(r.Context(), r.PostFormValue("email"), r.PostFormValue("password"))
+	form := admin.SignInForm{
+		Email: r.PostFormValue("email"),
+		Next:  safeNext(r.PostFormValue("next")),
+	}
+
+	challenge, err := s.services.Auth.StartSignIn(r.Context(), form.Email, r.PostFormValue("password"))
 	if err != nil {
-		s.authError(w, r, err)
+		s.signInFailed(w, r, err, form)
 		return
 	}
 
 	s.setCookie(w, challengeCookie, challenge.Value, challenge.ExpiresAt)
+	http.Redirect(w, r, "/admin/sign-in/code?next="+url.QueryEscape(form.Next), http.StatusSeeOther)
+}
 
-	next := url.QueryEscape(safeNext(r.PostFormValue("next")))
-	http.Redirect(w, r, "/admin/sign-in/code?next="+next, http.StatusSeeOther)
+// handleCodePage asks for the code, once the password was right.
+func (s *server) handleCodePage(w http.ResponseWriter, r *http.Request) {
+	if s.cookieValue(r, challengeCookie) == "" {
+		http.Redirect(w, r, "/admin/sign-in", http.StatusSeeOther)
+		return
+	}
+
+	s.render(w, r, http.StatusOK, admin.SignInCode(s.adminPage(r, "Enter your code"), admin.CodeForm{
+		Next: safeNext(r.URL.Query().Get("next")),
+	}))
 }
 
 // handleSignInCode checks the code from the authenticator app, or a recovery
@@ -38,13 +64,27 @@ func (s *server) handleSignInCode(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	next := safeNext(r.PostFormValue("next"))
+
 	session, err := s.services.Auth.FinishSignIn(r.Context(), s.cookieValue(r, challengeCookie), r.PostFormValue("code"))
+	if errors.Is(err, auth.ErrChallengeExpired) {
+		s.clearCookie(w, challengeCookie)
+		s.signInFailed(w, r, err, admin.SignInForm{Next: next})
+
+		return
+	}
+
 	if err != nil {
-		if errors.Is(err, auth.ErrChallengeExpired) {
-			s.clearCookie(w, challengeCookie)
+		status, message, ok := authProblem(w, err)
+		if !ok {
+			s.serverError(w, r, err)
+			return
 		}
 
-		s.authError(w, r, err)
+		s.render(w, r, status, admin.SignInCode(s.adminPage(r, "Enter your code"), admin.CodeForm{
+			Next:  next,
+			Error: message,
+		}))
 
 		return
 	}
@@ -59,7 +99,7 @@ func (s *server) handleSignInCode(w http.ResponseWriter, r *http.Request) {
 
 	s.clearCookie(w, challengeCookie)
 	s.setCookie(w, sessionCookie, session.Value, session.ExpiresAt)
-	http.Redirect(w, r, safeNext(r.PostFormValue("next")), http.StatusSeeOther)
+	http.Redirect(w, r, next, http.StatusSeeOther)
 }
 
 // handleSignOut ends the session.
@@ -73,53 +113,49 @@ func (s *server) handleSignOut(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/admin/sign-in", http.StatusSeeOther)
 }
 
-// handleSetup saves the password and authenticator chosen through a setup link
-// and shows the recovery codes, once.
-func (s *server) handleSetup(w http.ResponseWriter, r *http.Request) {
-	if !s.parseForm(w, r) {
+// signInFailed shows the sign-in form again with what went wrong. The email is
+// kept; the password never is.
+func (s *server) signInFailed(w http.ResponseWriter, r *http.Request, err error, form admin.SignInForm) {
+	status, message, ok := authProblem(w, err)
+	if !ok {
+		s.serverError(w, r, err)
 		return
 	}
 
-	codes, err := s.services.Auth.CompleteSetup(r.Context(), r.PathValue("token"),
-		r.PostFormValue("password"), r.PostFormValue("code"))
-	if err != nil {
-		s.authError(w, r, err)
-		return
-	}
-
-	// A plain list until the admin pages exist.
-	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	_, _ = fmt.Fprintf(w, "Your account is ready. Keep these recovery codes somewhere safe:\n\n%s\n",
-		strings.Join(codes, "\n"))
+	form.Error = message
+	s.render(w, r, status, admin.SignIn(s.adminPage(r, "Sign in"), form))
 }
 
-// authError answers a failed sign-in or setup. Until the admin pages exist it
-// sends the message as plain text; then it will show the form again.
-func (s *server) authError(w http.ResponseWriter, r *http.Request, err error) {
-	var (
-		locked *auth.LockedError
-		fields validation.Errors
-	)
+// authProblem turns a failed sign-in into a status and a message for the
+// form. It returns false for an error that was not the visitor's doing.
+func authProblem(w http.ResponseWriter, err error) (status int, message string, ok bool) {
+	var locked *auth.LockedError
 
 	switch {
 	case errors.As(err, &locked):
 		w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(locked.RetryAfter.Seconds()))))
-		http.Error(w, "Too many failed attempts. Please try again in "+locked.RetryAfter.String()+".",
-			http.StatusTooManyRequests)
+		return http.StatusTooManyRequests, "Too many failed attempts. Please try again in " + locked.RetryAfter.String() + ".", true
 	case errors.Is(err, auth.ErrInvalidCredentials):
-		http.Error(w, "The email or password is not correct.", http.StatusUnauthorized)
+		return http.StatusUnauthorized, "The email or password is not correct.", true
 	case errors.Is(err, auth.ErrInvalidCode):
-		http.Error(w, "That code is not correct, or was used before.", http.StatusUnauthorized)
+		return http.StatusUnauthorized, "That code is not correct, or was used before.", true
 	case errors.Is(err, auth.ErrChallengeExpired):
-		http.Error(w, "Signing in took too long. Please start again.", http.StatusUnauthorized)
-	case errors.Is(err, auth.ErrInvalidSetupLink):
-		http.Error(w, "This setup link has expired or was already used. Ask an admin for a new one.",
-			http.StatusNotFound)
-	case errors.As(err, &fields):
-		http.Error(w, fields.Error(), http.StatusUnprocessableEntity)
+		return http.StatusUnauthorized, "Signing in took too long. Please start again.", true
 	default:
-		s.serverError(w, r, err)
+		return 0, "", false
 	}
+}
+
+// signedIn reports whether the request comes with a working session.
+func (s *server) signedIn(r *http.Request) bool {
+	token := s.cookieValue(r, sessionCookie)
+	if token == "" {
+		return false
+	}
+
+	_, err := s.services.Auth.Authenticate(r.Context(), token)
+
+	return err == nil
 }
 
 // parseForm reads a posted form, or answers with an error and returns false.

@@ -1,0 +1,91 @@
+package admin
+
+// Setup lets a new member of staff choose a password and connect an
+// authenticator app.
+templ Setup(p Page, f SetupForm) {
+	@signedOut(p) {
+		<h1 class="card-title text-2xl">Set up your account</h1>
+		<p class="text-sm">Welcome, { f.Name }. You will sign in as <strong>{ f.Email }</strong>.</p>
+		<ol class="ms-5 list-decimal space-y-1 text-sm">
+			<li>Install an authenticator app on your phone, such as Google Authenticator, Microsoft Authenticator or 1Password.</li>
+			<li>Scan this QR code with it.</li>
+			<li>Choose a password and enter the 6-digit code the app shows.</li>
+		</ol>
+		<img src={ f.QRCode } alt="QR code for your authenticator app" width="240" height="240" class="mx-auto"/>
+		<p class="text-center text-xs">
+			Cannot scan it? Enter this key instead:
+			<br/>
+			<code class="font-mono text-sm">{ groupSecret(f.Secret) }</code>
+		</p>
+		<form method="post" action={ f.Action }>
+			<fieldset class="fieldset">
+				<label class="label" for="password">Password</label>
+				<input
+					id="password"
+					name="password"
+					type="password"
+					class={ "input w-full", templ.KV("input-error", f.Errors["password"] != "") }
+					autocomplete="new-password"
+					minlength="12"
+					required
+					{ invalid(f.Errors, "password")... }
+				/>
+				<p class="label">At least 12 characters. A few unrelated words work well.</p>
+				@fieldError(f.Errors, "password", "Password")
+				<label class="label" for="password_confirm">Password again</label>
+				<input
+					id="password_confirm"
+					name="password_confirm"
+					type="password"
+					class={ "input w-full", templ.KV("input-error", f.Errors["password_confirm"] != "") }
+					autocomplete="new-password"
+					required
+					{ invalid(f.Errors, "password_confirm")... }
+				/>
+				@fieldError(f.Errors, "password_confirm", "Password again")
+				<label class="label" for="code">Code from the app</label>
+				<input
+					id="code"
+					name="code"
+					type="text"
+					class={ "input w-full font-mono", templ.KV("input-error", f.Errors["code"] != "") }
+					autocomplete="one-time-code"
+					inputmode="numeric"
+					maxlength="7"
+					required
+					{ invalid(f.Errors, "code")... }
+				/>
+				@fieldError(f.Errors, "code", "Code")
+			</fieldset>
+			<button type="submit" class="btn btn-primary mt-4 w-full">Finish setup</button>
+		</form>
+	}
+}
+
+// RecoveryCodes shows the new recovery codes, once.
+templ RecoveryCodes(p Page, codes []string) {
+	@signedOut(p) {
+		<h1 class="card-title text-2xl">Your account is ready</h1>
+		<p class="text-sm">
+			Save these recovery codes somewhere safe, such as your password manager.
+			Each one signs you in once if you lose your phone.
+			<strong>They will not be shown again.</strong>
+		</p>
+		<ul class="grid grid-cols-2 gap-2 rounded-box bg-base-200 p-4 font-mono text-sm">
+			for _, code := range codes {
+				<li>{ code }</li>
+			}
+		</ul>
+		<a href="/admin/sign-in" class="btn btn-primary mt-2 w-full">I have saved them, sign in</a>
+	}
+}
+
+// SetupLinkInvalid explains that a setup link no longer works.
+templ SetupLinkInvalid(p Page) {
+	@signedOut(p) {
+		<h1 class="card-title text-2xl">This link does not work</h1>
+		<p class="text-sm">
+			Setup links work once and only for 24 hours. Ask an admin to send you a new one.
+		</p>
+	}
+}
