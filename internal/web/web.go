@@ -59,6 +59,9 @@ func NewHandler(logger *slog.Logger, pool *pgxpool.Pool, cfg Config, services Se
 	mux.Handle("GET /admin/{$}", s.requireStaff(http.HandlerFunc(s.handleDashboard)))
 	mux.Handle("GET /admin/enquiries", s.requireStaff(http.HandlerFunc(s.handleEnquiries)))
 	mux.Handle("GET /admin/enquiries/{id}", s.requireStaff(http.HandlerFunc(s.handleEnquiry)))
+	mux.Handle("POST /admin/enquiries/{id}/status", s.requireStaff(http.HandlerFunc(s.handleEnquiryStatus)))
+	mux.Handle("POST /admin/enquiries/{id}/assign", s.requireStaff(http.HandlerFunc(s.handleEnquiryAssign)))
+	mux.Handle("POST /admin/enquiries/{id}/notes", s.requireStaff(http.HandlerFunc(s.handleEnquiryNote)))
 
 	// Each layer wraps the one before, so a request passes through them from
 	// the last to the first.

@@ -1,0 +1,93 @@
+package admin
+
+import (
+	"strconv"
+
+	"github.com/ifaisalabid1/cura-sathi/internal/database/db"
+)
+
+// enquiryActions moves an enquiry along: its status and who looks after it.
+templ enquiryActions(p Page, e db.Enquiry, f EnquiryForm) {
+	<section class="card bg-base-100 shadow-sm">
+		<div class="card-body">
+			<h2 class="card-title">Actions</h2>
+			<form method="post" action={ enquiryPath(e.ID) + "/status" }>
+				<fieldset class="fieldset">
+					<label class="label" for="status">Status</label>
+					<select
+						id="status"
+						name="status"
+						class={ "select w-full", templ.KV("select-error", f.Errors["status"] != "") }
+						{ invalid(f.Errors, "status")... }
+					>
+						for _, status := range db.AllEnquiryStatusValues() {
+							<option value={ string(status) } selected?={ status == f.Status }>{ statusLabel(status) }</option>
+						}
+					</select>
+					@fieldError(f.Errors, "status", "Status")
+					<label class="label" for="close_reason">Reason for closing</label>
+					<input
+						id="close_reason"
+						name="close_reason"
+						type="text"
+						value={ f.CloseReason }
+						maxlength="300"
+						class={ "input w-full", templ.KV("input-error", f.Errors["close_reason"] != "") }
+						{ invalid(f.Errors, "close_reason")... }
+					/>
+					<p class="label">Needed only when closing.</p>
+					@fieldError(f.Errors, "close_reason", "Reason for closing")
+				</fieldset>
+				<button type="submit" class="btn mt-2">Change status</button>
+			</form>
+			<div class="divider my-1"></div>
+			<form method="post" action={ enquiryPath(e.ID) + "/assign" }>
+				<fieldset class="fieldset">
+					<label class="label" for="assigned_to">Assigned to</label>
+					<select
+						id="assigned_to"
+						name="assigned_to"
+						class={ "select w-full", templ.KV("select-error", f.Errors["assigned_to"] != "") }
+						{ invalid(f.Errors, "assigned_to")... }
+					>
+						<option value="" selected?={ e.AssignedTo == nil }>Nobody</option>
+						for _, user := range f.Staff {
+							<option value={ strconv.FormatInt(user.ID, 10) } selected?={ isAssignedTo(e.AssignedTo, user.ID) }>
+								{ user.Name }
+							</option>
+						}
+					</select>
+					@fieldError(f.Errors, "assigned_to", "Assigned to")
+				</fieldset>
+				<button type="submit" class="btn mt-2">Assign</button>
+			</form>
+			if !isAssignedTo(e.AssignedTo, p.Staff.ID) {
+				<form method="post" action={ enquiryPath(e.ID) + "/assign" }>
+					<input type="hidden" name="assigned_to" value={ strconv.FormatInt(p.Staff.ID, 10) }/>
+					<button type="submit" class="btn btn-ghost btn-sm">Assign to me</button>
+				</form>
+			}
+		</div>
+	</section>
+}
+
+// noteForm adds an internal note, which the patient never sees.
+templ noteForm(e db.Enquiry, f EnquiryForm) {
+	<form method="post" action={ enquiryPath(e.ID) + "/notes" } class="mt-2">
+		<fieldset class="fieldset">
+			<label class="label" for="body">New note</label>
+			<textarea
+				id="body"
+				name="body"
+				rows="3"
+				maxlength="4000"
+				required
+				class={ "textarea w-full", templ.KV("textarea-error", f.Errors["body"] != "") }
+				{ invalid(f.Errors, "body")... }
+			>{ f.Note }</textarea>
+			<p class="label">Only staff see notes.</p>
+			@fieldError(f.Errors, "body", "Note")
+		</fieldset>
+		<button type="submit" class="btn mt-2">Add note</button>
+	</form>
+}

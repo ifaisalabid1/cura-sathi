@@ -71,7 +71,7 @@ templ EnquiryInbox(p Page, in Inbox) {
 						for _, e := range in.List.Enquiries {
 							<tr class={ templ.KV("text-base-content/50", e.ErasedAt != nil) }>
 								<td class="whitespace-nowrap">
-									<a href={ "/admin/enquiries/" + strconv.FormatInt(e.ID, 10) } class="link font-mono">{ e.Reference }</a>
+									<a href={ enquiryPath(e.ID) } class="link font-mono">{ e.Reference }</a>
 								</td>
 								<td>
 									if e.ErasedAt != nil {

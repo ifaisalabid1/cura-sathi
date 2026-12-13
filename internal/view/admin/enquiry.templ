@@ -3,7 +3,7 @@ package admin
 import "github.com/ifaisalabid1/cura-sathi/internal/enquiry"
 
 // Enquiry shows everything about one enquiry.
-templ Enquiry(p Page, d enquiry.Detail) {
+templ Enquiry(p Page, d enquiry.Detail, f EnquiryForm) {
 	@layout(p) {
 		{{ e := d.Enquiry }}
 		<a href="/admin/enquiries" class="link text-sm">Back to enquiries</a>
@@ -75,10 +75,16 @@ templ Enquiry(p Page, d enquiry.Detail) {
 								<p class="mt-1 whitespace-pre-line break-words">{ note.Body }</p>
 							</article>
 						}
+						if e.ErasedAt == nil {
+							@noteForm(e, f)
+						}
 					</div>
 				</section>
 			</div>
 			<div class="space-y-6">
+				if e.ErasedAt == nil {
+					@enquiryActions(p, e, f)
+				}
 				<section class="card bg-base-100 shadow-sm">
 					<div class="card-body">
 						<h2 class="card-title">Enquiry</h2>

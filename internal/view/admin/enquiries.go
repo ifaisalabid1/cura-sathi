@@ -9,6 +9,7 @@ import (
 
 	"github.com/ifaisalabid1/cura-sathi/internal/database/db"
 	"github.com/ifaisalabid1/cura-sathi/internal/enquiry"
+	"github.com/ifaisalabid1/cura-sathi/internal/validation"
 )
 
 // The team works from India, which has one time zone and no daylight saving.
@@ -199,4 +200,22 @@ func actorName(kind db.EnquiryEventKind, name *string) string {
 	default:
 		return "Cura Sathi"
 	}
+}
+
+// EnquiryForm holds the forms on an enquiry page, with what was entered into
+// the one that had a problem.
+type EnquiryForm struct {
+	Staff       []db.User // Who the enquiry can be assigned to.
+	Status      db.EnquiryStatus
+	CloseReason string
+	Note        string
+	Errors      validation.Errors
+}
+
+func enquiryPath(id int64) string {
+	return "/admin/enquiries/" + strconv.FormatInt(id, 10)
+}
+
+func isAssignedTo(assignedTo *int64, userID int64) bool {
+	return assignedTo != nil && *assignedTo == userID
 }
