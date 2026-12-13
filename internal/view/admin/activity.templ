@@ -1,0 +1,85 @@
+package admin
+
+import (
+	"strconv"
+
+	"github.com/ifaisalabid1/cura-sathi/internal/database/db"
+)
+
+// ActivityLogPage lists what happened to every enquiry, newest first, so an
+// admin can see who looked at or changed patient details, and when.
+templ ActivityLogPage(p Page, l ActivityLog) {
+	@layout(p) {
+		<h1 class="text-2xl font-semibold">Activity</h1>
+		<p class="mt-2 max-w-3xl text-sm">
+			Everything done to enquiries, including who opened them and their reports. Patients' names are left out;
+			open an enquiry to see it, which is recorded too.
+		</p>
+		<form method="get" action="/admin/activity" role="search" class="mt-4 flex flex-wrap items-end gap-3">
+			<label class="w-56">
+				<span class="label mb-1 text-sm">Who</span>
+				<select name="who" class="select">
+					<option value="" selected?={ l.Filter.ActorID == 0 }>Anyone</option>
+					for _, person := range l.Staff {
+						<option value={ strconv.FormatInt(person.ID, 10) } selected?={ person.ID == l.Filter.ActorID }>{ person.Label }</option>
+					}
+				</select>
+			</label>
+			<label class="w-56">
+				<span class="label mb-1 text-sm">What</span>
+				<select name="what" class="select">
+					<option value="" selected?={ l.Filter.Kind == "" }>Anything</option>
+					for _, kind := range db.AllEnquiryEventKindValues() {
+						<option value={ string(kind) } selected?={ kind == l.Filter.Kind }>{ eventKindLabel(kind) }</option>
+					}
+				</select>
+			</label>
+			<button type="submit" class="btn btn-primary">Filter</button>
+			if l.Filter.ActorID != 0 || l.Filter.Kind != "" {
+				<a href="/admin/activity" class="btn btn-ghost">Clear</a>
+			}
+		</form>
+		if len(l.Activity.Events) == 0 {
+			<div class="mt-6 rounded-box bg-base-100 p-8 text-center">
+				if l.Filter.Page > 1 {
+					<p>There is no activity on this page.</p>
+					<a href={ l.Filter.pageURL(1) } class="link mt-2 inline-block">Go to the first page</a>
+				} else {
+					<p>No activity matches.</p>
+				}
+			</div>
+		} else {
+			<p class="mt-6 text-sm text-base-content/70">Showing { l.showing() }</p>
+			<div class="mt-2 overflow-x-auto rounded-box bg-base-100">
+				<table class="table">
+					<thead>
+						<tr>
+							<th scope="col">When</th>
+							<th scope="col">Who</th>
+							<th scope="col">What</th>
+							<th scope="col">Enquiry</th>
+						</tr>
+					</thead>
+					<tbody>
+						for _, event := range l.Activity.Events {
+							<tr>
+								<td class="whitespace-nowrap">
+									<time datetime={ machineTime(event.CreatedAt) }>{ formatTime(event.CreatedAt) }</time>
+								</td>
+								<td>{ actorName(event.Kind, event.ActorName) }</td>
+								<td>{ eventText(event.Kind, event.Detail) }</td>
+								<td class="whitespace-nowrap">
+									<a href={ enquiryPath(event.EnquiryID) } class="link font-mono">{ event.Reference }</a>
+									if event.ErasedAt != nil {
+										<span class="badge badge-ghost badge-sm ms-1">Erased</span>
+									}
+								</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+			@pager(l.Filter.Page, l.lastPage(), l.Filter.pageURL)
+		}
+	}
+}

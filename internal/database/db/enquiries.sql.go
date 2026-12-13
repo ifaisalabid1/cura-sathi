@@ -259,6 +259,78 @@ func (q *Queries) GetEnquiry(ctx context.Context, id int64) (GetEnquiryRow, erro
 	return i, err
 }
 
+const listActivity = `-- name: ListActivity :many
+
+SELECT
+    ev.id, ev.kind, ev.detail, ev.created_at, ev.enquiry_id,
+    enq.reference, enq.erased_at,
+    u.name AS actor_name,
+    count(*) OVER () AS total
+FROM enquiry_events ev
+JOIN enquiries enq ON enq.id = ev.enquiry_id
+LEFT JOIN users u ON u.id = ev.actor_id
+WHERE ($1::bigint IS NULL OR ev.actor_id = $1)
+  AND ($2::enquiry_event_kind IS NULL OR ev.kind = $2)
+ORDER BY ev.created_at DESC, ev.id DESC
+LIMIT $4 OFFSET $3
+`
+
+type ListActivityParams struct {
+	ActorID    *int64
+	Kind       *EnquiryEventKind
+	PageOffset int32
+	PageSize   int32
+}
+
+type ListActivityRow struct {
+	ID        int64
+	Kind      EnquiryEventKind
+	Detail    string
+	CreatedAt time.Time
+	EnquiryID int64
+	Reference string
+	ErasedAt  *time.Time
+	ActorName *string
+	Total     int64
+}
+
+// The activity log: what staff and patients did to every enquiry, newest
+// first. Events hold no personal details, so erased enquiries keep theirs.
+func (q *Queries) ListActivity(ctx context.Context, arg ListActivityParams) ([]ListActivityRow, error) {
+	rows, err := q.db.Query(ctx, listActivity,
+		arg.ActorID,
+		arg.Kind,
+		arg.PageOffset,
+		arg.PageSize,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListActivityRow{}
+	for rows.Next() {
+		var i ListActivityRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Kind,
+			&i.Detail,
+			&i.CreatedAt,
+			&i.EnquiryID,
+			&i.Reference,
+			&i.ErasedAt,
+			&i.ActorName,
+			&i.Total,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listEnquiries = `-- name: ListEnquiries :many
 SELECT
     e.id, e.reference, e.status, e.name, e.country, e.erased_at, e.created_at,

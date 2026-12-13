@@ -184,6 +184,7 @@ func NewHandler(logger *slog.Logger, pool *pgxpool.Pool, cfg Config, services Se
 	mux.Handle("POST /admin/staff/{id}/disable", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleDisableStaff))))
 	mux.Handle("POST /admin/staff/{id}/enable", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleEnableStaff))))
 	mux.Handle("POST /admin/staff/{id}/setup-link", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleStaffSetupLink))))
+	mux.Handle("GET /admin/activity", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleActivity))))
 
 	// Any other admin address. Behind requireStaff, so only staff learn
 	// which addresses exist.

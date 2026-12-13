@@ -122,3 +122,20 @@ FROM enquiry_events e
 LEFT JOIN users u ON u.id = e.actor_id
 WHERE e.enquiry_id = @enquiry_id
 ORDER BY e.created_at, e.id;
+
+-- The activity log: what staff and patients did to every enquiry, newest
+-- first. Events hold no personal details, so erased enquiries keep theirs.
+
+-- name: ListActivity :many
+SELECT
+    ev.id, ev.kind, ev.detail, ev.created_at, ev.enquiry_id,
+    enq.reference, enq.erased_at,
+    u.name AS actor_name,
+    count(*) OVER () AS total
+FROM enquiry_events ev
+JOIN enquiries enq ON enq.id = ev.enquiry_id
+LEFT JOIN users u ON u.id = ev.actor_id
+WHERE (sqlc.narg(actor_id)::bigint IS NULL OR ev.actor_id = sqlc.narg(actor_id))
+  AND (sqlc.narg(kind)::enquiry_event_kind IS NULL OR ev.kind = sqlc.narg(kind))
+ORDER BY ev.created_at DESC, ev.id DESC
+LIMIT @page_size OFFSET @page_offset;
