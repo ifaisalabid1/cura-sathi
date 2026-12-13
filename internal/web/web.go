@@ -120,6 +120,16 @@ func NewHandler(logger *slog.Logger, pool *pgxpool.Pool, cfg Config, services Se
 	mux.Handle("GET /admin/treatments/{id}/delete", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleDeleteTreatmentPage))))
 	mux.Handle("POST /admin/treatments/{id}/delete", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleDeleteTreatment))))
 
+	mux.Handle("GET /admin/hospitals", s.requireStaff(http.HandlerFunc(s.handleHospitals)))
+	mux.Handle("GET /admin/hospitals/new", s.requireStaff(http.HandlerFunc(s.handleNewHospital)))
+	mux.Handle("POST /admin/hospitals", s.requireStaff(http.HandlerFunc(s.handleCreateHospital)))
+	mux.Handle("GET /admin/hospitals/{id}", s.requireStaff(http.HandlerFunc(s.handleHospital)))
+	mux.Handle("POST /admin/hospitals/{id}", s.requireStaff(http.HandlerFunc(s.handleUpdateHospital)))
+	mux.Handle("POST /admin/hospitals/{id}/publish", s.requireStaff(http.HandlerFunc(s.handlePublishHospital)))
+	mux.Handle("POST /admin/hospitals/{id}/unpublish", s.requireStaff(http.HandlerFunc(s.handleUnpublishHospital)))
+	mux.Handle("GET /admin/hospitals/{id}/delete", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleDeleteHospitalPage))))
+	mux.Handle("POST /admin/hospitals/{id}/delete", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleDeleteHospital))))
+
 	// Any other admin address. Behind requireStaff, so only staff learn
 	// which addresses exist.
 	mux.Handle("/admin/", s.requireStaff(http.HandlerFunc(s.notFound)))

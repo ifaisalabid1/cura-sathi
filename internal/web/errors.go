@@ -72,7 +72,7 @@ func (s *server) failed(w http.ResponseWriter, r *http.Request, err error) {
 // change.
 func blameName(problems validation.Errors, typedSlug string) {
 	if strings.TrimSpace(typedSlug) == "" && problems["slug"] != "" && problems["name"] == "" {
-		problems["name"] = "gives an address that is already in use. Change it, or type a different address"
+		problems["name"] = "gives a web address that is already in use. Change it, or type a different web address"
 		delete(problems, "slug")
 	}
 }

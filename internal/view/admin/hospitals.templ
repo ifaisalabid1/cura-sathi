@@ -1,0 +1,100 @@
+package admin
+
+import "github.com/ifaisalabid1/cura-sathi/internal/database/db"
+
+// HospitalList lists every hospital, including drafts.
+templ HospitalList(p Page, hospitals []db.ListHospitalsRow) {
+	@layout(p) {
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<h1 class="text-2xl font-semibold">Hospitals</h1>
+			<a href="/admin/hospitals/new" class="btn btn-primary">New hospital</a>
+		</div>
+		if len(hospitals) == 0 {
+			<p class="mt-6 rounded-box bg-base-100 p-8 text-center">No hospitals yet.</p>
+		} else {
+			<div class="mt-6 overflow-x-auto rounded-box bg-base-100">
+				<table class="table">
+					<thead>
+						<tr>
+							<th scope="col">Name</th>
+							<th scope="col">City</th>
+							<th scope="col">Web address</th>
+							<th scope="col">Status</th>
+							<th scope="col">Updated</th>
+						</tr>
+					</thead>
+					<tbody>
+						for _, hospital := range hospitals {
+							<tr>
+								<td><a href={ hospitalPath(hospital.ID) } class="link">{ hospital.Name }</a></td>
+								<td>{ hospital.CityName }</td>
+								<td class="font-mono text-sm">{ hospital.Slug }</td>
+								<td>
+									@published(hospital.PublishedAt)
+								</td>
+								<td class="whitespace-nowrap">
+									<time datetime={ machineTime(hospital.UpdatedAt) }>{ formatTime(hospital.UpdatedAt) }</time>
+								</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+		}
+	}
+}
+
+// HospitalFormPage creates or edits a hospital with its accreditations and
+// treatments. A saved hospital can be published from here.
+templ HospitalFormPage(p Page, f HospitalForm) {
+	@layout(p) {
+		<a href="/admin/hospitals" class="link text-sm">Back to hospitals</a>
+		<div class="mt-2 flex flex-wrap items-center gap-3">
+			<h1 class="text-2xl font-semibold">{ p.Title }</h1>
+			if f.ID != 0 {
+				@published(f.PublishedAt)
+			}
+		</div>
+		if f.Saved {
+			<div role="status" class="alert alert-success alert-soft mt-4 max-w-3xl"><span>Saved.</span></div>
+		}
+		<div class="mt-4 grid gap-6 lg:grid-cols-3">
+			<section class="card bg-base-100 shadow-sm lg:col-span-2">
+				<div class="card-body">
+					<form method="post" action={ formAction(f.ID, "/admin/hospitals", hospitalPath) }>
+						<fieldset class="fieldset">
+							@textInput("name", "Name", f.Page.Name, "", f.Errors, templ.Attributes{"maxlength": "120", "required": true})
+							@idSelect("city_id", "City", f.CityID, f.Cities, "Choose a city", f.Errors)
+							@textArea("address", "Street address", f.Address, "", 2, f.Errors, templ.Attributes{"maxlength": "300"})
+							<div class="grid gap-x-4 sm:grid-cols-2">
+								<div>
+									@textInput("established_year", "Year founded", f.EstablishedYear, "Optional.", f.Errors, templ.Attributes{"inputmode": "numeric", "maxlength": "4"})
+								</div>
+								<div>
+									@textInput("bed_count", "Beds", f.BedCount, "Optional.", f.Errors, templ.Attributes{"inputmode": "numeric", "maxlength": "6"})
+								</div>
+							</div>
+							@textInput("slug", "Web address", f.Page.Slug, "The last part of the hospital's web address. Leave empty to make one from the name. Old addresses of a published page keep working.", f.Errors, templ.Attributes{"maxlength": "120"})
+							@textArea("summary", "Summary", f.Page.Summary, "A sentence or two for lists and search results. Needed to publish.", 3, f.Errors, templ.Attributes{"maxlength": "300"})
+							@bodyField(f.Page.BodyHTML, f.Errors)
+							@textInput("seo_title", "Search title", f.Page.SEOTitle, "The title search engines show. Up to 100 characters.", f.Errors, templ.Attributes{"maxlength": "100"})
+							@textArea("seo_description", "Search description", f.Page.SEODescription, "The text search engines show under the title. Up to 200 characters.", 2, f.Errors, templ.Attributes{"maxlength": "200"})
+							@coverImage(f.Cover, f.Errors)
+						</fieldset>
+						@checkboxes("accreditation_ids", "Accreditations", "", f.Accreditations, f.AccreditationIDs, f.Errors)
+						@checkboxes("treatment_ids", "Treatments", "Treatments this hospital offers. Drafts are not shown to visitors.", f.Treatments, f.TreatmentIDs, f.Errors)
+						<button type="submit" class="btn btn-primary mt-4">Save hospital</button>
+					</form>
+				</div>
+			</section>
+			if f.ID != 0 {
+				<section class="card h-fit bg-base-100 shadow-sm">
+					<div class="card-body">
+						<h2 class="card-title">Publishing</h2>
+						@publishControls(p, f.PublishedAt, hospitalPath(f.ID), f.Errors)
+					</div>
+				</section>
+			}
+		</div>
+	}
+}

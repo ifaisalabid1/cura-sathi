@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"slices"
 	"strconv"
 
 	"github.com/ifaisalabid1/cura-sathi/internal/validation"
@@ -59,6 +60,42 @@ templ idSelect(name, label string, value int64, options []Option, placeholder st
 		}
 	</select>
 	@fieldError(errs, name, label)
+}
+
+// checkboxes lets staff tick any number of records, under optional headings.
+// Each ticked box sends its ID under name.
+templ checkboxes(name, legend, hint string, groups []OptionGroup, chosen []int64, errs validation.Errors) {
+	<fieldset class="fieldset mt-2" { invalid(errs, name)... }>
+		<legend class="fieldset-legend">{ legend }</legend>
+		if hint != "" {
+			<p class="label whitespace-normal">{ hint }</p>
+		}
+		if len(groups) == 0 {
+			<p class="text-sm text-base-content/70">None to choose from yet.</p>
+		}
+		<div class="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+			for _, group := range groups {
+				<div>
+					if group.Label != "" {
+						<p class="mb-1 text-sm font-medium">{ group.Label }</p>
+					}
+					for _, option := range group.Options {
+						<label class="label flex w-fit cursor-pointer gap-2 py-0.5 text-base-content">
+							<input
+								type="checkbox"
+								name={ name }
+								value={ strconv.FormatInt(option.ID, 10) }
+								checked?={ slices.Contains(chosen, option.ID) }
+								class="checkbox checkbox-sm"
+							/>
+							{ option.Label }
+						</label>
+					}
+				</div>
+			}
+		</div>
+		@fieldError(errs, name, legend)
+	</fieldset>
 }
 
 // ConfirmDelete asks before a record is deleted.

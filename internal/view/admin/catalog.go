@@ -24,6 +24,12 @@ type Option struct {
 	Label string
 }
 
+// OptionGroup is a heading over some of the choices in a list.
+type OptionGroup struct {
+	Label   string // Empty for a list without headings.
+	Options []Option
+}
+
 // CityForm is what the city form shows.
 type CityForm struct {
 	ID     int64 // Zero for a new city.
@@ -68,6 +74,27 @@ type TreatmentForm struct {
 	DraftSpecialty string
 }
 
+// HospitalForm is what the hospital form shows. The numbers stay as typed, so
+// a mistake can be shown and corrected.
+type HospitalForm struct {
+	ID               int64 // Zero for a new hospital.
+	Page             page.Page
+	CityID           int64
+	Address          string
+	EstablishedYear  string
+	BedCount         string
+	AccreditationIDs []int64
+	TreatmentIDs     []int64
+	PublishedAt      *time.Time
+	Cover            *LibraryImage
+	Saved            bool
+	Errors           validation.Errors
+
+	Cities         []Option      // The city menu.
+	Accreditations []OptionGroup // The accreditation checkboxes.
+	Treatments     []OptionGroup // The treatment checkboxes, by specialty.
+}
+
 // TreatmentList is what the treatment list shows.
 type TreatmentList struct {
 	Treatments  []db.ListTreatmentsRow
@@ -85,6 +112,10 @@ func accreditationPath(id int64) string {
 
 func specialtyPath(id int64) string {
 	return "/admin/specialties/" + strconv.FormatInt(id, 10)
+}
+
+func hospitalPath(id int64) string {
+	return "/admin/hospitals/" + strconv.FormatInt(id, 10)
 }
 
 func treatmentPath(id int64) string {
