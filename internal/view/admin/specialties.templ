@@ -58,6 +58,9 @@ templ SpecialtyFormPage(p Page, f SpecialtyForm) {
 				@published(f.PublishedAt)
 			}
 		</div>
+		if f.ID != 0 {
+			<a href={ specialtyTreatmentsURL(f.ID) } class="link mt-1 inline-block text-sm">Treatments in this specialty</a>
+		}
 		if f.Saved {
 			<div role="status" class="alert alert-success alert-soft mt-4 max-w-3xl"><span>Saved.</span></div>
 		}

@@ -1,6 +1,10 @@
 package admin
 
-import "github.com/ifaisalabid1/cura-sathi/internal/validation"
+import (
+	"strconv"
+
+	"github.com/ifaisalabid1/cura-sathi/internal/validation"
+)
 
 // textInput is a labelled one-line field with an optional hint and its
 // problem, if any. attrs adds attributes such as maxlength or required.
@@ -35,6 +39,25 @@ templ textArea(name, label, value, hint string, rows int, errs validation.Errors
 	if hint != "" {
 		<p class="label whitespace-normal">{ hint }</p>
 	}
+	@fieldError(errs, name, label)
+}
+
+// idSelect is a labelled menu of records. The first entry, placeholder, has no
+// value, so a required menu cannot be left on it.
+templ idSelect(name, label string, value int64, options []Option, placeholder string, errs validation.Errors) {
+	<label class="label" for={ name }>{ label }</label>
+	<select
+		id={ name }
+		name={ name }
+		required
+		class={ "select w-full", templ.KV("select-error", errs[name] != "") }
+		{ invalid(errs, name)... }
+	>
+		<option value="" selected?={ value == 0 }>{ placeholder }</option>
+		for _, option := range options {
+			<option value={ strconv.FormatInt(option.ID, 10) } selected?={ option.ID == value }>{ option.Label }</option>
+		}
+	</select>
 	@fieldError(errs, name, label)
 }
 

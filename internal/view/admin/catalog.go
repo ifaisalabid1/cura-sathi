@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/ifaisalabid1/cura-sathi/internal/database/db"
 	"github.com/ifaisalabid1/cura-sathi/internal/page"
 	"github.com/ifaisalabid1/cura-sathi/internal/validation"
 )
@@ -15,6 +16,12 @@ type Deletion struct {
 	Note   string // Optional, such as what stops the delete.
 	Action string // Where the confirmation is posted.
 	Cancel string // Where Cancel leads.
+}
+
+// Option is one choice in a menu of records.
+type Option struct {
+	ID    int64
+	Label string
 }
 
 // CityForm is what the city form shows.
@@ -36,12 +43,52 @@ type SpecialtyForm struct {
 	Errors      validation.Errors
 }
 
+// TreatmentForm is what the treatment form shows.
+type TreatmentForm struct {
+	ID          int64 // Zero for a new treatment.
+	Page        page.Page
+	SpecialtyID int64
+	Specialties []Option // The specialty menu.
+	PublishedAt *time.Time
+	Cover       *LibraryImage
+	Saved       bool
+	Errors      validation.Errors
+
+	// DraftSpecialty names the chosen specialty while it is a draft, which
+	// keeps the treatment hidden even when it is published.
+	DraftSpecialty string
+}
+
+// TreatmentList is what the treatment list shows.
+type TreatmentList struct {
+	Treatments  []db.ListTreatmentsRow
+	Specialties []Option // The filter menu.
+	SpecialtyID int64    // The filter. Zero shows every specialty.
+}
+
 func cityPath(id int64) string {
 	return "/admin/cities/" + strconv.FormatInt(id, 10)
 }
 
 func specialtyPath(id int64) string {
 	return "/admin/specialties/" + strconv.FormatInt(id, 10)
+}
+
+func treatmentPath(id int64) string {
+	return "/admin/treatments/" + strconv.FormatInt(id, 10)
+}
+
+// newTreatmentURL starts a treatment, in a specialty when one is given.
+func newTreatmentURL(specialtyID int64) string {
+	if specialtyID == 0 {
+		return "/admin/treatments/new"
+	}
+
+	return "/admin/treatments/new?specialty=" + strconv.FormatInt(specialtyID, 10)
+}
+
+func specialtyTreatmentsURL(id int64) string {
+	return "/admin/treatments?specialty=" + strconv.FormatInt(id, 10)
 }
 
 // formAction is where a form posts: the list for a new record, or the record

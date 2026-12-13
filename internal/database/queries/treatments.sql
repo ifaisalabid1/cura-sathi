@@ -37,7 +37,9 @@ SELECT * FROM treatments
 WHERE id = @id;
 
 -- name: ListTreatments :many
-SELECT t.id, t.slug, t.name, t.published_at, t.updated_at, s.name AS specialty_name
+SELECT
+    t.id, t.slug, t.name, t.published_at, t.updated_at,
+    s.name AS specialty_name, s.published_at AS specialty_published_at
 FROM treatments t
 JOIN specialties s ON s.id = t.specialty_id
 WHERE sqlc.narg(specialty_id)::bigint IS NULL OR t.specialty_id = sqlc.narg(specialty_id)

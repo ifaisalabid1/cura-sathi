@@ -207,7 +207,9 @@ func (q *Queries) ListPublishedTreatments(ctx context.Context, specialtyID *int6
 }
 
 const listTreatments = `-- name: ListTreatments :many
-SELECT t.id, t.slug, t.name, t.published_at, t.updated_at, s.name AS specialty_name
+SELECT
+    t.id, t.slug, t.name, t.published_at, t.updated_at,
+    s.name AS specialty_name, s.published_at AS specialty_published_at
 FROM treatments t
 JOIN specialties s ON s.id = t.specialty_id
 WHERE $1::bigint IS NULL OR t.specialty_id = $1
@@ -215,12 +217,13 @@ ORDER BY t.name
 `
 
 type ListTreatmentsRow struct {
-	ID            int64
-	Slug          string
-	Name          string
-	PublishedAt   *time.Time
-	UpdatedAt     time.Time
-	SpecialtyName string
+	ID                   int64
+	Slug                 string
+	Name                 string
+	PublishedAt          *time.Time
+	UpdatedAt            time.Time
+	SpecialtyName        string
+	SpecialtyPublishedAt *time.Time
 }
 
 func (q *Queries) ListTreatments(ctx context.Context, specialtyID *int64) ([]ListTreatmentsRow, error) {
@@ -239,6 +242,7 @@ func (q *Queries) ListTreatments(ctx context.Context, specialtyID *int64) ([]Lis
 			&i.PublishedAt,
 			&i.UpdatedAt,
 			&i.SpecialtyName,
+			&i.SpecialtyPublishedAt,
 		); err != nil {
 			return nil, err
 		}

@@ -1,0 +1,119 @@
+package admin
+
+import "strconv"
+
+// TreatmentListPage lists treatments, including drafts, optionally for one
+// specialty.
+templ TreatmentListPage(p Page, l TreatmentList) {
+	@layout(p) {
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<h1 class="text-2xl font-semibold">Treatments</h1>
+			<a href={ newTreatmentURL(l.SpecialtyID) } class="btn btn-primary">New treatment</a>
+		</div>
+		<form method="get" action="/admin/treatments" class="mt-4 flex flex-wrap items-end gap-3">
+			<label class="w-64">
+				<span class="label mb-1 text-sm">Specialty</span>
+				<select name="specialty" class="select">
+					<option value="" selected?={ l.SpecialtyID == 0 }>All specialties</option>
+					for _, option := range l.Specialties {
+						<option value={ strconv.FormatInt(option.ID, 10) } selected?={ option.ID == l.SpecialtyID }>{ option.Label }</option>
+					}
+				</select>
+			</label>
+			<button type="submit" class="btn">Show</button>
+		</form>
+		if len(l.Treatments) == 0 {
+			<p class="mt-6 rounded-box bg-base-100 p-8 text-center">
+				if l.SpecialtyID != 0 {
+					No treatments in this specialty yet.
+				} else {
+					No treatments yet.
+				}
+			</p>
+		} else {
+			<div class="mt-6 overflow-x-auto rounded-box bg-base-100">
+				<table class="table">
+					<thead>
+						<tr>
+							<th scope="col">Name</th>
+							<th scope="col">Specialty</th>
+							<th scope="col">Address</th>
+							<th scope="col">Status</th>
+							<th scope="col">Updated</th>
+						</tr>
+					</thead>
+					<tbody>
+						for _, treatment := range l.Treatments {
+							<tr>
+								<td><a href={ treatmentPath(treatment.ID) } class="link">{ treatment.Name }</a></td>
+								<td>{ treatment.SpecialtyName }</td>
+								<td class="font-mono text-sm">{ treatment.Slug }</td>
+								<td class="whitespace-nowrap">
+									@published(treatment.PublishedAt)
+									if treatment.PublishedAt != nil && treatment.SpecialtyPublishedAt == nil {
+										<span class="badge badge-warning ms-1" title="Its specialty is a draft">Hidden</span>
+									}
+								</td>
+								<td class="whitespace-nowrap">
+									<time datetime={ machineTime(treatment.UpdatedAt) }>{ formatTime(treatment.UpdatedAt) }</time>
+								</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+		}
+	}
+}
+
+// TreatmentFormPage creates or edits a treatment. A saved treatment can be
+// published from here.
+templ TreatmentFormPage(p Page, f TreatmentForm) {
+	@layout(p) {
+		<a href="/admin/treatments" class="link text-sm">Back to treatments</a>
+		<div class="mt-2 flex flex-wrap items-center gap-3">
+			<h1 class="text-2xl font-semibold">{ p.Title }</h1>
+			if f.ID != 0 {
+				@published(f.PublishedAt)
+			}
+		</div>
+		if f.Saved {
+			<div role="status" class="alert alert-success alert-soft mt-4 max-w-3xl"><span>Saved.</span></div>
+		}
+		<div class="mt-4 grid gap-6 lg:grid-cols-3">
+			<section class="card bg-base-100 shadow-sm lg:col-span-2">
+				<div class="card-body">
+					<form method="post" action={ formAction(f.ID, "/admin/treatments", treatmentPath) }>
+						<fieldset class="fieldset">
+							@textInput("name", "Name", f.Page.Name, "", f.Errors, templ.Attributes{"maxlength": "120", "required": true})
+							@idSelect("specialty_id", "Specialty", f.SpecialtyID, f.Specialties, "Choose a specialty", f.Errors)
+							@textInput("slug", "Address", f.Page.Slug, "Used in the web address. Leave empty to make one from the name. Old addresses of a published page keep working.", f.Errors, templ.Attributes{"maxlength": "120"})
+							@textArea("summary", "Summary", f.Page.Summary, "A sentence or two for lists and search results. Needed to publish.", 3, f.Errors, templ.Attributes{"maxlength": "300"})
+							@bodyField(f.Page.BodyHTML, f.Errors)
+							@textInput("seo_title", "Search title", f.Page.SEOTitle, "The title search engines show. Up to 100 characters.", f.Errors, templ.Attributes{"maxlength": "100"})
+							@textArea("seo_description", "Search description", f.Page.SEODescription, "The text search engines show under the title. Up to 200 characters.", 2, f.Errors, templ.Attributes{"maxlength": "200"})
+							@coverImage(f.Cover, f.Errors)
+						</fieldset>
+						<button type="submit" class="btn btn-primary mt-4">Save treatment</button>
+					</form>
+				</div>
+			</section>
+			if f.ID != 0 {
+				<section class="card h-fit bg-base-100 shadow-sm">
+					<div class="card-body">
+						<h2 class="card-title">Publishing</h2>
+						if f.DraftSpecialty != "" {
+							<div role="note" class="alert alert-warning alert-soft text-sm">
+								<span>
+									Its specialty, { f.DraftSpecialty }, is a draft, so visitors cannot see this treatment
+									until the specialty is published too.
+								</span>
+							</div>
+						}
+						@publishControls(p, f.PublishedAt, treatmentPath(f.ID), f.Errors)
+					</div>
+				</section>
+			}
+		</div>
+	}
+}
