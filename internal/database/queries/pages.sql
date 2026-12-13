@@ -1,6 +1,6 @@
 -- name: CreatePage :one
-INSERT INTO pages (slug, name, summary, body_html, seo_title, seo_description)
-VALUES (@slug, @name, @summary, @body_html, @seo_title, @seo_description)
+INSERT INTO pages (slug, name, summary, body_html, seo_title, seo_description, image_id)
+VALUES (@slug, @name, @summary, @body_html, @seo_title, @seo_description, @image_id)
 RETURNING *;
 
 -- name: UpdatePage :one
@@ -10,7 +10,8 @@ SET slug = @slug,
     summary = @summary,
     body_html = @body_html,
     seo_title = @seo_title,
-    seo_description = @seo_description
+    seo_description = @seo_description,
+    image_id = @image_id
 WHERE id = @id
 RETURNING *;
 
@@ -40,9 +41,12 @@ FROM pages
 ORDER BY name;
 
 -- name: GetPublishedPageBySlug :one
-SELECT p.*
+SELECT
+    sqlc.embed(p),
+    img.key AS image_key, img.alt AS image_alt, img.width AS image_width, img.height AS image_height
 FROM public_slugs ps
 JOIN pages p ON p.id = ps.record_id
+LEFT JOIN images img ON img.id = p.image_id
 WHERE ps.kind = 'pages' AND ps.slug = @slug
   AND p.published_at IS NOT NULL;
 

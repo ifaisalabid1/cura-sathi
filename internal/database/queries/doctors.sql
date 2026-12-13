@@ -1,11 +1,11 @@
 -- name: CreateDoctor :one
 INSERT INTO doctors (
     specialty_id, slug, name, summary, body_html, seo_title, seo_description,
-    job_title, qualifications, languages, practising_since, registration_number
+    job_title, qualifications, languages, practising_since, registration_number, image_id
 )
 VALUES (
     @specialty_id, @slug, @name, @summary, @body_html, @seo_title, @seo_description,
-    @job_title, @qualifications, @languages, @practising_since, @registration_number
+    @job_title, @qualifications, @languages, @practising_since, @registration_number, @image_id
 )
 RETURNING *;
 
@@ -22,7 +22,8 @@ SET specialty_id = @specialty_id,
     qualifications = @qualifications,
     languages = @languages,
     practising_since = @practising_since,
-    registration_number = @registration_number
+    registration_number = @registration_number,
+    image_id = @image_id
 WHERE id = @id
 RETURNING *;
 
@@ -60,10 +61,12 @@ SELECT
     d.id, d.slug, d.name, d.summary, d.body_html, d.seo_title, d.seo_description,
     d.job_title, d.qualifications, d.languages, d.practising_since, d.updated_at,
     s.slug AS specialty_slug,
-    s.name AS specialty_name
+    s.name AS specialty_name,
+    img.key AS image_key, img.alt AS image_alt, img.width AS image_width, img.height AS image_height
 FROM public_slugs ps
 JOIN doctors d ON d.id = ps.record_id
 JOIN specialties s ON s.id = d.specialty_id
+LEFT JOIN images img ON img.id = d.image_id
 WHERE ps.kind = 'doctors' AND ps.slug = @slug
   AND d.published_at IS NOT NULL
   AND s.published_at IS NOT NULL;
@@ -80,9 +83,11 @@ SELECT
         JOIN hospitals h ON h.id = dh.hospital_id
         WHERE dh.doctor_id = d.id AND h.published_at IS NOT NULL
         ORDER BY h.name
-    )::text[] AS hospitals
+    )::text[] AS hospitals,
+    img.key AS image_key, img.alt AS image_alt, img.width AS image_width, img.height AS image_height
 FROM doctors d
 JOIN specialties s ON s.id = d.specialty_id
+LEFT JOIN images img ON img.id = d.image_id
 WHERE d.published_at IS NOT NULL
   AND s.published_at IS NOT NULL
   AND (sqlc.narg(specialty_id)::bigint IS NULL OR d.specialty_id = sqlc.narg(specialty_id))

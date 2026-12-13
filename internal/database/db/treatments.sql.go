@@ -11,9 +11,9 @@ import (
 )
 
 const createTreatment = `-- name: CreateTreatment :one
-INSERT INTO treatments (specialty_id, slug, name, summary, body_html, seo_title, seo_description)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
-RETURNING id, specialty_id, slug, name, summary, body_html, seo_title, seo_description, published_at, created_at, updated_at
+INSERT INTO treatments (specialty_id, slug, name, summary, body_html, seo_title, seo_description, image_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+RETURNING id, specialty_id, slug, name, summary, body_html, seo_title, seo_description, published_at, created_at, updated_at, image_id
 `
 
 type CreateTreatmentParams struct {
@@ -24,6 +24,7 @@ type CreateTreatmentParams struct {
 	BodyHTML       string
 	SEOTitle       string
 	SEODescription string
+	ImageID        *int64
 }
 
 func (q *Queries) CreateTreatment(ctx context.Context, arg CreateTreatmentParams) (Treatment, error) {
@@ -35,6 +36,7 @@ func (q *Queries) CreateTreatment(ctx context.Context, arg CreateTreatmentParams
 		arg.BodyHTML,
 		arg.SEOTitle,
 		arg.SEODescription,
+		arg.ImageID,
 	)
 	var i Treatment
 	err := row.Scan(
@@ -49,6 +51,7 @@ func (q *Queries) CreateTreatment(ctx context.Context, arg CreateTreatmentParams
 		&i.PublishedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ImageID,
 	)
 	return i, err
 }
@@ -68,10 +71,14 @@ func (q *Queries) DeleteTreatment(ctx context.Context, id int64) (int64, error) 
 
 const getPublishedTreatmentBySlug = `-- name: GetPublishedTreatmentBySlug :one
 
-SELECT t.id, t.specialty_id, t.slug, t.name, t.summary, t.body_html, t.seo_title, t.seo_description, t.published_at, t.created_at, t.updated_at, s.slug AS specialty_slug, s.name AS specialty_name
+SELECT
+    t.id, t.specialty_id, t.slug, t.name, t.summary, t.body_html, t.seo_title, t.seo_description, t.published_at, t.created_at, t.updated_at, t.image_id,
+    s.slug AS specialty_slug, s.name AS specialty_name,
+    img.key AS image_key, img.alt AS image_alt, img.width AS image_width, img.height AS image_height
 FROM public_slugs ps
 JOIN treatments t ON t.id = ps.record_id
 JOIN specialties s ON s.id = t.specialty_id
+LEFT JOIN images img ON img.id = t.image_id
 WHERE ps.kind = 'treatments' AND ps.slug = $1
   AND t.published_at IS NOT NULL
   AND s.published_at IS NOT NULL
@@ -81,6 +88,10 @@ type GetPublishedTreatmentBySlugRow struct {
 	Treatment     Treatment
 	SpecialtySlug string
 	SpecialtyName string
+	ImageKey      *string
+	ImageAlt      *string
+	ImageWidth    *int32
+	ImageHeight   *int32
 }
 
 // A treatment is public only while its specialty is public too.
@@ -99,14 +110,19 @@ func (q *Queries) GetPublishedTreatmentBySlug(ctx context.Context, slug string) 
 		&i.Treatment.PublishedAt,
 		&i.Treatment.CreatedAt,
 		&i.Treatment.UpdatedAt,
+		&i.Treatment.ImageID,
 		&i.SpecialtySlug,
 		&i.SpecialtyName,
+		&i.ImageKey,
+		&i.ImageAlt,
+		&i.ImageWidth,
+		&i.ImageHeight,
 	)
 	return i, err
 }
 
 const getTreatment = `-- name: GetTreatment :one
-SELECT id, specialty_id, slug, name, summary, body_html, seo_title, seo_description, published_at, created_at, updated_at FROM treatments
+SELECT id, specialty_id, slug, name, summary, body_html, seo_title, seo_description, published_at, created_at, updated_at, image_id FROM treatments
 WHERE id = $1
 `
 
@@ -125,14 +141,19 @@ func (q *Queries) GetTreatment(ctx context.Context, id int64) (Treatment, error)
 		&i.PublishedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ImageID,
 	)
 	return i, err
 }
 
 const listPublishedTreatments = `-- name: ListPublishedTreatments :many
-SELECT t.id, t.slug, t.name, t.summary, t.updated_at, s.slug AS specialty_slug, s.name AS specialty_name
+SELECT
+    t.id, t.slug, t.name, t.summary, t.updated_at,
+    s.slug AS specialty_slug, s.name AS specialty_name,
+    img.key AS image_key, img.alt AS image_alt, img.width AS image_width, img.height AS image_height
 FROM treatments t
 JOIN specialties s ON s.id = t.specialty_id
+LEFT JOIN images img ON img.id = t.image_id
 WHERE t.published_at IS NOT NULL
   AND s.published_at IS NOT NULL
   AND ($1::bigint IS NULL OR t.specialty_id = $1)
@@ -147,6 +168,10 @@ type ListPublishedTreatmentsRow struct {
 	UpdatedAt     time.Time
 	SpecialtySlug string
 	SpecialtyName string
+	ImageKey      *string
+	ImageAlt      *string
+	ImageWidth    *int32
+	ImageHeight   *int32
 }
 
 func (q *Queries) ListPublishedTreatments(ctx context.Context, specialtyID *int64) ([]ListPublishedTreatmentsRow, error) {
@@ -166,6 +191,10 @@ func (q *Queries) ListPublishedTreatments(ctx context.Context, specialtyID *int6
 			&i.UpdatedAt,
 			&i.SpecialtySlug,
 			&i.SpecialtyName,
+			&i.ImageKey,
+			&i.ImageAlt,
+			&i.ImageWidth,
+			&i.ImageHeight,
 		); err != nil {
 			return nil, err
 		}
@@ -225,7 +254,7 @@ const publishTreatment = `-- name: PublishTreatment :one
 UPDATE treatments
 SET published_at = coalesce(published_at, now())
 WHERE id = $1
-RETURNING id, specialty_id, slug, name, summary, body_html, seo_title, seo_description, published_at, created_at, updated_at
+RETURNING id, specialty_id, slug, name, summary, body_html, seo_title, seo_description, published_at, created_at, updated_at, image_id
 `
 
 func (q *Queries) PublishTreatment(ctx context.Context, id int64) (Treatment, error) {
@@ -243,6 +272,7 @@ func (q *Queries) PublishTreatment(ctx context.Context, id int64) (Treatment, er
 		&i.PublishedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ImageID,
 	)
 	return i, err
 }
@@ -251,7 +281,7 @@ const unpublishTreatment = `-- name: UnpublishTreatment :one
 UPDATE treatments
 SET published_at = NULL
 WHERE id = $1
-RETURNING id, specialty_id, slug, name, summary, body_html, seo_title, seo_description, published_at, created_at, updated_at
+RETURNING id, specialty_id, slug, name, summary, body_html, seo_title, seo_description, published_at, created_at, updated_at, image_id
 `
 
 func (q *Queries) UnpublishTreatment(ctx context.Context, id int64) (Treatment, error) {
@@ -269,6 +299,7 @@ func (q *Queries) UnpublishTreatment(ctx context.Context, id int64) (Treatment, 
 		&i.PublishedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ImageID,
 	)
 	return i, err
 }
@@ -281,9 +312,10 @@ SET specialty_id = $1,
     summary = $4,
     body_html = $5,
     seo_title = $6,
-    seo_description = $7
-WHERE id = $8
-RETURNING id, specialty_id, slug, name, summary, body_html, seo_title, seo_description, published_at, created_at, updated_at
+    seo_description = $7,
+    image_id = $8
+WHERE id = $9
+RETURNING id, specialty_id, slug, name, summary, body_html, seo_title, seo_description, published_at, created_at, updated_at, image_id
 `
 
 type UpdateTreatmentParams struct {
@@ -294,6 +326,7 @@ type UpdateTreatmentParams struct {
 	BodyHTML       string
 	SEOTitle       string
 	SEODescription string
+	ImageID        *int64
 	ID             int64
 }
 
@@ -306,6 +339,7 @@ func (q *Queries) UpdateTreatment(ctx context.Context, arg UpdateTreatmentParams
 		arg.BodyHTML,
 		arg.SEOTitle,
 		arg.SEODescription,
+		arg.ImageID,
 		arg.ID,
 	)
 	var i Treatment
@@ -321,6 +355,7 @@ func (q *Queries) UpdateTreatment(ctx context.Context, arg UpdateTreatmentParams
 		&i.PublishedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ImageID,
 	)
 	return i, err
 }

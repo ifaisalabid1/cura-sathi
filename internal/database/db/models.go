@@ -201,6 +201,7 @@ type Article struct {
 	PublishedAt    *time.Time
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
+	ImageID        *int64
 }
 
 type ArticleTreatment struct {
@@ -235,6 +236,7 @@ type Doctor struct {
 	PublishedAt        *time.Time
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
+	ImageID            *int64
 }
 
 type DoctorHospital struct {
@@ -328,6 +330,7 @@ type Hospital struct {
 	PublishedAt     *time.Time
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
+	ImageID         *int64
 }
 
 type HospitalAccreditation struct {
@@ -363,6 +366,7 @@ type Page struct {
 	PublishedAt    *time.Time
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
+	ImageID        *int64
 }
 
 type PublicSlug struct {
@@ -403,6 +407,7 @@ type Specialty struct {
 	PublishedAt    *time.Time
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
+	ImageID        *int64
 }
 
 type Treatment struct {
@@ -417,6 +422,7 @@ type Treatment struct {
 	PublishedAt    *time.Time
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
+	ImageID        *int64
 }
 
 type User struct {

@@ -84,6 +84,28 @@ func (q *Queries) GetImage(ctx context.Context, id int64) (Image, error) {
 	return i, err
 }
 
+const isImageInText = `-- name: IsImageInText :one
+
+SELECT EXISTS (
+    SELECT 1 FROM specialties WHERE strpos(body_html, $1) > 0
+    UNION ALL SELECT 1 FROM treatments WHERE strpos(body_html, $1) > 0
+    UNION ALL SELECT 1 FROM hospitals WHERE strpos(body_html, $1) > 0
+    UNION ALL SELECT 1 FROM doctors WHERE strpos(body_html, $1) > 0
+    UNION ALL SELECT 1 FROM articles WHERE strpos(body_html, $1) > 0
+    UNION ALL SELECT 1 FROM pages WHERE strpos(body_html, $1) > 0
+    UNION ALL SELECT 1 FROM faqs WHERE strpos(answer_html, $1) > 0
+) AS in_text
+`
+
+// Images inside page text have no foreign key, so a delete checks every place
+// that can hold one.
+func (q *Queries) IsImageInText(ctx context.Context, key string) (bool, error) {
+	row := q.db.QueryRow(ctx, isImageInText, key)
+	var in_text bool
+	err := row.Scan(&in_text)
+	return in_text, err
+}
+
 const listImages = `-- name: ListImages :many
 SELECT id, key, alt, content_type, width, height, size_bytes, created_at, updated_at, count(*) OVER () AS total
 FROM images

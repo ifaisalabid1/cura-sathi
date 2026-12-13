@@ -11,9 +11,9 @@ import (
 )
 
 const createPage = `-- name: CreatePage :one
-INSERT INTO pages (slug, name, summary, body_html, seo_title, seo_description)
-VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, slug, name, summary, body_html, seo_title, seo_description, published_at, created_at, updated_at
+INSERT INTO pages (slug, name, summary, body_html, seo_title, seo_description, image_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+RETURNING id, slug, name, summary, body_html, seo_title, seo_description, published_at, created_at, updated_at, image_id
 `
 
 type CreatePageParams struct {
@@ -23,6 +23,7 @@ type CreatePageParams struct {
 	BodyHTML       string
 	SEOTitle       string
 	SEODescription string
+	ImageID        *int64
 }
 
 func (q *Queries) CreatePage(ctx context.Context, arg CreatePageParams) (Page, error) {
@@ -33,6 +34,7 @@ func (q *Queries) CreatePage(ctx context.Context, arg CreatePageParams) (Page, e
 		arg.BodyHTML,
 		arg.SEOTitle,
 		arg.SEODescription,
+		arg.ImageID,
 	)
 	var i Page
 	err := row.Scan(
@@ -46,6 +48,7 @@ func (q *Queries) CreatePage(ctx context.Context, arg CreatePageParams) (Page, e
 		&i.PublishedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ImageID,
 	)
 	return i, err
 }
@@ -64,7 +67,7 @@ func (q *Queries) DeletePage(ctx context.Context, id int64) (int64, error) {
 }
 
 const getPage = `-- name: GetPage :one
-SELECT id, slug, name, summary, body_html, seo_title, seo_description, published_at, created_at, updated_at FROM pages
+SELECT id, slug, name, summary, body_html, seo_title, seo_description, published_at, created_at, updated_at, image_id FROM pages
 WHERE id = $1
 `
 
@@ -82,32 +85,49 @@ func (q *Queries) GetPage(ctx context.Context, id int64) (Page, error) {
 		&i.PublishedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ImageID,
 	)
 	return i, err
 }
 
 const getPublishedPageBySlug = `-- name: GetPublishedPageBySlug :one
-SELECT p.id, p.slug, p.name, p.summary, p.body_html, p.seo_title, p.seo_description, p.published_at, p.created_at, p.updated_at
+SELECT
+    p.id, p.slug, p.name, p.summary, p.body_html, p.seo_title, p.seo_description, p.published_at, p.created_at, p.updated_at, p.image_id,
+    img.key AS image_key, img.alt AS image_alt, img.width AS image_width, img.height AS image_height
 FROM public_slugs ps
 JOIN pages p ON p.id = ps.record_id
+LEFT JOIN images img ON img.id = p.image_id
 WHERE ps.kind = 'pages' AND ps.slug = $1
   AND p.published_at IS NOT NULL
 `
 
-func (q *Queries) GetPublishedPageBySlug(ctx context.Context, slug string) (Page, error) {
+type GetPublishedPageBySlugRow struct {
+	Page        Page
+	ImageKey    *string
+	ImageAlt    *string
+	ImageWidth  *int32
+	ImageHeight *int32
+}
+
+func (q *Queries) GetPublishedPageBySlug(ctx context.Context, slug string) (GetPublishedPageBySlugRow, error) {
 	row := q.db.QueryRow(ctx, getPublishedPageBySlug, slug)
-	var i Page
+	var i GetPublishedPageBySlugRow
 	err := row.Scan(
-		&i.ID,
-		&i.Slug,
-		&i.Name,
-		&i.Summary,
-		&i.BodyHTML,
-		&i.SEOTitle,
-		&i.SEODescription,
-		&i.PublishedAt,
-		&i.CreatedAt,
-		&i.UpdatedAt,
+		&i.Page.ID,
+		&i.Page.Slug,
+		&i.Page.Name,
+		&i.Page.Summary,
+		&i.Page.BodyHTML,
+		&i.Page.SEOTitle,
+		&i.Page.SEODescription,
+		&i.Page.PublishedAt,
+		&i.Page.CreatedAt,
+		&i.Page.UpdatedAt,
+		&i.Page.ImageID,
+		&i.ImageKey,
+		&i.ImageAlt,
+		&i.ImageWidth,
+		&i.ImageHeight,
 	)
 	return i, err
 }
@@ -195,7 +215,7 @@ const publishPage = `-- name: PublishPage :one
 UPDATE pages
 SET published_at = coalesce(published_at, now())
 WHERE id = $1
-RETURNING id, slug, name, summary, body_html, seo_title, seo_description, published_at, created_at, updated_at
+RETURNING id, slug, name, summary, body_html, seo_title, seo_description, published_at, created_at, updated_at, image_id
 `
 
 func (q *Queries) PublishPage(ctx context.Context, id int64) (Page, error) {
@@ -212,6 +232,7 @@ func (q *Queries) PublishPage(ctx context.Context, id int64) (Page, error) {
 		&i.PublishedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ImageID,
 	)
 	return i, err
 }
@@ -220,7 +241,7 @@ const unpublishPage = `-- name: UnpublishPage :one
 UPDATE pages
 SET published_at = NULL
 WHERE id = $1
-RETURNING id, slug, name, summary, body_html, seo_title, seo_description, published_at, created_at, updated_at
+RETURNING id, slug, name, summary, body_html, seo_title, seo_description, published_at, created_at, updated_at, image_id
 `
 
 func (q *Queries) UnpublishPage(ctx context.Context, id int64) (Page, error) {
@@ -237,6 +258,7 @@ func (q *Queries) UnpublishPage(ctx context.Context, id int64) (Page, error) {
 		&i.PublishedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ImageID,
 	)
 	return i, err
 }
@@ -248,9 +270,10 @@ SET slug = $1,
     summary = $3,
     body_html = $4,
     seo_title = $5,
-    seo_description = $6
-WHERE id = $7
-RETURNING id, slug, name, summary, body_html, seo_title, seo_description, published_at, created_at, updated_at
+    seo_description = $6,
+    image_id = $7
+WHERE id = $8
+RETURNING id, slug, name, summary, body_html, seo_title, seo_description, published_at, created_at, updated_at, image_id
 `
 
 type UpdatePageParams struct {
@@ -260,6 +283,7 @@ type UpdatePageParams struct {
 	BodyHTML       string
 	SEOTitle       string
 	SEODescription string
+	ImageID        *int64
 	ID             int64
 }
 
@@ -271,6 +295,7 @@ func (q *Queries) UpdatePage(ctx context.Context, arg UpdatePageParams) (Page, e
 		arg.BodyHTML,
 		arg.SEOTitle,
 		arg.SEODescription,
+		arg.ImageID,
 		arg.ID,
 	)
 	var i Page
@@ -285,6 +310,7 @@ func (q *Queries) UpdatePage(ctx context.Context, arg UpdatePageParams) (Page, e
 		&i.PublishedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ImageID,
 	)
 	return i, err
 }

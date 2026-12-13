@@ -77,6 +77,7 @@ func (s *Service) CreateArticle(ctx context.Context, in ArticleInput) (db.Articl
 			BodyHTML:       in.BodyHTML,
 			SEOTitle:       in.SEOTitle,
 			SEODescription: in.SEODescription,
+			ImageID:        in.ImageID,
 			ReviewerID:     in.ReviewerID,
 			ReviewedOn:     in.ReviewedOn,
 		})
@@ -113,6 +114,7 @@ func (s *Service) UpdateArticle(ctx context.Context, id int64, in ArticleInput) 
 			BodyHTML:       in.BodyHTML,
 			SEOTitle:       in.SEOTitle,
 			SEODescription: in.SEODescription,
+			ImageID:        in.ImageID,
 			ReviewerID:     in.ReviewerID,
 			ReviewedOn:     in.ReviewedOn,
 		})

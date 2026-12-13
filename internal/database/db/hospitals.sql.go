@@ -63,13 +63,13 @@ func (q *Queries) ClearHospitalTreatments(ctx context.Context, hospitalID int64)
 const createHospital = `-- name: CreateHospital :one
 INSERT INTO hospitals (
     city_id, slug, name, summary, body_html, seo_title, seo_description,
-    address, established_year, bed_count
+    address, established_year, bed_count, image_id
 )
 VALUES (
     $1, $2, $3, $4, $5, $6, $7,
-    $8, $9, $10
+    $8, $9, $10, $11
 )
-RETURNING id, city_id, slug, name, summary, body_html, seo_title, seo_description, address, established_year, bed_count, published_at, created_at, updated_at
+RETURNING id, city_id, slug, name, summary, body_html, seo_title, seo_description, address, established_year, bed_count, published_at, created_at, updated_at, image_id
 `
 
 type CreateHospitalParams struct {
@@ -83,6 +83,7 @@ type CreateHospitalParams struct {
 	Address         string
 	EstablishedYear *int32
 	BedCount        *int32
+	ImageID         *int64
 }
 
 func (q *Queries) CreateHospital(ctx context.Context, arg CreateHospitalParams) (Hospital, error) {
@@ -97,6 +98,7 @@ func (q *Queries) CreateHospital(ctx context.Context, arg CreateHospitalParams) 
 		arg.Address,
 		arg.EstablishedYear,
 		arg.BedCount,
+		arg.ImageID,
 	)
 	var i Hospital
 	err := row.Scan(
@@ -114,6 +116,7 @@ func (q *Queries) CreateHospital(ctx context.Context, arg CreateHospitalParams) 
 		&i.PublishedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ImageID,
 	)
 	return i, err
 }
@@ -132,7 +135,7 @@ func (q *Queries) DeleteHospital(ctx context.Context, id int64) (int64, error) {
 }
 
 const getHospital = `-- name: GetHospital :one
-SELECT h.id, h.city_id, h.slug, h.name, h.summary, h.body_html, h.seo_title, h.seo_description, h.address, h.established_year, h.bed_count, h.published_at, h.created_at, h.updated_at, c.id, c.slug, c.name, c.state, c.created_at, c.updated_at
+SELECT h.id, h.city_id, h.slug, h.name, h.summary, h.body_html, h.seo_title, h.seo_description, h.address, h.established_year, h.bed_count, h.published_at, h.created_at, h.updated_at, h.image_id, c.id, c.slug, c.name, c.state, c.created_at, c.updated_at
 FROM hospitals h
 JOIN cities c ON c.id = h.city_id
 WHERE h.id = $1
@@ -161,6 +164,7 @@ func (q *Queries) GetHospital(ctx context.Context, id int64) (GetHospitalRow, er
 		&i.Hospital.PublishedAt,
 		&i.Hospital.CreatedAt,
 		&i.Hospital.UpdatedAt,
+		&i.Hospital.ImageID,
 		&i.City.ID,
 		&i.City.Slug,
 		&i.City.Name,
@@ -172,17 +176,24 @@ func (q *Queries) GetHospital(ctx context.Context, id int64) (GetHospitalRow, er
 }
 
 const getPublishedHospitalBySlug = `-- name: GetPublishedHospitalBySlug :one
-SELECT h.id, h.city_id, h.slug, h.name, h.summary, h.body_html, h.seo_title, h.seo_description, h.address, h.established_year, h.bed_count, h.published_at, h.created_at, h.updated_at, c.id, c.slug, c.name, c.state, c.created_at, c.updated_at
+SELECT
+    h.id, h.city_id, h.slug, h.name, h.summary, h.body_html, h.seo_title, h.seo_description, h.address, h.established_year, h.bed_count, h.published_at, h.created_at, h.updated_at, h.image_id, c.id, c.slug, c.name, c.state, c.created_at, c.updated_at,
+    img.key AS image_key, img.alt AS image_alt, img.width AS image_width, img.height AS image_height
 FROM public_slugs ps
 JOIN hospitals h ON h.id = ps.record_id
 JOIN cities c ON c.id = h.city_id
+LEFT JOIN images img ON img.id = h.image_id
 WHERE ps.kind = 'hospitals' AND ps.slug = $1
   AND h.published_at IS NOT NULL
 `
 
 type GetPublishedHospitalBySlugRow struct {
-	Hospital Hospital
-	City     City
+	Hospital    Hospital
+	City        City
+	ImageKey    *string
+	ImageAlt    *string
+	ImageWidth  *int32
+	ImageHeight *int32
 }
 
 func (q *Queries) GetPublishedHospitalBySlug(ctx context.Context, slug string) (GetPublishedHospitalBySlugRow, error) {
@@ -203,12 +214,17 @@ func (q *Queries) GetPublishedHospitalBySlug(ctx context.Context, slug string) (
 		&i.Hospital.PublishedAt,
 		&i.Hospital.CreatedAt,
 		&i.Hospital.UpdatedAt,
+		&i.Hospital.ImageID,
 		&i.City.ID,
 		&i.City.Slug,
 		&i.City.Name,
 		&i.City.State,
 		&i.City.CreatedAt,
 		&i.City.UpdatedAt,
+		&i.ImageKey,
+		&i.ImageAlt,
+		&i.ImageWidth,
+		&i.ImageHeight,
 	)
 	return i, err
 }
@@ -353,9 +369,11 @@ SELECT
         JOIN accreditations a ON a.id = ha.accreditation_id
         WHERE ha.hospital_id = h.id
         ORDER BY a.name
-    )::text[] AS accreditations
+    )::text[] AS accreditations,
+    img.key AS image_key, img.alt AS image_alt, img.width AS image_width, img.height AS image_height
 FROM hospitals h
 JOIN cities c ON c.id = h.city_id
+LEFT JOIN images img ON img.id = h.image_id
 WHERE h.published_at IS NOT NULL
   AND ($1::bigint IS NULL OR h.city_id = $1)
   AND ($2::bigint IS NULL OR EXISTS (
@@ -382,6 +400,10 @@ type ListPublishedHospitalsRow struct {
 	CitySlug        string
 	CityName        string
 	Accreditations  []string
+	ImageKey        *string
+	ImageAlt        *string
+	ImageWidth      *int32
+	ImageHeight     *int32
 }
 
 func (q *Queries) ListPublishedHospitals(ctx context.Context, arg ListPublishedHospitalsParams) ([]ListPublishedHospitalsRow, error) {
@@ -404,6 +426,10 @@ func (q *Queries) ListPublishedHospitals(ctx context.Context, arg ListPublishedH
 			&i.CitySlug,
 			&i.CityName,
 			&i.Accreditations,
+			&i.ImageKey,
+			&i.ImageAlt,
+			&i.ImageWidth,
+			&i.ImageHeight,
 		); err != nil {
 			return nil, err
 		}
@@ -419,7 +445,7 @@ const publishHospital = `-- name: PublishHospital :one
 UPDATE hospitals
 SET published_at = coalesce(published_at, now())
 WHERE id = $1
-RETURNING id, city_id, slug, name, summary, body_html, seo_title, seo_description, address, established_year, bed_count, published_at, created_at, updated_at
+RETURNING id, city_id, slug, name, summary, body_html, seo_title, seo_description, address, established_year, bed_count, published_at, created_at, updated_at, image_id
 `
 
 func (q *Queries) PublishHospital(ctx context.Context, id int64) (Hospital, error) {
@@ -440,6 +466,7 @@ func (q *Queries) PublishHospital(ctx context.Context, id int64) (Hospital, erro
 		&i.PublishedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ImageID,
 	)
 	return i, err
 }
@@ -448,7 +475,7 @@ const unpublishHospital = `-- name: UnpublishHospital :one
 UPDATE hospitals
 SET published_at = NULL
 WHERE id = $1
-RETURNING id, city_id, slug, name, summary, body_html, seo_title, seo_description, address, established_year, bed_count, published_at, created_at, updated_at
+RETURNING id, city_id, slug, name, summary, body_html, seo_title, seo_description, address, established_year, bed_count, published_at, created_at, updated_at, image_id
 `
 
 func (q *Queries) UnpublishHospital(ctx context.Context, id int64) (Hospital, error) {
@@ -469,6 +496,7 @@ func (q *Queries) UnpublishHospital(ctx context.Context, id int64) (Hospital, er
 		&i.PublishedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ImageID,
 	)
 	return i, err
 }
@@ -484,9 +512,10 @@ SET city_id = $1,
     seo_description = $7,
     address = $8,
     established_year = $9,
-    bed_count = $10
-WHERE id = $11
-RETURNING id, city_id, slug, name, summary, body_html, seo_title, seo_description, address, established_year, bed_count, published_at, created_at, updated_at
+    bed_count = $10,
+    image_id = $11
+WHERE id = $12
+RETURNING id, city_id, slug, name, summary, body_html, seo_title, seo_description, address, established_year, bed_count, published_at, created_at, updated_at, image_id
 `
 
 type UpdateHospitalParams struct {
@@ -500,6 +529,7 @@ type UpdateHospitalParams struct {
 	Address         string
 	EstablishedYear *int32
 	BedCount        *int32
+	ImageID         *int64
 	ID              int64
 }
 
@@ -515,6 +545,7 @@ func (q *Queries) UpdateHospital(ctx context.Context, arg UpdateHospitalParams) 
 		arg.Address,
 		arg.EstablishedYear,
 		arg.BedCount,
+		arg.ImageID,
 		arg.ID,
 	)
 	var i Hospital
@@ -533,6 +564,7 @@ func (q *Queries) UpdateHospital(ctx context.Context, arg UpdateHospitalParams) 
 		&i.PublishedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ImageID,
 	)
 	return i, err
 }

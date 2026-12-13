@@ -46,11 +46,20 @@ func (in HospitalInput) clean() (HospitalInput, error) {
 	return in, errs.Err()
 }
 
-// Hospital is a hospital with everything its page shows.
+// Hospital is a hospital with everything staff see when editing it.
 type Hospital struct {
 	db.Hospital
 
 	City           db.City
+	Accreditations []db.Accreditation
+	Treatments     []db.ListHospitalTreatmentsRow
+}
+
+// PublicHospital is a published hospital with its city, cover image and public
+// treatments.
+type PublicHospital struct {
+	db.GetPublishedHospitalBySlugRow
+
 	Accreditations []db.Accreditation
 	Treatments     []db.ListHospitalTreatmentsRow
 }
@@ -79,6 +88,7 @@ func (s *Service) CreateHospital(ctx context.Context, in HospitalInput) (db.Hosp
 			BodyHTML:        in.BodyHTML,
 			SEOTitle:        in.SEOTitle,
 			SEODescription:  in.SEODescription,
+			ImageID:         in.ImageID,
 			Address:         in.Address,
 			EstablishedYear: in.EstablishedYear,
 			BedCount:        in.BedCount,
@@ -117,6 +127,7 @@ func (s *Service) UpdateHospital(ctx context.Context, id int64, in HospitalInput
 			BodyHTML:        in.BodyHTML,
 			SEOTitle:        in.SEOTitle,
 			SEODescription:  in.SEODescription,
+			ImageID:         in.ImageID,
 			Address:         in.Address,
 			EstablishedYear: in.EstablishedYear,
 			BedCount:        in.BedCount,
@@ -195,41 +206,57 @@ func (s *Service) Hospital(ctx context.Context, id int64) (Hospital, error) {
 		return Hospital{}, fmt.Errorf("get hospital %d: %w", id, database.TranslateError(err))
 	}
 
-	return s.withLinks(ctx, row.Hospital, row.City, true)
+	accreditations, treatments, err := s.hospitalLinks(ctx, id, true)
+	if err != nil {
+		return Hospital{}, err
+	}
+
+	return Hospital{
+		Hospital:       row.Hospital,
+		City:           row.City,
+		Accreditations: accreditations,
+		Treatments:     treatments,
+	}, nil
 }
 
 // PublishedHospital returns a public hospital, with its public treatments, by
 // its current or a former slug. Redirect when the returned Slug differs from the
 // one asked for.
-func (s *Service) PublishedHospital(ctx context.Context, slug string) (Hospital, error) {
+func (s *Service) PublishedHospital(ctx context.Context, slug string) (PublicHospital, error) {
 	row, err := s.queries.GetPublishedHospitalBySlug(ctx, slug)
 	if err != nil {
-		return Hospital{}, fmt.Errorf("get published hospital %q: %w", slug, database.TranslateError(err))
+		return PublicHospital{}, fmt.Errorf("get published hospital %q: %w", slug, database.TranslateError(err))
 	}
 
-	return s.withLinks(ctx, row.Hospital, row.City, false)
+	accreditations, treatments, err := s.hospitalLinks(ctx, row.Hospital.ID, false)
+	if err != nil {
+		return PublicHospital{}, err
+	}
+
+	return PublicHospital{
+		GetPublishedHospitalBySlugRow: row,
+		Accreditations:                accreditations,
+		Treatments:                    treatments,
+	}, nil
 }
 
-func (s *Service) withLinks(ctx context.Context, h db.Hospital, city db.City, includeDrafts bool) (Hospital, error) {
-	accreditations, err := s.queries.ListHospitalAccreditations(ctx, h.ID)
+func (s *Service) hospitalLinks(
+	ctx context.Context, id int64, includeDrafts bool,
+) ([]db.Accreditation, []db.ListHospitalTreatmentsRow, error) {
+	accreditations, err := s.queries.ListHospitalAccreditations(ctx, id)
 	if err != nil {
-		return Hospital{}, fmt.Errorf("list accreditations of hospital %d: %w", h.ID, err)
+		return nil, nil, fmt.Errorf("list accreditations of hospital %d: %w", id, err)
 	}
 
 	treatments, err := s.queries.ListHospitalTreatments(ctx, db.ListHospitalTreatmentsParams{
-		HospitalID:    h.ID,
+		HospitalID:    id,
 		IncludeDrafts: includeDrafts,
 	})
 	if err != nil {
-		return Hospital{}, fmt.Errorf("list treatments of hospital %d: %w", h.ID, err)
+		return nil, nil, fmt.Errorf("list treatments of hospital %d: %w", id, err)
 	}
 
-	return Hospital{
-		Hospital:       h,
-		City:           city,
-		Accreditations: accreditations,
-		Treatments:     treatments,
-	}, nil
+	return accreditations, treatments, nil
 }
 
 // Hospitals lists every hospital, including drafts.

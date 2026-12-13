@@ -43,6 +43,7 @@ func (s *Service) CreateTreatment(ctx context.Context, in TreatmentInput) (db.Tr
 		BodyHTML:       in.BodyHTML,
 		SEOTitle:       in.SEOTitle,
 		SEODescription: in.SEODescription,
+		ImageID:        in.ImageID,
 	})
 	if err != nil {
 		return db.Treatment{}, fmt.Errorf("create treatment: %w", database.TranslateError(err))
@@ -67,6 +68,7 @@ func (s *Service) UpdateTreatment(ctx context.Context, id int64, in TreatmentInp
 		BodyHTML:       in.BodyHTML,
 		SEOTitle:       in.SEOTitle,
 		SEODescription: in.SEODescription,
+		ImageID:        in.ImageID,
 	})
 	if err != nil {
 		return db.Treatment{}, fmt.Errorf("update treatment %d: %w", id, database.TranslateError(err))

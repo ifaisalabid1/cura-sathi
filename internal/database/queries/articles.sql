@@ -1,9 +1,9 @@
 -- name: CreateArticle :one
 INSERT INTO articles (
-    slug, name, summary, body_html, seo_title, seo_description, reviewer_id, reviewed_on
+    slug, name, summary, body_html, seo_title, seo_description, reviewer_id, reviewed_on, image_id
 )
 VALUES (
-    @slug, @name, @summary, @body_html, @seo_title, @seo_description, @reviewer_id, @reviewed_on
+    @slug, @name, @summary, @body_html, @seo_title, @seo_description, @reviewer_id, @reviewed_on, @image_id
 )
 RETURNING *;
 
@@ -16,7 +16,8 @@ SET slug = @slug,
     seo_title = @seo_title,
     seo_description = @seo_description,
     reviewer_id = @reviewer_id,
-    reviewed_on = @reviewed_on
+    reviewed_on = @reviewed_on,
+    image_id = @image_id
 WHERE id = @id
 RETURNING *;
 
@@ -54,9 +55,11 @@ SELECT
     d.slug AS reviewer_slug,
     d.name AS reviewer_name,
     d.job_title AS reviewer_job_title,
-    d.qualifications AS reviewer_qualifications
+    d.qualifications AS reviewer_qualifications,
+    img.key AS image_key, img.alt AS image_alt, img.width AS image_width, img.height AS image_height
 FROM public_slugs ps
 JOIN articles a ON a.id = ps.record_id
+LEFT JOIN images img ON img.id = a.image_id
 LEFT JOIN doctors d
     ON d.id = a.reviewer_id
     AND d.published_at IS NOT NULL
@@ -69,8 +72,11 @@ WHERE ps.kind = 'articles' AND ps.slug = @slug
   AND a.published_at IS NOT NULL;
 
 -- name: ListPublishedArticles :many
-SELECT a.id, a.slug, a.name, a.summary, a.published_at::timestamptz AS published_at, a.updated_at
+SELECT
+    a.id, a.slug, a.name, a.summary, a.published_at::timestamptz AS published_at, a.updated_at,
+    img.key AS image_key, img.alt AS image_alt, img.width AS image_width, img.height AS image_height
 FROM articles a
+LEFT JOIN images img ON img.id = a.image_id
 WHERE a.published_at IS NOT NULL
   AND (sqlc.narg(treatment_id)::bigint IS NULL OR EXISTS (
         SELECT 1

@@ -51,6 +51,8 @@ func TranslateError(err error) error {
 		return validation.Errors{"treatment_id": "does not exist"}
 	case constraint == "faqs_hospital_id_fkey":
 		return validation.Errors{"hospital_id": "does not exist"}
+	case strings.HasSuffix(constraint, "_image_id_fkey"):
+		return validation.Errors{"image_id": "does not exist"}
 	case strings.HasSuffix(constraint, "_specialty_id_fkey"):
 		return validation.Errors{"specialty_id": "does not exist"}
 	case constraint == "hospitals_city_id_fkey":

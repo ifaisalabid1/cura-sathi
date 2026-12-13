@@ -1,11 +1,11 @@
 -- name: CreateHospital :one
 INSERT INTO hospitals (
     city_id, slug, name, summary, body_html, seo_title, seo_description,
-    address, established_year, bed_count
+    address, established_year, bed_count, image_id
 )
 VALUES (
     @city_id, @slug, @name, @summary, @body_html, @seo_title, @seo_description,
-    @address, @established_year, @bed_count
+    @address, @established_year, @bed_count, @image_id
 )
 RETURNING *;
 
@@ -20,7 +20,8 @@ SET city_id = @city_id,
     seo_description = @seo_description,
     address = @address,
     established_year = @established_year,
-    bed_count = @bed_count
+    bed_count = @bed_count,
+    image_id = @image_id
 WHERE id = @id
 RETURNING *;
 
@@ -53,10 +54,13 @@ JOIN cities c ON c.id = h.city_id
 ORDER BY h.name, c.name;
 
 -- name: GetPublishedHospitalBySlug :one
-SELECT sqlc.embed(h), sqlc.embed(c)
+SELECT
+    sqlc.embed(h), sqlc.embed(c),
+    img.key AS image_key, img.alt AS image_alt, img.width AS image_width, img.height AS image_height
 FROM public_slugs ps
 JOIN hospitals h ON h.id = ps.record_id
 JOIN cities c ON c.id = h.city_id
+LEFT JOIN images img ON img.id = h.image_id
 WHERE ps.kind = 'hospitals' AND ps.slug = @slug
   AND h.published_at IS NOT NULL;
 
@@ -71,9 +75,11 @@ SELECT
         JOIN accreditations a ON a.id = ha.accreditation_id
         WHERE ha.hospital_id = h.id
         ORDER BY a.name
-    )::text[] AS accreditations
+    )::text[] AS accreditations,
+    img.key AS image_key, img.alt AS image_alt, img.width AS image_width, img.height AS image_height
 FROM hospitals h
 JOIN cities c ON c.id = h.city_id
+LEFT JOIN images img ON img.id = h.image_id
 WHERE h.published_at IS NOT NULL
   AND (sqlc.narg(city_id)::bigint IS NULL OR h.city_id = sqlc.narg(city_id))
   AND (sqlc.narg(treatment_id)::bigint IS NULL OR EXISTS (

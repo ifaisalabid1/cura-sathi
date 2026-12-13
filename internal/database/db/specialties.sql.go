@@ -11,9 +11,9 @@ import (
 )
 
 const createSpecialty = `-- name: CreateSpecialty :one
-INSERT INTO specialties (slug, name, summary, body_html, seo_title, seo_description)
-VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, slug, name, summary, body_html, seo_title, seo_description, published_at, created_at, updated_at
+INSERT INTO specialties (slug, name, summary, body_html, seo_title, seo_description, image_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+RETURNING id, slug, name, summary, body_html, seo_title, seo_description, published_at, created_at, updated_at, image_id
 `
 
 type CreateSpecialtyParams struct {
@@ -23,6 +23,7 @@ type CreateSpecialtyParams struct {
 	BodyHTML       string
 	SEOTitle       string
 	SEODescription string
+	ImageID        *int64
 }
 
 func (q *Queries) CreateSpecialty(ctx context.Context, arg CreateSpecialtyParams) (Specialty, error) {
@@ -33,6 +34,7 @@ func (q *Queries) CreateSpecialty(ctx context.Context, arg CreateSpecialtyParams
 		arg.BodyHTML,
 		arg.SEOTitle,
 		arg.SEODescription,
+		arg.ImageID,
 	)
 	var i Specialty
 	err := row.Scan(
@@ -46,6 +48,7 @@ func (q *Queries) CreateSpecialty(ctx context.Context, arg CreateSpecialtyParams
 		&i.PublishedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ImageID,
 	)
 	return i, err
 }
@@ -64,33 +67,51 @@ func (q *Queries) DeleteSpecialty(ctx context.Context, id int64) (int64, error) 
 }
 
 const getPublishedSpecialtyBySlug = `-- name: GetPublishedSpecialtyBySlug :one
-SELECT s.id, s.slug, s.name, s.summary, s.body_html, s.seo_title, s.seo_description, s.published_at, s.created_at, s.updated_at
+
+SELECT
+    s.id, s.slug, s.name, s.summary, s.body_html, s.seo_title, s.seo_description, s.published_at, s.created_at, s.updated_at, s.image_id,
+    img.key AS image_key, img.alt AS image_alt, img.width AS image_width, img.height AS image_height
 FROM public_slugs ps
 JOIN specialties s ON s.id = ps.record_id
+LEFT JOIN images img ON img.id = s.image_id
 WHERE ps.kind = 'specialties' AND ps.slug = $1
   AND s.published_at IS NOT NULL
 `
 
-func (q *Queries) GetPublishedSpecialtyBySlug(ctx context.Context, slug string) (Specialty, error) {
+type GetPublishedSpecialtyBySlugRow struct {
+	Specialty   Specialty
+	ImageKey    *string
+	ImageAlt    *string
+	ImageWidth  *int32
+	ImageHeight *int32
+}
+
+// The image columns are NULL when a page has no cover image.
+func (q *Queries) GetPublishedSpecialtyBySlug(ctx context.Context, slug string) (GetPublishedSpecialtyBySlugRow, error) {
 	row := q.db.QueryRow(ctx, getPublishedSpecialtyBySlug, slug)
-	var i Specialty
+	var i GetPublishedSpecialtyBySlugRow
 	err := row.Scan(
-		&i.ID,
-		&i.Slug,
-		&i.Name,
-		&i.Summary,
-		&i.BodyHTML,
-		&i.SEOTitle,
-		&i.SEODescription,
-		&i.PublishedAt,
-		&i.CreatedAt,
-		&i.UpdatedAt,
+		&i.Specialty.ID,
+		&i.Specialty.Slug,
+		&i.Specialty.Name,
+		&i.Specialty.Summary,
+		&i.Specialty.BodyHTML,
+		&i.Specialty.SEOTitle,
+		&i.Specialty.SEODescription,
+		&i.Specialty.PublishedAt,
+		&i.Specialty.CreatedAt,
+		&i.Specialty.UpdatedAt,
+		&i.Specialty.ImageID,
+		&i.ImageKey,
+		&i.ImageAlt,
+		&i.ImageWidth,
+		&i.ImageHeight,
 	)
 	return i, err
 }
 
 const getSpecialty = `-- name: GetSpecialty :one
-SELECT id, slug, name, summary, body_html, seo_title, seo_description, published_at, created_at, updated_at FROM specialties
+SELECT id, slug, name, summary, body_html, seo_title, seo_description, published_at, created_at, updated_at, image_id FROM specialties
 WHERE id = $1
 `
 
@@ -108,23 +129,31 @@ func (q *Queries) GetSpecialty(ctx context.Context, id int64) (Specialty, error)
 		&i.PublishedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ImageID,
 	)
 	return i, err
 }
 
 const listPublishedSpecialties = `-- name: ListPublishedSpecialties :many
-SELECT id, slug, name, summary, updated_at
-FROM specialties
-WHERE published_at IS NOT NULL
-ORDER BY name
+SELECT
+    s.id, s.slug, s.name, s.summary, s.updated_at,
+    img.key AS image_key, img.alt AS image_alt, img.width AS image_width, img.height AS image_height
+FROM specialties s
+LEFT JOIN images img ON img.id = s.image_id
+WHERE s.published_at IS NOT NULL
+ORDER BY s.name
 `
 
 type ListPublishedSpecialtiesRow struct {
-	ID        int64
-	Slug      string
-	Name      string
-	Summary   string
-	UpdatedAt time.Time
+	ID          int64
+	Slug        string
+	Name        string
+	Summary     string
+	UpdatedAt   time.Time
+	ImageKey    *string
+	ImageAlt    *string
+	ImageWidth  *int32
+	ImageHeight *int32
 }
 
 func (q *Queries) ListPublishedSpecialties(ctx context.Context) ([]ListPublishedSpecialtiesRow, error) {
@@ -142,6 +171,10 @@ func (q *Queries) ListPublishedSpecialties(ctx context.Context) ([]ListPublished
 			&i.Name,
 			&i.Summary,
 			&i.UpdatedAt,
+			&i.ImageKey,
+			&i.ImageAlt,
+			&i.ImageWidth,
+			&i.ImageHeight,
 		); err != nil {
 			return nil, err
 		}
@@ -197,7 +230,7 @@ const publishSpecialty = `-- name: PublishSpecialty :one
 UPDATE specialties
 SET published_at = coalesce(published_at, now())
 WHERE id = $1
-RETURNING id, slug, name, summary, body_html, seo_title, seo_description, published_at, created_at, updated_at
+RETURNING id, slug, name, summary, body_html, seo_title, seo_description, published_at, created_at, updated_at, image_id
 `
 
 func (q *Queries) PublishSpecialty(ctx context.Context, id int64) (Specialty, error) {
@@ -214,6 +247,7 @@ func (q *Queries) PublishSpecialty(ctx context.Context, id int64) (Specialty, er
 		&i.PublishedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ImageID,
 	)
 	return i, err
 }
@@ -222,7 +256,7 @@ const unpublishSpecialty = `-- name: UnpublishSpecialty :one
 UPDATE specialties
 SET published_at = NULL
 WHERE id = $1
-RETURNING id, slug, name, summary, body_html, seo_title, seo_description, published_at, created_at, updated_at
+RETURNING id, slug, name, summary, body_html, seo_title, seo_description, published_at, created_at, updated_at, image_id
 `
 
 func (q *Queries) UnpublishSpecialty(ctx context.Context, id int64) (Specialty, error) {
@@ -239,6 +273,7 @@ func (q *Queries) UnpublishSpecialty(ctx context.Context, id int64) (Specialty, 
 		&i.PublishedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ImageID,
 	)
 	return i, err
 }
@@ -250,9 +285,10 @@ SET slug = $1,
     summary = $3,
     body_html = $4,
     seo_title = $5,
-    seo_description = $6
-WHERE id = $7
-RETURNING id, slug, name, summary, body_html, seo_title, seo_description, published_at, created_at, updated_at
+    seo_description = $6,
+    image_id = $7
+WHERE id = $8
+RETURNING id, slug, name, summary, body_html, seo_title, seo_description, published_at, created_at, updated_at, image_id
 `
 
 type UpdateSpecialtyParams struct {
@@ -262,6 +298,7 @@ type UpdateSpecialtyParams struct {
 	BodyHTML       string
 	SEOTitle       string
 	SEODescription string
+	ImageID        *int64
 	ID             int64
 }
 
@@ -273,6 +310,7 @@ func (q *Queries) UpdateSpecialty(ctx context.Context, arg UpdateSpecialtyParams
 		arg.BodyHTML,
 		arg.SEOTitle,
 		arg.SEODescription,
+		arg.ImageID,
 		arg.ID,
 	)
 	var i Specialty
@@ -287,6 +325,7 @@ func (q *Queries) UpdateSpecialty(ctx context.Context, arg UpdateSpecialtyParams
 		&i.PublishedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ImageID,
 	)
 	return i, err
 }

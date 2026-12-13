@@ -63,13 +63,13 @@ func (q *Queries) ClearDoctorTreatments(ctx context.Context, doctorID int64) err
 const createDoctor = `-- name: CreateDoctor :one
 INSERT INTO doctors (
     specialty_id, slug, name, summary, body_html, seo_title, seo_description,
-    job_title, qualifications, languages, practising_since, registration_number
+    job_title, qualifications, languages, practising_since, registration_number, image_id
 )
 VALUES (
     $1, $2, $3, $4, $5, $6, $7,
-    $8, $9, $10, $11, $12
+    $8, $9, $10, $11, $12, $13
 )
-RETURNING id, specialty_id, slug, name, summary, body_html, seo_title, seo_description, job_title, qualifications, languages, practising_since, registration_number, published_at, created_at, updated_at
+RETURNING id, specialty_id, slug, name, summary, body_html, seo_title, seo_description, job_title, qualifications, languages, practising_since, registration_number, published_at, created_at, updated_at, image_id
 `
 
 type CreateDoctorParams struct {
@@ -85,6 +85,7 @@ type CreateDoctorParams struct {
 	Languages          []string
 	PractisingSince    *int32
 	RegistrationNumber string
+	ImageID            *int64
 }
 
 func (q *Queries) CreateDoctor(ctx context.Context, arg CreateDoctorParams) (Doctor, error) {
@@ -101,6 +102,7 @@ func (q *Queries) CreateDoctor(ctx context.Context, arg CreateDoctorParams) (Doc
 		arg.Languages,
 		arg.PractisingSince,
 		arg.RegistrationNumber,
+		arg.ImageID,
 	)
 	var i Doctor
 	err := row.Scan(
@@ -120,6 +122,7 @@ func (q *Queries) CreateDoctor(ctx context.Context, arg CreateDoctorParams) (Doc
 		&i.PublishedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ImageID,
 	)
 	return i, err
 }
@@ -138,7 +141,7 @@ func (q *Queries) DeleteDoctor(ctx context.Context, id int64) (int64, error) {
 }
 
 const getDoctor = `-- name: GetDoctor :one
-SELECT id, specialty_id, slug, name, summary, body_html, seo_title, seo_description, job_title, qualifications, languages, practising_since, registration_number, published_at, created_at, updated_at FROM doctors
+SELECT id, specialty_id, slug, name, summary, body_html, seo_title, seo_description, job_title, qualifications, languages, practising_since, registration_number, published_at, created_at, updated_at, image_id FROM doctors
 WHERE id = $1
 `
 
@@ -162,6 +165,7 @@ func (q *Queries) GetDoctor(ctx context.Context, id int64) (Doctor, error) {
 		&i.PublishedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ImageID,
 	)
 	return i, err
 }
@@ -172,10 +176,12 @@ SELECT
     d.id, d.slug, d.name, d.summary, d.body_html, d.seo_title, d.seo_description,
     d.job_title, d.qualifications, d.languages, d.practising_since, d.updated_at,
     s.slug AS specialty_slug,
-    s.name AS specialty_name
+    s.name AS specialty_name,
+    img.key AS image_key, img.alt AS image_alt, img.width AS image_width, img.height AS image_height
 FROM public_slugs ps
 JOIN doctors d ON d.id = ps.record_id
 JOIN specialties s ON s.id = d.specialty_id
+LEFT JOIN images img ON img.id = d.image_id
 WHERE ps.kind = 'doctors' AND ps.slug = $1
   AND d.published_at IS NOT NULL
   AND s.published_at IS NOT NULL
@@ -196,6 +202,10 @@ type GetPublishedDoctorBySlugRow struct {
 	UpdatedAt       time.Time
 	SpecialtySlug   string
 	SpecialtyName   string
+	ImageKey        *string
+	ImageAlt        *string
+	ImageWidth      *int32
+	ImageHeight     *int32
 }
 
 // A doctor is public only while their specialty is public too. The public
@@ -218,6 +228,10 @@ func (q *Queries) GetPublishedDoctorBySlug(ctx context.Context, slug string) (Ge
 		&i.UpdatedAt,
 		&i.SpecialtySlug,
 		&i.SpecialtyName,
+		&i.ImageKey,
+		&i.ImageAlt,
+		&i.ImageWidth,
+		&i.ImageHeight,
 	)
 	return i, err
 }
@@ -367,9 +381,11 @@ SELECT
         JOIN hospitals h ON h.id = dh.hospital_id
         WHERE dh.doctor_id = d.id AND h.published_at IS NOT NULL
         ORDER BY h.name
-    )::text[] AS hospitals
+    )::text[] AS hospitals,
+    img.key AS image_key, img.alt AS image_alt, img.width AS image_width, img.height AS image_height
 FROM doctors d
 JOIN specialties s ON s.id = d.specialty_id
+LEFT JOIN images img ON img.id = d.image_id
 WHERE d.published_at IS NOT NULL
   AND s.published_at IS NOT NULL
   AND ($1::bigint IS NULL OR d.specialty_id = $1)
@@ -405,6 +421,10 @@ type ListPublishedDoctorsRow struct {
 	SpecialtySlug   string
 	SpecialtyName   string
 	Hospitals       []string
+	ImageKey        *string
+	ImageAlt        *string
+	ImageWidth      *int32
+	ImageHeight     *int32
 }
 
 func (q *Queries) ListPublishedDoctors(ctx context.Context, arg ListPublishedDoctorsParams) ([]ListPublishedDoctorsRow, error) {
@@ -429,6 +449,10 @@ func (q *Queries) ListPublishedDoctors(ctx context.Context, arg ListPublishedDoc
 			&i.SpecialtySlug,
 			&i.SpecialtyName,
 			&i.Hospitals,
+			&i.ImageKey,
+			&i.ImageAlt,
+			&i.ImageWidth,
+			&i.ImageHeight,
 		); err != nil {
 			return nil, err
 		}
@@ -444,7 +468,7 @@ const publishDoctor = `-- name: PublishDoctor :one
 UPDATE doctors
 SET published_at = coalesce(published_at, now())
 WHERE id = $1
-RETURNING id, specialty_id, slug, name, summary, body_html, seo_title, seo_description, job_title, qualifications, languages, practising_since, registration_number, published_at, created_at, updated_at
+RETURNING id, specialty_id, slug, name, summary, body_html, seo_title, seo_description, job_title, qualifications, languages, practising_since, registration_number, published_at, created_at, updated_at, image_id
 `
 
 func (q *Queries) PublishDoctor(ctx context.Context, id int64) (Doctor, error) {
@@ -467,6 +491,7 @@ func (q *Queries) PublishDoctor(ctx context.Context, id int64) (Doctor, error) {
 		&i.PublishedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ImageID,
 	)
 	return i, err
 }
@@ -475,7 +500,7 @@ const unpublishDoctor = `-- name: UnpublishDoctor :one
 UPDATE doctors
 SET published_at = NULL
 WHERE id = $1
-RETURNING id, specialty_id, slug, name, summary, body_html, seo_title, seo_description, job_title, qualifications, languages, practising_since, registration_number, published_at, created_at, updated_at
+RETURNING id, specialty_id, slug, name, summary, body_html, seo_title, seo_description, job_title, qualifications, languages, practising_since, registration_number, published_at, created_at, updated_at, image_id
 `
 
 func (q *Queries) UnpublishDoctor(ctx context.Context, id int64) (Doctor, error) {
@@ -498,6 +523,7 @@ func (q *Queries) UnpublishDoctor(ctx context.Context, id int64) (Doctor, error)
 		&i.PublishedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ImageID,
 	)
 	return i, err
 }
@@ -515,9 +541,10 @@ SET specialty_id = $1,
     qualifications = $9,
     languages = $10,
     practising_since = $11,
-    registration_number = $12
-WHERE id = $13
-RETURNING id, specialty_id, slug, name, summary, body_html, seo_title, seo_description, job_title, qualifications, languages, practising_since, registration_number, published_at, created_at, updated_at
+    registration_number = $12,
+    image_id = $13
+WHERE id = $14
+RETURNING id, specialty_id, slug, name, summary, body_html, seo_title, seo_description, job_title, qualifications, languages, practising_since, registration_number, published_at, created_at, updated_at, image_id
 `
 
 type UpdateDoctorParams struct {
@@ -533,6 +560,7 @@ type UpdateDoctorParams struct {
 	Languages          []string
 	PractisingSince    *int32
 	RegistrationNumber string
+	ImageID            *int64
 	ID                 int64
 }
 
@@ -550,6 +578,7 @@ func (q *Queries) UpdateDoctor(ctx context.Context, arg UpdateDoctorParams) (Doc
 		arg.Languages,
 		arg.PractisingSince,
 		arg.RegistrationNumber,
+		arg.ImageID,
 		arg.ID,
 	)
 	var i Doctor
@@ -570,6 +599,7 @@ func (q *Queries) UpdateDoctor(ctx context.Context, arg UpdateDoctorParams) (Doc
 		&i.PublishedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ImageID,
 	)
 	return i, err
 }

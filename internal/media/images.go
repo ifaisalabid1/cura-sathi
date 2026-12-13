@@ -108,13 +108,24 @@ func (s *Service) UpdateImageAlt(ctx context.Context, id int64, alt string) (db.
 	return image, nil
 }
 
-// DeleteImage removes an image from the library and from storage.
+// DeleteImage removes an image from the library and from storage, or returns
+// database.ErrInUse while a page shows it.
 func (s *Service) DeleteImage(ctx context.Context, id int64) error {
 	image, err := s.Image(ctx, id)
 	if err != nil {
 		return err
 	}
 
+	inText, err := s.queries.IsImageInText(ctx, image.Key)
+	if err != nil {
+		return fmt.Errorf("check image %d: %w", id, err)
+	}
+
+	if inText {
+		return fmt.Errorf("delete image %d: %w", id, database.ErrInUse)
+	}
+
+	// A page that uses it as a cover makes the delete fail with ErrInUse.
 	if err := database.TranslateDeleteError(s.queries.DeleteImage(ctx, id)); err != nil {
 		return fmt.Errorf("delete image %d: %w", id, err)
 	}

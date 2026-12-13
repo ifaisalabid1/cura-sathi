@@ -37,12 +37,12 @@ func (q *Queries) ClearArticleTreatments(ctx context.Context, articleID int64) e
 
 const createArticle = `-- name: CreateArticle :one
 INSERT INTO articles (
-    slug, name, summary, body_html, seo_title, seo_description, reviewer_id, reviewed_on
+    slug, name, summary, body_html, seo_title, seo_description, reviewer_id, reviewed_on, image_id
 )
 VALUES (
-    $1, $2, $3, $4, $5, $6, $7, $8
+    $1, $2, $3, $4, $5, $6, $7, $8, $9
 )
-RETURNING id, slug, name, summary, body_html, seo_title, seo_description, reviewer_id, reviewed_on, published_at, created_at, updated_at
+RETURNING id, slug, name, summary, body_html, seo_title, seo_description, reviewer_id, reviewed_on, published_at, created_at, updated_at, image_id
 `
 
 type CreateArticleParams struct {
@@ -54,6 +54,7 @@ type CreateArticleParams struct {
 	SEODescription string
 	ReviewerID     *int64
 	ReviewedOn     *time.Time
+	ImageID        *int64
 }
 
 func (q *Queries) CreateArticle(ctx context.Context, arg CreateArticleParams) (Article, error) {
@@ -66,6 +67,7 @@ func (q *Queries) CreateArticle(ctx context.Context, arg CreateArticleParams) (A
 		arg.SEODescription,
 		arg.ReviewerID,
 		arg.ReviewedOn,
+		arg.ImageID,
 	)
 	var i Article
 	err := row.Scan(
@@ -81,6 +83,7 @@ func (q *Queries) CreateArticle(ctx context.Context, arg CreateArticleParams) (A
 		&i.PublishedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ImageID,
 	)
 	return i, err
 }
@@ -99,7 +102,7 @@ func (q *Queries) DeleteArticle(ctx context.Context, id int64) (int64, error) {
 }
 
 const getArticle = `-- name: GetArticle :one
-SELECT id, slug, name, summary, body_html, seo_title, seo_description, reviewer_id, reviewed_on, published_at, created_at, updated_at FROM articles
+SELECT id, slug, name, summary, body_html, seo_title, seo_description, reviewer_id, reviewed_on, published_at, created_at, updated_at, image_id FROM articles
 WHERE id = $1
 `
 
@@ -119,6 +122,7 @@ func (q *Queries) GetArticle(ctx context.Context, id int64) (Article, error) {
 		&i.PublishedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ImageID,
 	)
 	return i, err
 }
@@ -126,13 +130,15 @@ func (q *Queries) GetArticle(ctx context.Context, id int64) (Article, error) {
 const getPublishedArticleBySlug = `-- name: GetPublishedArticleBySlug :one
 
 SELECT
-    a.id, a.slug, a.name, a.summary, a.body_html, a.seo_title, a.seo_description, a.reviewer_id, a.reviewed_on, a.published_at, a.created_at, a.updated_at,
+    a.id, a.slug, a.name, a.summary, a.body_html, a.seo_title, a.seo_description, a.reviewer_id, a.reviewed_on, a.published_at, a.created_at, a.updated_at, a.image_id,
     d.slug AS reviewer_slug,
     d.name AS reviewer_name,
     d.job_title AS reviewer_job_title,
-    d.qualifications AS reviewer_qualifications
+    d.qualifications AS reviewer_qualifications,
+    img.key AS image_key, img.alt AS image_alt, img.width AS image_width, img.height AS image_height
 FROM public_slugs ps
 JOIN articles a ON a.id = ps.record_id
+LEFT JOIN images img ON img.id = a.image_id
 LEFT JOIN doctors d
     ON d.id = a.reviewer_id
     AND d.published_at IS NOT NULL
@@ -151,6 +157,10 @@ type GetPublishedArticleBySlugRow struct {
 	ReviewerName           *string
 	ReviewerJobTitle       *string
 	ReviewerQualifications *string
+	ImageKey               *string
+	ImageAlt               *string
+	ImageWidth             *int32
+	ImageHeight            *int32
 }
 
 // The reviewer is returned only while their own page is public, so the
@@ -171,10 +181,15 @@ func (q *Queries) GetPublishedArticleBySlug(ctx context.Context, slug string) (G
 		&i.Article.PublishedAt,
 		&i.Article.CreatedAt,
 		&i.Article.UpdatedAt,
+		&i.Article.ImageID,
 		&i.ReviewerSlug,
 		&i.ReviewerName,
 		&i.ReviewerJobTitle,
 		&i.ReviewerQualifications,
+		&i.ImageKey,
+		&i.ImageAlt,
+		&i.ImageWidth,
+		&i.ImageHeight,
 	)
 	return i, err
 }
@@ -261,8 +276,11 @@ func (q *Queries) ListArticles(ctx context.Context) ([]ListArticlesRow, error) {
 }
 
 const listPublishedArticles = `-- name: ListPublishedArticles :many
-SELECT a.id, a.slug, a.name, a.summary, a.published_at::timestamptz AS published_at, a.updated_at
+SELECT
+    a.id, a.slug, a.name, a.summary, a.published_at::timestamptz AS published_at, a.updated_at,
+    img.key AS image_key, img.alt AS image_alt, img.width AS image_width, img.height AS image_height
 FROM articles a
+LEFT JOIN images img ON img.id = a.image_id
 WHERE a.published_at IS NOT NULL
   AND ($1::bigint IS NULL OR EXISTS (
         SELECT 1
@@ -279,6 +297,10 @@ type ListPublishedArticlesRow struct {
 	Summary     string
 	PublishedAt time.Time
 	UpdatedAt   time.Time
+	ImageKey    *string
+	ImageAlt    *string
+	ImageWidth  *int32
+	ImageHeight *int32
 }
 
 func (q *Queries) ListPublishedArticles(ctx context.Context, treatmentID *int64) ([]ListPublishedArticlesRow, error) {
@@ -297,6 +319,10 @@ func (q *Queries) ListPublishedArticles(ctx context.Context, treatmentID *int64)
 			&i.Summary,
 			&i.PublishedAt,
 			&i.UpdatedAt,
+			&i.ImageKey,
+			&i.ImageAlt,
+			&i.ImageWidth,
+			&i.ImageHeight,
 		); err != nil {
 			return nil, err
 		}
@@ -312,7 +338,7 @@ const publishArticle = `-- name: PublishArticle :one
 UPDATE articles
 SET published_at = coalesce(published_at, now())
 WHERE id = $1
-RETURNING id, slug, name, summary, body_html, seo_title, seo_description, reviewer_id, reviewed_on, published_at, created_at, updated_at
+RETURNING id, slug, name, summary, body_html, seo_title, seo_description, reviewer_id, reviewed_on, published_at, created_at, updated_at, image_id
 `
 
 func (q *Queries) PublishArticle(ctx context.Context, id int64) (Article, error) {
@@ -331,6 +357,7 @@ func (q *Queries) PublishArticle(ctx context.Context, id int64) (Article, error)
 		&i.PublishedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ImageID,
 	)
 	return i, err
 }
@@ -339,7 +366,7 @@ const unpublishArticle = `-- name: UnpublishArticle :one
 UPDATE articles
 SET published_at = NULL
 WHERE id = $1
-RETURNING id, slug, name, summary, body_html, seo_title, seo_description, reviewer_id, reviewed_on, published_at, created_at, updated_at
+RETURNING id, slug, name, summary, body_html, seo_title, seo_description, reviewer_id, reviewed_on, published_at, created_at, updated_at, image_id
 `
 
 func (q *Queries) UnpublishArticle(ctx context.Context, id int64) (Article, error) {
@@ -358,6 +385,7 @@ func (q *Queries) UnpublishArticle(ctx context.Context, id int64) (Article, erro
 		&i.PublishedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ImageID,
 	)
 	return i, err
 }
@@ -371,9 +399,10 @@ SET slug = $1,
     seo_title = $5,
     seo_description = $6,
     reviewer_id = $7,
-    reviewed_on = $8
-WHERE id = $9
-RETURNING id, slug, name, summary, body_html, seo_title, seo_description, reviewer_id, reviewed_on, published_at, created_at, updated_at
+    reviewed_on = $8,
+    image_id = $9
+WHERE id = $10
+RETURNING id, slug, name, summary, body_html, seo_title, seo_description, reviewer_id, reviewed_on, published_at, created_at, updated_at, image_id
 `
 
 type UpdateArticleParams struct {
@@ -385,6 +414,7 @@ type UpdateArticleParams struct {
 	SEODescription string
 	ReviewerID     *int64
 	ReviewedOn     *time.Time
+	ImageID        *int64
 	ID             int64
 }
 
@@ -398,6 +428,7 @@ func (q *Queries) UpdateArticle(ctx context.Context, arg UpdateArticleParams) (A
 		arg.SEODescription,
 		arg.ReviewerID,
 		arg.ReviewedOn,
+		arg.ImageID,
 		arg.ID,
 	)
 	var i Article
@@ -414,6 +445,7 @@ func (q *Queries) UpdateArticle(ctx context.Context, arg UpdateArticleParams) (A
 		&i.PublishedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ImageID,
 	)
 	return i, err
 }

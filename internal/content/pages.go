@@ -44,6 +44,7 @@ func (s *Service) CreatePage(ctx context.Context, in page.Page) (db.Page, error)
 		BodyHTML:       in.BodyHTML,
 		SEOTitle:       in.SEOTitle,
 		SEODescription: in.SEODescription,
+		ImageID:        in.ImageID,
 	})
 	if err != nil {
 		return db.Page{}, fmt.Errorf("create page: %w", database.TranslateError(err))
@@ -67,6 +68,7 @@ func (s *Service) UpdatePage(ctx context.Context, id int64, in page.Page) (db.Pa
 		BodyHTML:       in.BodyHTML,
 		SEOTitle:       in.SEOTitle,
 		SEODescription: in.SEODescription,
+		ImageID:        in.ImageID,
 	})
 	if err != nil {
 		return db.Page{}, fmt.Errorf("update page %d: %w", id, database.TranslateError(err))
@@ -116,10 +118,10 @@ func (s *Service) Page(ctx context.Context, id int64) (db.Page, error) {
 
 // PublishedPage returns a public page by its current or a former slug. Redirect
 // when the returned Slug differs from the one asked for.
-func (s *Service) PublishedPage(ctx context.Context, slug string) (db.Page, error) {
+func (s *Service) PublishedPage(ctx context.Context, slug string) (db.GetPublishedPageBySlugRow, error) {
 	found, err := s.queries.GetPublishedPageBySlug(ctx, slug)
 	if err != nil {
-		return db.Page{}, fmt.Errorf("get published page %q: %w", slug, database.TranslateError(err))
+		return db.GetPublishedPageBySlugRow{}, fmt.Errorf("get published page %q: %w", slug, database.TranslateError(err))
 	}
 
 	return found, nil

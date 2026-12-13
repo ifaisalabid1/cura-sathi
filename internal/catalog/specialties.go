@@ -26,6 +26,7 @@ func (s *Service) CreateSpecialty(ctx context.Context, in page.Page) (db.Special
 		BodyHTML:       in.BodyHTML,
 		SEOTitle:       in.SEOTitle,
 		SEODescription: in.SEODescription,
+		ImageID:        in.ImageID,
 	})
 	if err != nil {
 		return db.Specialty{}, fmt.Errorf("create specialty: %w", database.TranslateError(err))
@@ -51,6 +52,7 @@ func (s *Service) UpdateSpecialty(ctx context.Context, id int64, in page.Page) (
 		BodyHTML:       in.BodyHTML,
 		SEOTitle:       in.SEOTitle,
 		SEODescription: in.SEODescription,
+		ImageID:        in.ImageID,
 	})
 	if err != nil {
 		return db.Specialty{}, fmt.Errorf("update specialty %d: %w", id, database.TranslateError(err))
@@ -112,10 +114,10 @@ func (s *Service) Specialties(ctx context.Context) ([]db.ListSpecialtiesRow, err
 
 // PublishedSpecialty returns a public specialty by its current or a former slug.
 // Redirect when the returned Slug differs from the one asked for.
-func (s *Service) PublishedSpecialty(ctx context.Context, slug string) (db.Specialty, error) {
+func (s *Service) PublishedSpecialty(ctx context.Context, slug string) (db.GetPublishedSpecialtyBySlugRow, error) {
 	specialty, err := s.queries.GetPublishedSpecialtyBySlug(ctx, slug)
 	if err != nil {
-		return db.Specialty{}, fmt.Errorf("get published specialty %q: %w", slug, database.TranslateError(err))
+		return db.GetPublishedSpecialtyBySlugRow{}, fmt.Errorf("get published specialty %q: %w", slug, database.TranslateError(err))
 	}
 
 	return specialty, nil

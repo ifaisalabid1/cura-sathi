@@ -17,6 +17,7 @@ type Page struct {
 	BodyHTML       string
 	SEOTitle       string
 	SEODescription string
+	ImageID        *int64 // The cover image, also shown when the page is shared.
 }
 
 // Clean normalises the page and records any problems in errs.
