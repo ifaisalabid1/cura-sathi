@@ -82,7 +82,10 @@ func (s *Service) UploadImage(ctx context.Context, in UploadInput) (db.Image, er
 		}
 
 		// Stored inside the transaction, so a failed upload leaves no record.
-		return s.putObject(ctx, s.cfg.ImagesBucket, key, file.data, file.contentType, imageCacheControl)
+		return s.putObject(ctx, s.cfg.ImagesBucket, key, file.data, objectHeaders{
+			ContentType:  file.contentType,
+			CacheControl: imageCacheControl,
+		})
 	})
 	if err != nil {
 		return db.Image{}, fmt.Errorf("upload image: %w", err)

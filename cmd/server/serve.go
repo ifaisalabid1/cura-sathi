@@ -15,6 +15,7 @@ import (
 	"github.com/ifaisalabid1/cura-sathi/internal/auth"
 	"github.com/ifaisalabid1/cura-sathi/internal/config"
 	"github.com/ifaisalabid1/cura-sathi/internal/email"
+	"github.com/ifaisalabid1/cura-sathi/internal/enquiry"
 )
 
 const (
@@ -44,6 +45,11 @@ func serve(ctx context.Context, a app) error {
 		return fmt.Errorf("set up email: %w", err)
 	}
 
+	enquiries := enquiry.NewService(a.pool, newMediaService(a), enquiry.Config{
+		AlertEmail: a.cfg.EnquiryEmail,
+		BaseURL:    a.cfg.BaseURL,
+	})
+
 	// Jobs stop on any return, and the pool is closed only after they have.
 	var jobs sync.WaitGroup
 	defer jobs.Wait()
@@ -54,6 +60,7 @@ func serve(ctx context.Context, a app) error {
 	jobs.Go(func() { runEvery(ctx, logger, "auth clean-up", cleanupInterval, users.DeleteExpired) })
 	jobs.Go(func() { runEvery(ctx, logger, "email clean-up", cleanupInterval, emails.DeleteOld) })
 	jobs.Go(func() { runEvery(ctx, logger, "send emails", emailInterval, emails.SendDue) })
+	jobs.Go(func() { runEvery(ctx, logger, "report clean-up", cleanupInterval, enquiries.DeleteExpiredReports) })
 
 	srv := &http.Server{
 		Addr:              a.cfg.HTTPAddr,

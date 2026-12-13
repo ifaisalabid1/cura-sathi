@@ -1,5 +1,6 @@
-// Package media stores public images in Cloudflare R2, or any storage with an
-// S3-compatible API, and builds the addresses they are served from.
+// Package media stores public images and private medical reports in Cloudflare
+// R2, or any storage with an S3-compatible API, and builds the addresses they are
+// served from.
 package media
 
 import (
@@ -21,6 +22,7 @@ type Config struct {
 	ImagesBucket    string
 	ImagesURL       string // Where ImagesBucket is served publicly, without a trailing slash.
 	ResizeImages    bool   // Serve smaller copies through Cloudflare Images.
+	ReportsBucket   string // Private: files are reached only through signed links.
 }
 
 // Service manages stored files and their records.
@@ -29,6 +31,7 @@ type Service struct {
 	queries *db.Queries
 	logger  *slog.Logger
 	s3      *s3.Client
+	presign *s3.PresignClient
 	cfg     Config
 }
 
@@ -49,6 +52,7 @@ func NewService(pool *pgxpool.Pool, logger *slog.Logger, cfg Config) *Service {
 		queries: db.New(pool),
 		logger:  logger,
 		s3:      client,
+		presign: s3.NewPresignClient(client),
 		cfg:     cfg,
 	}
 }

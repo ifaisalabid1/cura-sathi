@@ -46,7 +46,7 @@ check: ## Check formatting and generated code, then vet, lint and scan
 	govulncheck ./...
 
 .PHONY: up
-up: ## Start PostgreSQL, Mailpit and storage, and create the images bucket
+up: ## Start PostgreSQL, Mailpit and storage, and create the buckets
 	docker compose up -d --wait
 	docker compose run --rm storage-init
 

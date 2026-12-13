@@ -7,6 +7,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/ifaisalabid1/cura-sathi/internal/database/db"
+	"github.com/ifaisalabid1/cura-sathi/internal/media"
 )
 
 // ErrErased means the personal details are gone, so the enquiry is read-only.
@@ -23,10 +24,11 @@ type Config struct {
 type Service struct {
 	pool    *pgxpool.Pool
 	queries *db.Queries
+	files   *media.Service
 	cfg     Config
 }
 
-// NewService returns a Service backed by pool.
-func NewService(pool *pgxpool.Pool, cfg Config) *Service {
-	return &Service{pool: pool, queries: db.New(pool), cfg: cfg}
+// NewService returns a Service backed by pool that keeps report files in files.
+func NewService(pool *pgxpool.Pool, files *media.Service, cfg Config) *Service {
+	return &Service{pool: pool, queries: db.New(pool), files: files, cfg: cfg}
 }

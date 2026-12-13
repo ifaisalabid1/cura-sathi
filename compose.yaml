@@ -41,8 +41,9 @@ services:
       timeout: 5s
       retries: 10
 
-  # Creates the images bucket once and lets anyone read its files, but not
-  # list, change or delete them, like a public R2 bucket.
+  # Creates the buckets once. Anyone may read files in the images bucket, but
+  # not list, change or delete them, like a public R2 bucket. The reports
+  # bucket stays private.
   storage-init:
     image: curlimages/curl:8.24.0
     profiles: [setup] # Run by make up, after the others are healthy.
@@ -52,16 +53,19 @@ services:
     environment:
       AUTH: ${STORAGE_ACCESS_KEY_ID}:${STORAGE_SECRET_ACCESS_KEY}
       BUCKET: ${STORAGE_IMAGES_BUCKET}
+      REPORTS_BUCKET: ${STORAGE_REPORTS_BUCKET}
     entrypoint: ['sh', '-euc']
     command:
       - |
         s3() { curl -sS -o /dev/null -w '%{http_code}' --aws-sigv4 aws:amz:auto:s3 --user "$$AUTH" -X PUT "$$@"; }
-        status=$$(s3 "http://storage:7070/$$BUCKET")
-        [ "$$status" = 200 ] || [ "$$status" = 409 ] || { echo "create bucket: HTTP $$status"; exit 1; }
+        for name in "$$BUCKET" "$$REPORTS_BUCKET"; do
+          status=$$(s3 "http://storage:7070/$$name")
+          [ "$$status" = 200 ] || [ "$$status" = 409 ] || { echo "create bucket $$name: HTTP $$status"; exit 1; }
+        done
         policy='{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":"*","Action":"s3:GetObject","Resource":"arn:aws:s3:::'$$BUCKET'/*"}]}'
         status=$$(s3 --data "$$policy" "http://storage:7070/$$BUCKET?policy")
         [ "$$status" = 204 ] || { echo "set bucket policy: HTTP $$status"; exit 1; }
-        echo "bucket $$BUCKET is ready"
+        echo "buckets $$BUCKET and $$REPORTS_BUCKET are ready"
 
 volumes:
   pgdata:

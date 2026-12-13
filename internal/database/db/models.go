@@ -19,6 +19,8 @@ const (
 	EnquiryEventKindAssigned      EnquiryEventKind = "assigned"
 	EnquiryEventKindNoteAdded     EnquiryEventKind = "note_added"
 	EnquiryEventKindErased        EnquiryEventKind = "erased"
+	EnquiryEventKindReportOpened  EnquiryEventKind = "report_opened"
+	EnquiryEventKindReportDeleted EnquiryEventKind = "report_deleted"
 )
 
 func (e *EnquiryEventKind) Scan(src interface{}) error {
@@ -63,7 +65,9 @@ func (e EnquiryEventKind) Valid() bool {
 		EnquiryEventKindStatusChanged,
 		EnquiryEventKindAssigned,
 		EnquiryEventKindNoteAdded,
-		EnquiryEventKindErased:
+		EnquiryEventKindErased,
+		EnquiryEventKindReportOpened,
+		EnquiryEventKindReportDeleted:
 		return true
 	}
 	return false
@@ -300,6 +304,16 @@ type EnquiryNote struct {
 	AuthorID  int64
 	Body      string
 	CreatedAt time.Time
+}
+
+type EnquiryReport struct {
+	ID          int64
+	EnquiryID   int64
+	Key         string
+	Name        string
+	ContentType string
+	SizeBytes   int32
+	CreatedAt   time.Time
 }
 
 type FAQ struct {

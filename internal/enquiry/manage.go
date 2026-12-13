@@ -40,8 +40,9 @@ type List struct {
 type Detail struct {
 	db.GetEnquiryRow
 
-	Notes  []db.ListEnquiryNotesRow
-	Events []db.ListEnquiryEventsRow
+	Notes   []db.ListEnquiryNotesRow
+	Events  []db.ListEnquiryEventsRow
+	Reports []db.ListEnquiryReportsRow
 }
 
 // List returns one page of the enquiries that match filter.
@@ -122,7 +123,12 @@ func (s *Service) Open(ctx context.Context, actorID, id int64) (Detail, error) {
 		return Detail{}, fmt.Errorf("list events of enquiry %d: %w", id, err)
 	}
 
-	return Detail{GetEnquiryRow: row, Notes: notes, Events: events}, nil
+	reports, err := s.queries.ListEnquiryReports(ctx, id)
+	if err != nil {
+		return Detail{}, fmt.Errorf("list reports of enquiry %d: %w", id, err)
+	}
+
+	return Detail{GetEnquiryRow: row, Notes: notes, Events: events, Reports: reports}, nil
 }
 
 // SetStatus moves an enquiry to any other status. Closing it needs a reason.
@@ -248,8 +254,9 @@ func (s *Service) AddNote(ctx context.Context, actorID, id int64, body string) (
 	return note, nil
 }
 
-// Erase permanently removes the patient's details, all notes and all emails. The
-// status, country and links stay for statistics. An unfinished enquiry is closed.
+// Erase permanently removes the patient's details, notes, emails and reports.
+// The status, country and links stay for statistics. An unfinished enquiry is
+// closed.
 func (s *Service) Erase(ctx context.Context, actorID, id int64) error {
 	err := s.change(ctx, id, func(q *db.Queries, current db.Enquiry) error {
 		status, closeReason := db.EnquiryStatusClosed, erasedReason
@@ -270,6 +277,17 @@ func (s *Service) Erase(ctx context.Context, actorID, id int64) error {
 		}
 
 		if err := q.DeleteEnquiryEmails(ctx, &id); err != nil {
+			return err
+		}
+
+		keys, err := q.DeleteEnquiryReports(ctx, id)
+		if err != nil {
+			return err
+		}
+
+		// Deleted before the transaction commits: if a file cannot be deleted,
+		// nothing is erased and the erasure can be tried again.
+		if err := s.deleteFiles(ctx, keys); err != nil {
 			return err
 		}
 

@@ -144,5 +144,6 @@ func newMediaService(a app) *media.Service {
 		ImagesBucket:    a.cfg.Storage.ImagesBucket,
 		ImagesURL:       a.cfg.Storage.ImagesURL,
 		ResizeImages:    a.cfg.Storage.ResizeImages,
+		ReportsBucket:   a.cfg.Storage.ReportsBucket,
 	})
 }

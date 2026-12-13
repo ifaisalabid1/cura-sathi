@@ -12,6 +12,7 @@ import (
 
 	"github.com/ifaisalabid1/cura-sathi/internal/database"
 	"github.com/ifaisalabid1/cura-sathi/internal/database/db"
+	"github.com/ifaisalabid1/cura-sathi/internal/media"
 	"github.com/ifaisalabid1/cura-sathi/internal/page"
 	"github.com/ifaisalabid1/cura-sathi/internal/validation"
 )
@@ -40,9 +41,10 @@ type Submission struct {
 	DoctorID    *int64
 	SourcePath  string
 	Consent     bool
+	Reports     []Upload // Optional medical reports.
 }
 
-func (in Submission) clean() (Submission, error) {
+func (in Submission) clean() (Submission, []media.Report, error) {
 	errs := validation.Errors{}
 	in.Name = page.CollapseSpaces(in.Name)
 	in.Email = strings.TrimSpace(in.Email)
@@ -77,7 +79,12 @@ func (in Submission) clean() (Submission, error) {
 		in.SourcePath = ""
 	}
 
-	return in, errs.Err()
+	reports, err := checkReports(in.Reports, errs)
+	if err != nil {
+		return in, nil, err
+	}
+
+	return in, reports, errs.Err()
 }
 
 // normalisePhone returns "+" and digits where it can. A number without a
@@ -101,11 +108,25 @@ func normalisePhone(phone, country string) string {
 	return phone
 }
 
-// Submit saves a patient's enquiry and queues the emails about it.
+// Submit saves a patient's enquiry with its reports and queues the emails
+// about it.
 func (s *Service) Submit(ctx context.Context, in Submission) (db.Enquiry, error) {
-	in, err := in.clean()
+	in, reports, err := in.clean()
 	if err != nil {
 		return db.Enquiry{}, err
+	}
+
+	// Files are stored before the transaction, so that it stays short. If
+	// anything fails, the ones already stored are deleted again.
+	keys := make([]string, 0, len(reports))
+
+	for _, report := range reports {
+		key, err := s.files.StoreReport(ctx, report)
+		if err != nil {
+			return db.Enquiry{}, fmt.Errorf("submit enquiry: %w", errors.Join(err, s.deleteFiles(ctx, keys)))
+		}
+
+		keys = append(keys, key)
 	}
 
 	var enquiry db.Enquiry
@@ -118,9 +139,22 @@ func (s *Service) Submit(ctx context.Context, in Submission) (db.Enquiry, error)
 
 		enquiry = created
 
+		for i, report := range reports {
+			if err := q.CreateEnquiryReport(ctx, db.CreateEnquiryReportParams{
+				EnquiryID:   created.ID,
+				Key:         keys[i],
+				Name:        report.Name,
+				ContentType: report.ContentType,
+				SizeBytes:   int32(report.Size()),
+			}); err != nil {
+				return err
+			}
+		}
+
 		if err := q.CreateEnquiryEvent(ctx, db.CreateEnquiryEventParams{
 			EnquiryID: created.ID,
 			Kind:      db.EnquiryEventKindCreated,
+			Detail:    attachedDetail(len(reports)),
 		}); err != nil {
 			return err
 		}
@@ -128,7 +162,7 @@ func (s *Service) Submit(ctx context.Context, in Submission) (db.Enquiry, error)
 		return s.queueEmails(ctx, q, created)
 	})
 	if err != nil {
-		return db.Enquiry{}, fmt.Errorf("submit enquiry: %w", err)
+		return db.Enquiry{}, fmt.Errorf("submit enquiry: %w", errors.Join(err, s.deleteFiles(ctx, keys)))
 	}
 
 	return enquiry, nil

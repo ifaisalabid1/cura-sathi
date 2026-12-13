@@ -52,6 +52,7 @@ type Storage struct {
 	ImagesBucket    string
 	ImagesURL       string // Where ImagesBucket is served publicly, without a trailing slash.
 	ResizeImages    bool   // Serve smaller copies through Cloudflare Images.
+	ReportsBucket   string // Private, for patients' medical reports.
 }
 
 // Load reads the environment and reports all invalid settings at once.
@@ -73,6 +74,7 @@ func Load() (Config, error) {
 			AccessKeyID:     os.Getenv("STORAGE_ACCESS_KEY_ID"),
 			SecretAccessKey: os.Getenv("STORAGE_SECRET_ACCESS_KEY"),
 			ImagesBucket:    os.Getenv("STORAGE_IMAGES_BUCKET"),
+			ReportsBucket:   os.Getenv("STORAGE_REPORTS_BUCKET"),
 		},
 	}
 
@@ -132,6 +134,10 @@ func Load() (Config, error) {
 
 	if cfg.Storage.ImagesURL, err = parseURL(os.Getenv("STORAGE_IMAGES_URL"), cfg.Env); err != nil {
 		errs = append(errs, fmt.Errorf("STORAGE_IMAGES_URL: %w", err))
+	}
+
+	if cfg.Storage.ReportsBucket == "" || cfg.Storage.ReportsBucket == cfg.Storage.ImagesBucket {
+		errs = append(errs, errors.New("STORAGE_REPORTS_BUCKET: is required and must differ from the images bucket"))
 	}
 
 	if cfg.Storage.ResizeImages, err = strconv.ParseBool(getEnv("RESIZE_IMAGES", "false")); err != nil {
