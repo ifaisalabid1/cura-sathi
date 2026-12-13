@@ -12,6 +12,7 @@ import (
 
 	"github.com/ifaisalabid1/cura-sathi/internal/config"
 	"github.com/ifaisalabid1/cura-sathi/internal/database"
+	"github.com/ifaisalabid1/cura-sathi/internal/web"
 )
 
 func main() {
@@ -49,9 +50,10 @@ func run(ctx context.Context, args []string) error {
 func newLogger(w io.Writer, cfg config.Config) *slog.Logger {
 	opts := &slog.HandlerOptions{Level: cfg.LogLevel}
 
+	var handler slog.Handler = slog.NewTextHandler(w, opts)
 	if cfg.Env == config.Production {
-		return slog.New(slog.NewJSONHandler(w, opts))
+		handler = slog.NewJSONHandler(w, opts)
 	}
 
-	return slog.New(slog.NewTextHandler(w, opts))
+	return slog.New(web.LogHandler(handler))
 }

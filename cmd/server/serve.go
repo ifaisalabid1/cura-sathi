@@ -4,25 +4,22 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"log/slog"
 	"net/http"
 	"sync"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgxpool"
-
 	"github.com/ifaisalabid1/cura-sathi/internal/auth"
 	"github.com/ifaisalabid1/cura-sathi/internal/config"
 	"github.com/ifaisalabid1/cura-sathi/internal/email"
 	"github.com/ifaisalabid1/cura-sathi/internal/enquiry"
+	"github.com/ifaisalabid1/cura-sathi/internal/web"
 )
 
 const (
-	shutdownTimeout  = 15 * time.Second
-	readinessTimeout = 2 * time.Second
-	cleanupInterval  = time.Hour
-	emailInterval    = 10 * time.Second
+	shutdownTimeout = 15 * time.Second
+	cleanupInterval = time.Hour
+	emailInterval   = 10 * time.Second
 )
 
 func serve(ctx context.Context, a app) error {
@@ -62,9 +59,14 @@ func serve(ctx context.Context, a app) error {
 	jobs.Go(func() { runEvery(ctx, logger, "send emails", emailInterval, emails.SendDue) })
 	jobs.Go(func() { runEvery(ctx, logger, "report clean-up", cleanupInterval, enquiries.DeleteExpiredReports) })
 
+	handler := web.NewHandler(logger, a.pool, web.Config{
+		Production: a.cfg.Env == config.Production,
+		ImagesURL:  a.cfg.Storage.ImagesURL,
+	})
+
 	srv := &http.Server{
 		Addr:              a.cfg.HTTPAddr,
-		Handler:           newRouter(logger, a.pool),
+		Handler:           handler,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,
@@ -98,41 +100,4 @@ func serve(ctx context.Context, a app) error {
 	logger.Info("server stopped")
 
 	return nil
-}
-
-func newRouter(logger *slog.Logger, pool *pgxpool.Pool) http.Handler {
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /healthz", handleHealth)
-	mux.HandleFunc("GET /readyz", handleReady(logger, pool))
-
-	return mux
-}
-
-// handleHealth reports that the process is alive.
-func handleHealth(w http.ResponseWriter, _ *http.Request) {
-	writeStatus(w, http.StatusOK, "ok")
-}
-
-// handleReady reports whether the server can reach the database.
-func handleReady(logger *slog.Logger, pool *pgxpool.Pool) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		ctx, cancel := context.WithTimeout(r.Context(), readinessTimeout)
-		defer cancel()
-
-		if err := pool.Ping(ctx); err != nil {
-			logger.ErrorContext(ctx, "readiness check failed", "error", err)
-			writeStatus(w, http.StatusServiceUnavailable, "database unavailable")
-
-			return
-		}
-
-		writeStatus(w, http.StatusOK, "ready")
-	}
-}
-
-func writeStatus(w http.ResponseWriter, status int, message string) {
-	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-store")
-	w.WriteHeader(status)
-	_, _ = io.WriteString(w, message+"\n")
 }
