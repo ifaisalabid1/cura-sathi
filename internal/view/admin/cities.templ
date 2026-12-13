@@ -1,0 +1,66 @@
+package admin
+
+import "github.com/ifaisalabid1/cura-sathi/internal/database/db"
+
+// CityList lists every city, by name.
+templ CityList(p Page, cities []db.City) {
+	@layout(p) {
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<h1 class="text-2xl font-semibold">Cities</h1>
+			<a href="/admin/cities/new" class="btn btn-primary">New city</a>
+		</div>
+		if len(cities) == 0 {
+			<p class="mt-6 rounded-box bg-base-100 p-8 text-center">No cities yet.</p>
+		} else {
+			<div class="mt-6 overflow-x-auto rounded-box bg-base-100">
+				<table class="table">
+					<thead>
+						<tr>
+							<th scope="col">Name</th>
+							<th scope="col">State</th>
+							<th scope="col">Address</th>
+							<th scope="col">Updated</th>
+						</tr>
+					</thead>
+					<tbody>
+						for _, city := range cities {
+							<tr>
+								<td><a href={ cityPath(city.ID) } class="link">{ city.Name }</a></td>
+								<td>{ city.State }</td>
+								<td class="font-mono text-sm">{ city.Slug }</td>
+								<td class="whitespace-nowrap">
+									<time datetime={ machineTime(city.UpdatedAt) }>{ formatTime(city.UpdatedAt) }</time>
+								</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+		}
+	}
+}
+
+// CityFormPage creates or edits a city.
+templ CityFormPage(p Page, f CityForm) {
+	@layout(p) {
+		<a href="/admin/cities" class="link text-sm">Back to cities</a>
+		<h1 class="mt-2 text-2xl font-semibold">{ p.Title }</h1>
+		<section class="card mt-4 max-w-2xl bg-base-100 shadow-sm">
+			<div class="card-body">
+				<form method="post" action={ formAction(f.ID, "/admin/cities", cityPath) }>
+					<fieldset class="fieldset">
+						@textInput("name", "Name", f.Name, "", f.Errors, templ.Attributes{"maxlength": "120", "required": true})
+						@textInput("state", "State", f.State, "", f.Errors, templ.Attributes{"maxlength": "80", "required": true})
+						@textInput("slug", "Address", f.Slug, "Used in the city's web address. Leave empty to make one from the name.", f.Errors, templ.Attributes{"maxlength": "120"})
+					</fieldset>
+					<div class="mt-4 flex flex-wrap gap-2">
+						<button type="submit" class="btn btn-primary">Save city</button>
+						if f.ID != 0 && p.isAdmin() {
+							<a href={ cityPath(f.ID) + "/delete" } class="btn btn-error btn-outline">Delete city</a>
+						}
+					</div>
+				</form>
+			</div>
+		</section>
+	}
+}

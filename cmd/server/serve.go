@@ -11,6 +11,7 @@ import (
 
 	"github.com/ifaisalabid1/cura-sathi/internal/assets"
 	"github.com/ifaisalabid1/cura-sathi/internal/auth"
+	"github.com/ifaisalabid1/cura-sathi/internal/catalog"
 	"github.com/ifaisalabid1/cura-sathi/internal/config"
 	"github.com/ifaisalabid1/cura-sathi/internal/email"
 	"github.com/ifaisalabid1/cura-sathi/internal/enquiry"
@@ -75,6 +76,7 @@ func serve(ctx context.Context, a app) error {
 		Auth:      users,
 		Enquiries: enquiries,
 		Media:     storage,
+		Catalog:   catalog.NewService(a.pool),
 	})
 
 	srv := &http.Server{

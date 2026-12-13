@@ -1,0 +1,58 @@
+package admin
+
+import "github.com/ifaisalabid1/cura-sathi/internal/validation"
+
+// textInput is a labelled one-line field with an optional hint and its
+// problem, if any. attrs adds attributes such as maxlength or required.
+templ textInput(name, label, value, hint string, errs validation.Errors, attrs templ.Attributes) {
+	<label class="label" for={ name }>{ label }</label>
+	<input
+		id={ name }
+		name={ name }
+		type="text"
+		value={ value }
+		class={ "input w-full", templ.KV("input-error", errs[name] != "") }
+		{ attrs... }
+		{ invalid(errs, name)... }
+	/>
+	if hint != "" {
+		<p class="label whitespace-normal">{ hint }</p>
+	}
+	@fieldError(errs, name, label)
+}
+
+// textArea is textInput for text that runs over several lines.
+templ textArea(name, label, value, hint string, rows int, errs validation.Errors, attrs templ.Attributes) {
+	<label class="label" for={ name }>{ label }</label>
+	<textarea
+		id={ name }
+		name={ name }
+		rows={ rows }
+		class={ "textarea w-full", templ.KV("textarea-error", errs[name] != "") }
+		{ attrs... }
+		{ invalid(errs, name)... }
+	>{ value }</textarea>
+	if hint != "" {
+		<p class="label whitespace-normal">{ hint }</p>
+	}
+	@fieldError(errs, name, label)
+}
+
+// ConfirmDelete asks before a record is deleted.
+templ ConfirmDelete(p Page, d Deletion) {
+	@layout(p) {
+		<section class="card mx-auto max-w-xl bg-base-100 shadow-sm">
+			<div class="card-body">
+				<h1 class="card-title text-2xl">Delete { d.Kind }?</h1>
+				<p><strong>{ d.Name }</strong> will be deleted. This cannot be undone.</p>
+				if d.Note != "" {
+					<p>{ d.Note }</p>
+				}
+				<form method="post" action={ d.Action } class="mt-4 flex flex-wrap gap-2">
+					<button type="submit" class="btn btn-error">Delete { d.Kind }</button>
+					<a href={ d.Cancel } class="btn btn-ghost">Cancel</a>
+				</form>
+			</div>
+		</section>
+	}
+}

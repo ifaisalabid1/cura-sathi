@@ -1,0 +1,138 @@
+package admin
+
+import (
+	"time"
+
+	"github.com/ifaisalabid1/cura-sathi/internal/database/db"
+	"github.com/ifaisalabid1/cura-sathi/internal/validation"
+)
+
+// SpecialtyList lists every specialty, including drafts.
+templ SpecialtyList(p Page, specialties []db.ListSpecialtiesRow) {
+	@layout(p) {
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<h1 class="text-2xl font-semibold">Specialties</h1>
+			<a href="/admin/specialties/new" class="btn btn-primary">New specialty</a>
+		</div>
+		if len(specialties) == 0 {
+			<p class="mt-6 rounded-box bg-base-100 p-8 text-center">No specialties yet.</p>
+		} else {
+			<div class="mt-6 overflow-x-auto rounded-box bg-base-100">
+				<table class="table">
+					<thead>
+						<tr>
+							<th scope="col">Name</th>
+							<th scope="col">Address</th>
+							<th scope="col">Status</th>
+							<th scope="col">Updated</th>
+						</tr>
+					</thead>
+					<tbody>
+						for _, specialty := range specialties {
+							<tr>
+								<td><a href={ specialtyPath(specialty.ID) } class="link">{ specialty.Name }</a></td>
+								<td class="font-mono text-sm">{ specialty.Slug }</td>
+								<td>
+									@published(specialty.PublishedAt)
+								</td>
+								<td class="whitespace-nowrap">
+									<time datetime={ machineTime(specialty.UpdatedAt) }>{ formatTime(specialty.UpdatedAt) }</time>
+								</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+		}
+	}
+}
+
+// SpecialtyFormPage creates or edits a specialty. A saved specialty can be
+// published from here.
+templ SpecialtyFormPage(p Page, f SpecialtyForm) {
+	@layout(p) {
+		<a href="/admin/specialties" class="link text-sm">Back to specialties</a>
+		<div class="mt-2 flex flex-wrap items-center gap-3">
+			<h1 class="text-2xl font-semibold">{ p.Title }</h1>
+			if f.ID != 0 {
+				@published(f.PublishedAt)
+			}
+		</div>
+		if f.Saved {
+			<div role="status" class="alert alert-success alert-soft mt-4 max-w-3xl"><span>Saved.</span></div>
+		}
+		<div class="mt-4 grid gap-6 lg:grid-cols-3">
+			<section class="card bg-base-100 shadow-sm lg:col-span-2">
+				<div class="card-body">
+					<form method="post" action={ formAction(f.ID, "/admin/specialties", specialtyPath) }>
+						<input type="hidden" name="image_id" value={ optionalID(f.Page.ImageID) }/>
+						<fieldset class="fieldset">
+							@textInput("name", "Name", f.Page.Name, "", f.Errors, templ.Attributes{"maxlength": "120", "required": true})
+							@textInput("slug", "Address", f.Page.Slug, "Used in the web address. Leave empty to make one from the name. Old addresses of a published page keep working.", f.Errors, templ.Attributes{"maxlength": "120"})
+							@textArea("summary", "Summary", f.Page.Summary, "A sentence or two for lists and search results. Needed to publish.", 3, f.Errors, templ.Attributes{"maxlength": "300"})
+							@bodyField(f.Page.BodyHTML, f.Errors)
+							@textInput("seo_title", "Search title", f.Page.SEOTitle, "The title search engines show. Up to 100 characters.", f.Errors, templ.Attributes{"maxlength": "100"})
+							@textArea("seo_description", "Search description", f.Page.SEODescription, "The text search engines show under the title. Up to 200 characters.", 2, f.Errors, templ.Attributes{"maxlength": "200"})
+							@fieldError(f.Errors, "image_id", "Cover image")
+						</fieldset>
+						<button type="submit" class="btn btn-primary mt-4">Save specialty</button>
+					</form>
+				</div>
+			</section>
+			if f.ID != 0 {
+				<section class="card h-fit bg-base-100 shadow-sm">
+					<div class="card-body">
+						<h2 class="card-title">Publishing</h2>
+						@publishControls(p, f.PublishedAt, specialtyPath(f.ID), f.Errors)
+					</div>
+				</section>
+			}
+		</div>
+	}
+}
+
+// publishControls publishes or unpublishes a saved record, and offers admins
+// to delete it.
+templ publishControls(p Page, publishedAt *time.Time, path string, errs validation.Errors) {
+	if publishedAt != nil {
+		<p class="text-sm">
+			Public since <time datetime={ machineTime(*publishedAt) }>{ formatTime(*publishedAt) }</time>.
+		</p>
+		<form method="post" action={ path + "/unpublish" }>
+			<button type="submit" class="btn">Unpublish</button>
+		</form>
+	} else {
+		<p class="text-sm">A draft, so visitors cannot see it. Save your changes before publishing.</p>
+		@formError(publishProblem(errs))
+		<form method="post" action={ path + "/publish" }>
+			<button type="submit" class="btn btn-success">Publish</button>
+		</form>
+	}
+	if p.isAdmin() {
+		<div class="divider my-1"></div>
+		<a href={ path + "/delete" } class="btn btn-error btn-outline btn-sm w-fit">Delete</a>
+	}
+}
+
+// published shows whether a record is public.
+templ published(at *time.Time) {
+	if at != nil {
+		<span class="badge badge-success">Published</span>
+	} else {
+		<span class="badge badge-ghost">Draft</span>
+	}
+}
+
+// bodyField holds a page's text as HTML, until the editor replaces it.
+templ bodyField(value string, errs validation.Errors) {
+	<label class="label" for="body_html">Page text</label>
+	<textarea
+		id="body_html"
+		name="body_html"
+		rows="14"
+		class={ "textarea w-full font-mono text-sm", templ.KV("textarea-error", errs["body_html"] != "") }
+		{ invalid(errs, "body_html")... }
+	>{ value }</textarea>
+	<p class="label whitespace-normal">HTML. Anything unsafe is removed when saved. Needed to publish.</p>
+	@fieldError(errs, "body_html", "Page text")
+}

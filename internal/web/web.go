@@ -11,6 +11,7 @@ import (
 
 	"github.com/ifaisalabid1/cura-sathi/internal/assets"
 	"github.com/ifaisalabid1/cura-sathi/internal/auth"
+	"github.com/ifaisalabid1/cura-sathi/internal/catalog"
 	"github.com/ifaisalabid1/cura-sathi/internal/enquiry"
 	"github.com/ifaisalabid1/cura-sathi/internal/media"
 )
@@ -27,6 +28,7 @@ type Services struct {
 	Auth      *auth.Service
 	Enquiries *enquiry.Service
 	Media     *media.Service
+	Catalog   *catalog.Service
 }
 
 type server struct {
@@ -80,6 +82,24 @@ func NewHandler(logger *slog.Logger, pool *pgxpool.Pool, cfg Config, services Se
 	mux.Handle("POST /admin/images/{id}", s.requireStaff(http.HandlerFunc(s.handleUpdateImage)))
 	mux.Handle("GET /admin/images/{id}/delete", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleDeleteImagePage))))
 	mux.Handle("POST /admin/images/{id}/delete", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleDeleteImage))))
+
+	mux.Handle("GET /admin/cities", s.requireStaff(http.HandlerFunc(s.handleCities)))
+	mux.Handle("GET /admin/cities/new", s.requireStaff(http.HandlerFunc(s.handleNewCity)))
+	mux.Handle("POST /admin/cities", s.requireStaff(http.HandlerFunc(s.handleCreateCity)))
+	mux.Handle("GET /admin/cities/{id}", s.requireStaff(http.HandlerFunc(s.handleCity)))
+	mux.Handle("POST /admin/cities/{id}", s.requireStaff(http.HandlerFunc(s.handleUpdateCity)))
+	mux.Handle("GET /admin/cities/{id}/delete", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleDeleteCityPage))))
+	mux.Handle("POST /admin/cities/{id}/delete", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleDeleteCity))))
+
+	mux.Handle("GET /admin/specialties", s.requireStaff(http.HandlerFunc(s.handleSpecialties)))
+	mux.Handle("GET /admin/specialties/new", s.requireStaff(http.HandlerFunc(s.handleNewSpecialty)))
+	mux.Handle("POST /admin/specialties", s.requireStaff(http.HandlerFunc(s.handleCreateSpecialty)))
+	mux.Handle("GET /admin/specialties/{id}", s.requireStaff(http.HandlerFunc(s.handleSpecialty)))
+	mux.Handle("POST /admin/specialties/{id}", s.requireStaff(http.HandlerFunc(s.handleUpdateSpecialty)))
+	mux.Handle("POST /admin/specialties/{id}/publish", s.requireStaff(http.HandlerFunc(s.handlePublishSpecialty)))
+	mux.Handle("POST /admin/specialties/{id}/unpublish", s.requireStaff(http.HandlerFunc(s.handleUnpublishSpecialty)))
+	mux.Handle("GET /admin/specialties/{id}/delete", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleDeleteSpecialtyPage))))
+	mux.Handle("POST /admin/specialties/{id}/delete", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleDeleteSpecialty))))
 
 	// Any other admin address. Behind requireStaff, so only staff learn
 	// which addresses exist.
