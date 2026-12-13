@@ -44,5 +44,40 @@ Alpine.data("imagePicker", () => ({
   },
 }));
 
+// richText turns the page-text textarea into a rich-text editor. The editor is
+// large, so it is fetched only on pages that have one.
+Alpine.data("richText", () => {
+  // Kept out of the component's data: Alpine wraps data in proxies, which
+  // break the editor's transactions.
+  let editor;
+
+  return {
+    ready: false,
+    pressed: {},
+    inTable: false,
+
+    async init() {
+      const { createEditor } = await import("./editor.js");
+      editor = createEditor(this.$refs.editor, this.$refs.source, (state) => {
+        this.pressed = state.pressed;
+        this.inTable = state.inTable;
+      });
+      this.ready = true;
+    },
+
+    destroy() {
+      editor?.destroy();
+    },
+
+    run(event) {
+      editor.run(event.currentTarget.dataset.command);
+    },
+
+    link() {
+      editor.link();
+    },
+  };
+});
+
 window.Alpine = Alpine;
 Alpine.start();

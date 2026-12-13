@@ -124,17 +124,3 @@ templ published(at *time.Time) {
 		<span class="badge badge-ghost">Draft</span>
 	}
 }
-
-// bodyField holds a page's text as HTML, until the editor replaces it.
-templ bodyField(value string, errs validation.Errors) {
-	<label class="label" for="body_html">Page text</label>
-	<textarea
-		id="body_html"
-		name="body_html"
-		rows="14"
-		class={ "textarea w-full font-mono text-sm", templ.KV("textarea-error", errs["body_html"] != "") }
-		{ invalid(errs, "body_html")... }
-	>{ value }</textarea>
-	<p class="label whitespace-normal">HTML. Anything unsafe is removed when saved. Needed to publish.</p>
-	@fieldError(errs, "body_html", "Page text")
-}
