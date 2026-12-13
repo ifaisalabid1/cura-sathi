@@ -148,6 +148,14 @@ func (s *server) setSpecialtyPublished(w http.ResponseWriter, r *http.Request, p
 }
 
 func (s *server) renderSpecialtyForm(w http.ResponseWriter, r *http.Request, status int, form admin.SpecialtyForm) {
+	cover, err := s.cover(r, form.Page.ImageID)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+
+	form.Cover = cover
+
 	title := "New specialty"
 	if form.ID != 0 {
 		title = "Edit specialty"

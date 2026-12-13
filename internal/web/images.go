@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/ifaisalabid1/cura-sathi/internal/database"
 	"github.com/ifaisalabid1/cura-sathi/internal/database/db"
 	"github.com/ifaisalabid1/cura-sathi/internal/media"
 	"github.com/ifaisalabid1/cura-sathi/internal/validation"
@@ -142,6 +143,47 @@ func (s *server) handleDeleteImage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	http.Redirect(w, r, "/admin/images", http.StatusSeeOther)
+}
+
+// handleImagePicker shows a page of the library inside the cover image
+// picker. htmx swaps it into the dialog.
+func (s *server) handleImagePicker(w http.ResponseWriter, r *http.Request) {
+	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
+
+	list, err := s.services.Media.Images(r.Context(), page)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+
+	library := admin.ImageLibrary{Total: list.Total, Page: list.Page, PageSize: list.PageSize}
+	for _, row := range list.Images {
+		library.Images = append(library.Images, s.libraryImage(row.Image))
+	}
+
+	s.render(w, r, http.StatusOK, admin.ImagePicker(library))
+}
+
+// cover returns the image a form points to, or nil for none. An ID that no
+// image has, such as one typed into a crafted form, also gives nil; saving
+// then reports it beside the field.
+func (s *server) cover(r *http.Request, id *int64) (*admin.LibraryImage, error) {
+	if id == nil {
+		return nil, nil
+	}
+
+	image, err := s.services.Media.Image(r.Context(), *id)
+	if errors.Is(err, database.ErrNotFound) {
+		return nil, nil
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	cover := s.libraryImage(image)
+
+	return &cover, nil
 }
 
 // libraryImage adds the addresses the admin shows an image at.

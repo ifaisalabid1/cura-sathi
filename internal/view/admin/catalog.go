@@ -31,7 +31,8 @@ type SpecialtyForm struct {
 	ID          int64 // Zero for a new specialty.
 	Page        page.Page
 	PublishedAt *time.Time
-	Saved       bool // Shows that the last change was saved.
+	Cover       *LibraryImage // The image Page.ImageID points to.
+	Saved       bool          // Shows that the last change was saved.
 	Errors      validation.Errors
 }
 
@@ -41,15 +42,6 @@ func cityPath(id int64) string {
 
 func specialtyPath(id int64) string {
 	return "/admin/specialties/" + strconv.FormatInt(id, 10)
-}
-
-// optionalID writes an ID for a hidden field, or nothing for none.
-func optionalID(id *int64) string {
-	if id == nil {
-		return ""
-	}
-
-	return strconv.FormatInt(*id, 10)
 }
 
 // formAction is where a form posts: the list for a new record, or the record

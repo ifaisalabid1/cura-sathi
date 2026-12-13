@@ -75,3 +75,31 @@ func imageFormat(contentType string) string {
 func dimensions(image db.Image) string {
 	return strconv.Itoa(int(image.Width)) + " × " + strconv.Itoa(int(image.Height)) + " pixels"
 }
+
+func pickerURL(page int) string {
+	return "/admin/images/picker?page=" + strconv.Itoa(page)
+}
+
+func coverID(cover *LibraryImage) string {
+	if cover == nil {
+		return ""
+	}
+
+	return strconv.FormatInt(cover.ID, 10)
+}
+
+func coverThumb(cover *LibraryImage) string {
+	if cover == nil {
+		return ""
+	}
+
+	return cover.Thumb
+}
+
+func coverAlt(cover *LibraryImage) string {
+	if cover == nil {
+		return ""
+	}
+
+	return cover.Alt
+}

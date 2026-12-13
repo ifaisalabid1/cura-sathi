@@ -1,0 +1,103 @@
+package admin
+
+import (
+	"strconv"
+
+	"github.com/ifaisalabid1/cura-sathi/internal/validation"
+)
+
+// coverImage shows a form's cover image and, with scripts, lets staff choose
+// another from the library. Without scripts the current image is kept.
+templ coverImage(cover *LibraryImage, errs validation.Errors) {
+	<div
+		x-data="imagePicker"
+		data-image-id={ coverID(cover) }
+		data-thumb={ coverThumb(cover) }
+		data-alt={ coverAlt(cover) }
+		class="mt-2"
+	>
+		<span class="label">Cover image</span>
+		<input type="hidden" name="image_id" value={ coverID(cover) } x-bind:value="id"/>
+		<div class="mt-1 flex flex-wrap items-center gap-4">
+			<img
+				src={ coverThumb(cover) }
+				alt={ coverAlt(cover) }
+				hidden?={ cover == nil }
+				x-bind:hidden="empty"
+				x-bind:src="thumb"
+				x-bind:alt="alt"
+				class="h-24 w-36 rounded-box object-cover"
+			/>
+			<p hidden?={ cover != nil } x-bind:hidden="!empty" class="text-sm text-base-content/70">No cover image.</p>
+			<div x-cloak class="flex gap-2">
+				<button
+					type="button"
+					class="btn btn-sm"
+					x-on:click="open"
+					hx-get="/admin/images/picker"
+					hx-target="#image-picker-body"
+				>Choose image</button>
+				<button type="button" class="btn btn-ghost btn-sm" x-bind:hidden="empty" x-on:click="clear">Remove</button>
+			</div>
+		</div>
+		@fieldError(errs, "image_id", "Cover image")
+		<dialog x-ref="dialog" class="modal" aria-labelledby="image-picker-title">
+			<div class="modal-box w-11/12 max-w-5xl">
+				<div class="flex items-center justify-between gap-4">
+					<h2 id="image-picker-title" class="text-lg font-semibold">Choose a cover image</h2>
+					<button type="button" class="btn btn-sm" x-on:click="close">Cancel</button>
+				</div>
+				<div id="image-picker-body" class="mt-4">
+					<p class="text-sm">Loading…</p>
+				</div>
+			</div>
+		</dialog>
+	</div>
+}
+
+// ImagePicker is one page of the library inside the picker dialog. It is
+// swapped into the dialog by htmx, and Alpine wires up its buttons.
+templ ImagePicker(l ImageLibrary) {
+	if len(l.Images) == 0 {
+		<p>
+			No images yet. Upload one in the <a href="/admin/images" target="_blank" class="link">image library</a>,
+			then choose it here.
+		</p>
+	} else {
+		<ul class="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+			for _, image := range l.Images {
+				<li>
+					<button
+						type="button"
+						class="block w-full overflow-hidden rounded-box bg-base-200 text-left hover:ring-2 hover:ring-primary"
+						x-on:click="pick"
+						data-id={ strconv.FormatInt(image.ID, 10) }
+						data-thumb={ image.Thumb }
+						data-alt={ image.Alt }
+					>
+						<img
+							src={ image.Thumb }
+							alt=""
+							width={ strconv.Itoa(int(image.Width)) }
+							height={ strconv.Itoa(int(image.Height)) }
+							loading="lazy"
+							class="aspect-square w-full object-cover"
+						/>
+						<span class="block truncate p-2 text-xs">{ image.Alt }</span>
+					</button>
+				</li>
+			}
+		</ul>
+		if l.lastPage() > 1 {
+			<div class="join mt-4">
+				if l.Page > 1 {
+					<button type="button" class="join-item btn btn-sm" hx-get={ pickerURL(l.Page - 1) } hx-target="#image-picker-body">Previous</button>
+				}
+				<span class="join-item btn btn-sm btn-disabled">Page { strconv.Itoa(l.Page) } of { strconv.Itoa(l.lastPage()) }</span>
+				if l.Page < l.lastPage() {
+					<button type="button" class="join-item btn btn-sm" hx-get={ pickerURL(l.Page + 1) } hx-target="#image-picker-body">Next</button>
+				}
+			</div>
+		}
+	}
+}

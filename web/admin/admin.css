@@ -6,3 +6,8 @@
 @plugin "daisyui" {
     themes: light --default;
 }
+
+/* Parts that only work with scripts stay hidden until Alpine has started. */
+[x-cloak] {
+    display: none !important;
+}

@@ -76,6 +76,7 @@ func NewHandler(logger *slog.Logger, pool *pgxpool.Pool, cfg Config, services Se
 	mux.Handle("GET /admin/enquiries/{id}/erase", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleErasePage))))
 	mux.Handle("POST /admin/enquiries/{id}/erase", s.requireStaff(s.requireAdmin(http.HandlerFunc(s.handleErase))))
 
+	mux.Handle("GET /admin/images/picker", s.requireStaff(http.HandlerFunc(s.handleImagePicker)))
 	mux.Handle("GET /admin/images", s.requireStaff(http.HandlerFunc(s.handleImages)))
 	mux.Handle("POST /admin/images", s.requireStaff(http.HandlerFunc(s.handleUploadImage)))
 	mux.Handle("GET /admin/images/{id}", s.requireStaff(http.HandlerFunc(s.handleImage)))
