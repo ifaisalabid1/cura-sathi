@@ -74,6 +74,7 @@ func (s *server) handlePublicSpecialty(w http.ResponseWriter, r *http.Request) {
 		page.Treatments = append(page.Treatments, public.TreatmentCard{Slug: t.Slug, Name: t.Name, Summary: t.Summary})
 	}
 
+	shareImage(&page.Page, page.Specialty.Image)
 	page.Schema = public.SpecialtySchema(s.cfg.BaseURL, page)
 
 	s.render(w, r, http.StatusOK, public.Specialty(page))

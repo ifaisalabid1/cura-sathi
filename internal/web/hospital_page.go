@@ -79,6 +79,7 @@ func (s *server) handlePublicHospital(w http.ResponseWriter, r *http.Request) {
 			public.Link{Label: t.Name, Href: public.TreatmentPath(t.Slug)})
 	}
 
+	shareImage(&page.Page, page.Hospital.Image)
 	page.Schema = public.HospitalSchema(s.cfg.BaseURL, page)
 
 	s.render(w, r, http.StatusOK, public.Hospital(page))

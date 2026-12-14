@@ -54,5 +54,19 @@ func (s *server) publicPage(r *http.Request, title, description string) public.P
 		CSS:         s.cfg.Assets.URL(assets.PublicCSS),
 		JS:          s.cfg.Assets.URL(assets.PublicJS),
 		Path:        r.URL.Path,
+		Image: public.Picture{
+			Src:    s.cfg.BaseURL + "/share.png",
+			Alt:    "Cura Sathi: treatment in India, guided like family",
+			Width:  1200,
+			Height: 630,
+		},
+	}
+}
+
+// shareImage shows a page's own picture when the page is shared, in place of
+// the site's card. The size is left out, as the picture may have been resized.
+func shareImage(page *public.Page, p public.Picture) {
+	if !p.Empty() {
+		page.Image = public.Picture{Src: p.Src, Alt: p.Alt}
 	}
 }

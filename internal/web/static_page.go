@@ -46,6 +46,8 @@ func (s *server) handlePublicPage(w http.ResponseWriter, r *http.Request) {
 			Image:    s.picture(found.ImageKey, found.ImageAlt, found.ImageWidth, found.ImageHeight),
 		},
 	}
+
+	shareImage(&page.Page, page.Detail.Image)
 	page.Schema = public.StaticSchema(s.cfg.BaseURL, page)
 
 	s.render(w, r, http.StatusOK, public.Static(page))

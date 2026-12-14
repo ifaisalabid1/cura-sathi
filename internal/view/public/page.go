@@ -23,9 +23,10 @@ type Page struct {
 	Description string // For search results and link previews.
 	Canonical   string // The absolute address search engines should index.
 	CSS, JS     string
-	Path        string // This page's path, to mark the current menu item.
-	Schema      any    // Structured data for search engines, or nil.
-	NoIndex     bool   // Keeps the page out of search results.
+	Path        string  // This page's path, to mark the current menu item.
+	Schema      any     // Structured data for search engines, or nil.
+	NoIndex     bool    // Keeps the page out of search results.
+	Image       Picture // Shown when the page is shared, such as on WhatsApp.
 }
 
 // Picture is an image with the widths a browser may choose from.

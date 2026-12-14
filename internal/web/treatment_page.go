@@ -86,6 +86,7 @@ func (s *server) handlePublicTreatment(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	shareImage(&page.Page, page.Treatment.Image)
 	page.Schema = public.TreatmentSchema(s.cfg.BaseURL, page)
 
 	s.render(w, r, http.StatusOK, public.Treatment(page))

@@ -55,6 +55,7 @@ func (s *server) handlePublicDoctor(w http.ResponseWriter, r *http.Request) {
 		page.Treatments = append(page.Treatments, public.Link{Label: t.Name, Href: public.TreatmentPath(t.Slug)})
 	}
 
+	shareImage(&page.Page, page.Doctor.Image)
 	page.Schema = public.DoctorSchema(s.cfg.BaseURL, page)
 
 	s.render(w, r, http.StatusOK, public.Doctor(page))

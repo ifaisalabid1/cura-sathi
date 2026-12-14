@@ -64,6 +64,11 @@ func NewHandler(logger *slog.Logger, pool *pgxpool.Pool, cfg Config, services Se
 	mux.Handle("GET /readyz", handleReady(logger, pool))
 	mux.Handle("GET /assets/", cfg.Assets.Handler())
 
+	root := assets.RootHandler()
+	for _, name := range assets.RootFiles() {
+		mux.Handle("GET /"+name, root)
+	}
+
 	mux.HandleFunc("GET /{$}", s.handleHome)
 	mux.HandleFunc("GET /robots.txt", s.handleRobots)
 	mux.HandleFunc("GET /sitemap.xml", s.handleSitemap)

@@ -1,6 +1,9 @@
 package public
 
-import "time"
+import (
+	"strconv"
+	"time"
+)
 
 // layout is the frame around every public page: the head search engines read,
 // the header, the footer and the bar of contact buttons on phones.
@@ -21,8 +24,21 @@ templ layout(p Page) {
 			<meta property="og:title" content={ p.Title }/>
 			<meta property="og:description" content={ p.Description }/>
 			<meta property="og:url" content={ p.Canonical }/>
+			<meta property="og:locale" content="en_IN"/>
+			if !p.Image.Empty() {
+				<meta property="og:image" content={ p.Image.Src }/>
+				if p.Image.Width > 0 {
+					<meta property="og:image:width" content={ strconv.Itoa(int(p.Image.Width)) }/>
+					<meta property="og:image:height" content={ strconv.Itoa(int(p.Image.Height)) }/>
+				}
+				<meta property="og:image:alt" content={ p.Image.Alt }/>
+			}
 			<meta name="twitter:card" content="summary_large_image"/>
 			<meta name="theme-color" content="#0f2b2e"/>
+			<link rel="icon" href="/favicon.ico" sizes="32x32"/>
+			<link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+			<link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+			<link rel="manifest" href="/site.webmanifest"/>
 			<link rel="stylesheet" href={ p.CSS }/>
 			<script type="module" src={ p.JS }></script>
 			if p.Schema != nil {

@@ -79,6 +79,7 @@ func (s *server) handlePublicGuide(w http.ResponseWriter, r *http.Request) {
 		page.Treatments = append(page.Treatments, public.Link{Label: t.Name, Href: public.TreatmentPath(t.Slug)})
 	}
 
+	shareImage(&page.Page, page.Guide.Image)
 	page.Schema = public.GuideSchema(s.cfg.BaseURL, page)
 
 	s.render(w, r, http.StatusOK, public.Guide(page))
