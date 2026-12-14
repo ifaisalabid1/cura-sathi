@@ -381,12 +381,21 @@ WHERE h.published_at IS NOT NULL
         FROM hospital_treatments ht
         WHERE ht.hospital_id = h.id AND ht.treatment_id = $2
   ))
+  AND ($3::bigint IS NULL OR EXISTS (
+        SELECT 1
+        FROM hospital_treatments ht
+        JOIN treatments t ON t.id = ht.treatment_id
+        WHERE ht.hospital_id = h.id
+        AND t.specialty_id = $3
+        AND t.published_at IS NOT NULL
+  ))
 ORDER BY h.name, c.name
 `
 
 type ListPublishedHospitalsParams struct {
 	CityID      *int64
 	TreatmentID *int64
+	SpecialtyID *int64
 }
 
 type ListPublishedHospitalsRow struct {
@@ -407,7 +416,7 @@ type ListPublishedHospitalsRow struct {
 }
 
 func (q *Queries) ListPublishedHospitals(ctx context.Context, arg ListPublishedHospitalsParams) ([]ListPublishedHospitalsRow, error) {
-	rows, err := q.db.Query(ctx, listPublishedHospitals, arg.CityID, arg.TreatmentID)
+	rows, err := q.db.Query(ctx, listPublishedHospitals, arg.CityID, arg.TreatmentID, arg.SpecialtyID)
 	if err != nil {
 		return nil, err
 	}

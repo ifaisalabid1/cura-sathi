@@ -84,6 +84,45 @@ func TreatmentSchema(baseURL string, t TreatmentPage) any {
 	return map[string]any{"@context": "https://schema.org", "@graph": graph}
 }
 
+// SpecialtySchema describes a specialty page for search engines: a medical
+// page listing the specialty's treatments, the breadcrumb trail and, if it has
+// any, its questions.
+func SpecialtySchema(baseURL string, s SpecialtyPage) any {
+	url := baseURL + SpecialtyPath(s.Specialty.Slug)
+
+	treatments := make([]any, 0, len(s.Treatments))
+
+	for i, t := range s.Treatments {
+		treatments = append(treatments, map[string]any{
+			"@type":    "ListItem",
+			"position": i + 1,
+			"name":     t.Name,
+			"url":      baseURL + TreatmentPath(t.Slug),
+		})
+	}
+
+	page := map[string]any{
+		"@type":       "MedicalWebPage",
+		"@id":         url + "#page",
+		"name":        s.Specialty.Name,
+		"url":         url,
+		"description": s.Specialty.Summary,
+		"mainEntity":  map[string]any{"@type": "ItemList", "itemListElement": treatments},
+	}
+
+	if !s.Specialty.Image.Empty() {
+		page["image"] = s.Specialty.Image.Src
+	}
+
+	graph := []any{page, breadcrumbSchema(baseURL, s.Specialty.Trail())}
+
+	if len(s.FAQs) > 0 {
+		graph = append(graph, faqSchema(s.FAQs))
+	}
+
+	return map[string]any{"@context": "https://schema.org", "@graph": graph}
+}
+
 // breadcrumbSchema lists the steps from the home page to a page.
 func breadcrumbSchema(baseURL string, trail []Link) any {
 	items := make([]any, 0, len(trail))

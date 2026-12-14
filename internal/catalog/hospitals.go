@@ -68,6 +68,7 @@ type PublicHospital struct {
 type HospitalFilter struct {
 	CityID      *int64
 	TreatmentID *int64
+	SpecialtyID *int64 // Hospitals offering any published treatment in it.
 }
 
 // CreateHospital saves a new draft hospital with its links.
@@ -274,6 +275,7 @@ func (s *Service) PublishedHospitals(ctx context.Context, filter HospitalFilter)
 	hospitals, err := s.queries.ListPublishedHospitals(ctx, db.ListPublishedHospitalsParams{
 		CityID:      filter.CityID,
 		TreatmentID: filter.TreatmentID,
+		SpecialtyID: filter.SpecialtyID,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("list published hospitals: %w", err)

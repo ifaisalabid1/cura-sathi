@@ -87,6 +87,14 @@ WHERE h.published_at IS NOT NULL
         FROM hospital_treatments ht
         WHERE ht.hospital_id = h.id AND ht.treatment_id = sqlc.narg(treatment_id)
   ))
+  AND (sqlc.narg(specialty_id)::bigint IS NULL OR EXISTS (
+        SELECT 1
+        FROM hospital_treatments ht
+        JOIN treatments t ON t.id = ht.treatment_id
+        WHERE ht.hospital_id = h.id
+        AND t.specialty_id = sqlc.narg(specialty_id)
+        AND t.published_at IS NOT NULL
+  ))
 ORDER BY h.name, c.name;
 
 -- name: ListHospitalAccreditations :many

@@ -23,7 +23,7 @@ type TreatmentDetail struct {
 
 // Trail is the way from the home page to the treatment.
 func (t TreatmentDetail) Trail() []Link {
-	return []Link{{"Home", "/"}, t.Specialty, {t.Name, TreatmentPath(t.Slug)}}
+	return []Link{{"Home", "/"}, {"Specialties", "/specialties"}, t.Specialty, {t.Name, TreatmentPath(t.Slug)}}
 }
 
 // EnquiryPath is the enquiry form, asking about the treatment.
