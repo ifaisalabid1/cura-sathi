@@ -3,8 +3,9 @@ package public
 import "strconv"
 
 // picture shows an image at the width the browser picks with sizes. It loads
-// lazily, when it is about to scroll into view.
-templ picture(p Picture, sizes, class string) {
+// lazily, when it is about to scroll into view, unless eager, which only the
+// main image at the top of a page should be.
+templ picture(p Picture, sizes, class string, eager bool) {
 	if !p.Empty() {
 		<img
 			src={ p.Src }
@@ -15,16 +16,48 @@ templ picture(p Picture, sizes, class string) {
 			alt={ p.Alt }
 			width={ strconv.Itoa(int(p.Width)) }
 			height={ strconv.Itoa(int(p.Height)) }
-			loading="lazy"
+			if eager {
+				fetchpriority="high"
+			} else {
+				loading="lazy"
+			}
 			decoding="async"
 			class={ class }
 		/>
 	}
 }
 
+// breadcrumbs shows where a page sits. The last step is the page itself.
+templ breadcrumbs(trail []Link) {
+	<nav aria-label="Breadcrumb">
+		<ol class="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
+			for i, step := range trail {
+				<li class="flex items-center gap-1.5">
+					if i > 0 {
+						@icon("chevron-right", "size-3.5 text-ink-muted/60")
+					}
+					if step.Href == "" {
+						<span aria-current="page" class="font-semibold text-pine">{ step.Label }</span>
+					} else {
+						<a href={ step.Href } class="hover:text-pine">{ step.Label }</a>
+					}
+				</li>
+			}
+		</ol>
+	</nav>
+}
+
+// richText shows text written in the admin editor, which was cleaned when it
+// was saved.
+templ richText(html string) {
+	<div class="prose max-w-none sm:prose-lg prose-headings:font-serif prose-headings:font-semibold prose-headings:text-pine prose-a:text-sage prose-img:rounded-2xl">
+		@templ.Raw(html)
+	</div>
+}
+
 templ specialtyCard(s SpecialtyCard) {
-	<a href={ specialtyPath(s.Slug) } class="group relative isolate flex aspect-[3/4] flex-col justify-end overflow-hidden rounded-3xl bg-pine-mid p-5 text-white sm:aspect-[4/5] sm:p-6">
-		@picture(s.Image, "(min-width: 64rem) 22rem, 50vw", "absolute inset-0 -z-10 size-full object-cover transition-transform duration-700 ease-out-soft group-hover:scale-105")
+	<a href={ SpecialtyPath(s.Slug) } class="group relative isolate flex aspect-[3/4] flex-col justify-end overflow-hidden rounded-3xl bg-pine-mid p-5 text-white sm:aspect-[4/5] sm:p-6">
+		@picture(s.Image, "(min-width: 64rem) 22rem, 50vw", "absolute inset-0 -z-10 size-full object-cover transition-transform duration-700 ease-out-soft group-hover:scale-105", false)
 		<div class="absolute inset-0 -z-10 bg-linear-to-t from-pine-dark/95 via-pine-dark/45 to-transparent"></div>
 		<h3 class="font-serif text-xl leading-tight font-semibold sm:text-2xl">{ s.Name }</h3>
 		<p class="mt-2 hidden text-sm leading-relaxed text-white/80 sm:line-clamp-2">{ s.Summary }</p>
@@ -38,7 +71,7 @@ templ specialtyCard(s SpecialtyCard) {
 templ hospitalCard(h HospitalCard) {
 	<article class="group relative flex h-full flex-col overflow-hidden rounded-3xl border border-hairline bg-white transition-shadow duration-300 hover:shadow-card">
 		<div class="relative aspect-[16/10] overflow-hidden bg-sand">
-			@picture(h.Image, "(min-width: 64rem) 26rem, (min-width: 40rem) 50vw, 85vw", "size-full object-cover transition-transform duration-700 ease-out-soft group-hover:scale-105")
+			@picture(h.Image, "(min-width: 64rem) 26rem, (min-width: 40rem) 50vw, 85vw", "size-full object-cover transition-transform duration-700 ease-out-soft group-hover:scale-105", false)
 			if len(h.Accreditations) > 0 {
 				<ul class="absolute top-3 left-3 flex gap-1.5" aria-label="Accreditations">
 					for _, a := range h.Accreditations {
@@ -58,7 +91,7 @@ templ hospitalCard(h HospitalCard) {
 				}
 			</p>
 			<h3 class="mt-2 font-serif text-xl leading-snug font-semibold text-pine">
-				<a href={ hospitalPath(h.Slug) } class="after:absolute after:inset-0">{ h.Name }</a>
+				<a href={ HospitalPath(h.Slug) } class="after:absolute after:inset-0">{ h.Name }</a>
 			</h3>
 			<p class="mt-2 line-clamp-3 text-sm leading-relaxed text-ink-muted">{ h.Summary }</p>
 		</div>
@@ -71,7 +104,7 @@ templ doctorCard(d DoctorCard) {
 			if d.Image.Empty() {
 				<div class="flex size-full items-center justify-center font-serif text-5xl text-sage" aria-hidden="true">{ initials(d.Name) }</div>
 			} else {
-				@picture(d.Image, "(min-width: 64rem) 19rem, (min-width: 40rem) 50vw, 85vw", "size-full object-cover object-top transition-transform duration-700 ease-out-soft group-hover:scale-105")
+				@picture(d.Image, "(min-width: 64rem) 19rem, (min-width: 40rem) 50vw, 85vw", "size-full object-cover object-top transition-transform duration-700 ease-out-soft group-hover:scale-105", false)
 			}
 			<div class="absolute inset-x-0 bottom-0 flex flex-wrap gap-1.5 bg-linear-to-t from-pine-dark/80 to-transparent p-3 pt-10">
 				if d.Experience != "" {
@@ -82,7 +115,7 @@ templ doctorCard(d DoctorCard) {
 		</div>
 		<div class="flex flex-1 flex-col gap-1.5 p-5">
 			<h3 class="font-serif text-lg leading-snug font-semibold text-pine">
-				<a href={ doctorPath(d.Slug) } class="after:absolute after:inset-0">{ d.Name }</a>
+				<a href={ DoctorPath(d.Slug) } class="after:absolute after:inset-0">{ d.Name }</a>
 			</h3>
 			<p class="text-xs font-semibold text-sage">{ d.Qualifications }</p>
 			<p class="text-sm text-ink-soft">{ d.JobTitle }</p>
@@ -99,12 +132,12 @@ templ doctorCard(d DoctorCard) {
 templ guideCard(g GuideCard) {
 	<article class="group relative flex flex-col overflow-hidden rounded-3xl border border-hairline bg-white transition-shadow duration-300 hover:shadow-card">
 		<div class="aspect-[16/10] overflow-hidden bg-sand">
-			@picture(g.Image, "(min-width: 48rem) 26rem, 100vw", "size-full object-cover transition-transform duration-700 ease-out-soft group-hover:scale-105")
+			@picture(g.Image, "(min-width: 48rem) 26rem, 100vw", "size-full object-cover transition-transform duration-700 ease-out-soft group-hover:scale-105", false)
 		</div>
 		<div class="flex flex-1 flex-col p-6">
 			<time datetime={ g.Published.Format("2006-01-02") } class="text-xs font-medium text-ink-muted">{ g.Published.Format("2 January 2006") }</time>
 			<h3 class="mt-2 font-serif text-xl leading-snug font-semibold text-pine">
-				<a href={ guidePath(g.Slug) } class="after:absolute after:inset-0">{ g.Name }</a>
+				<a href={ GuidePath(g.Slug) } class="after:absolute after:inset-0">{ g.Name }</a>
 			</h3>
 			<p class="mt-2 text-sm leading-relaxed text-ink-muted">{ g.Summary }</p>
 			<span class="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-sage">

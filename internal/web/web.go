@@ -69,6 +69,8 @@ func NewHandler(logger *slog.Logger, pool *pgxpool.Pool, cfg Config, services Se
 	mux.Handle("POST /enquiry", s.rateLimit(enquiries, http.HandlerFunc(s.handleSendEnquiry)))
 	mux.HandleFunc("GET /enquiry/thanks", s.handleEnquiryThanks)
 
+	mux.HandleFunc("GET /hospitals/{slug}", s.handlePublicHospital)
+
 	mux.HandleFunc("GET /admin/sign-in", s.handleSignInPage)
 	mux.Handle("POST /admin/sign-in", s.rateLimit(signIns, http.HandlerFunc(s.handleSignIn)))
 	mux.HandleFunc("GET /admin/sign-in/code", s.handleCodePage)
@@ -202,6 +204,9 @@ func NewHandler(logger *slog.Logger, pool *pgxpool.Pool, cfg Config, services Se
 	// Any other admin address. Behind requireStaff, so only staff learn
 	// which addresses exist.
 	mux.Handle("/admin/", s.requireStaff(http.HandlerFunc(s.notFound)))
+
+	// Any other public address.
+	mux.HandleFunc("/", s.notFound)
 
 	crossOrigin := http.NewCrossOriginProtection()
 	crossOrigin.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

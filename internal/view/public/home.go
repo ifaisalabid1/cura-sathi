@@ -64,8 +64,10 @@ type FAQ struct {
 	AnswerHTML string
 }
 
-func specialtyPath(slug string) string { return "/specialties/" + slug }
-func hospitalPath(slug string) string  { return "/hospitals/" + slug }
-func doctorPath(slug string) string    { return "/doctors/" + slug }
-func guidePath(slug string) string     { return "/guides/" + slug }
-func cityPath(slug string) string      { return "/hospitals?city=" + slug }
+// The addresses of public pages, kept here so every link agrees.
+func SpecialtyPath(slug string) string { return "/specialties/" + slug }
+func TreatmentPath(slug string) string { return "/treatments/" + slug }
+func HospitalPath(slug string) string  { return "/hospitals/" + slug }
+func DoctorPath(slug string) string    { return "/doctors/" + slug }
+func GuidePath(slug string) string     { return "/guides/" + slug }
+func CityPath(slug string) string      { return "/hospitals?city=" + slug }

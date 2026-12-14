@@ -201,7 +201,7 @@ templ citiesSection(cities []CityLink) {
 			<ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-reveal-stagger>
 				for _, c := range cities {
 					<li>
-						<a href={ cityPath(c.Slug) } class="group flex items-center justify-between rounded-2xl border border-white/10 bg-white/5 p-6 transition-colors hover:border-white/25 hover:bg-white/10">
+						<a href={ CityPath(c.Slug) } class="group flex items-center justify-between rounded-2xl border border-white/10 bg-white/5 p-6 transition-colors hover:border-white/25 hover:bg-white/10">
 							<span>
 								<span class="block font-serif text-2xl font-semibold">{ c.Name }</span>
 								<span class="mt-1 block text-sm text-white/65">{ hospitalCount(c.Hospitals) }</span>
@@ -233,23 +233,30 @@ templ faqSection(faqs []FAQ) {
 				<h2 id="faq-heading" class="mt-3 font-serif text-3xl leading-tight font-semibold text-pine sm:text-4xl">What families ask us first</h2>
 				<p class="mt-4 text-sm leading-relaxed text-ink-muted">Something else on your mind? Our care desk answers every day.</p>
 			</div>
-			<div class="divide-y divide-hairline border-y border-hairline lg:col-span-8">
-				for _, f := range faqs {
-					<details class="faq group" name="faq">
-						<summary class="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-left font-semibold text-pine [&::-webkit-details-marker]:hidden">
-							{ f.Question }
-							<span class="flex size-8 shrink-0 items-center justify-center rounded-full border border-hairline transition-transform duration-300 group-open:rotate-45">
-								@icon("plus", "size-4")
-							</span>
-						</summary>
-						<div class="pb-6 text-sm leading-relaxed text-ink-soft [&_a]:text-sage [&_a]:underline [&_p+p]:mt-3">
-							@templ.Raw(f.AnswerHTML)
-						</div>
-					</details>
-				}
+			<div class="lg:col-span-8">
+				@faqList(faqs)
 			</div>
 		</div>
 	</section>
+}
+
+// faqList shows questions that open one at a time.
+templ faqList(faqs []FAQ) {
+	<div class="divide-y divide-hairline border-y border-hairline">
+		for _, f := range faqs {
+			<details class="faq group" name="faq">
+				<summary class="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-left font-semibold text-pine [&::-webkit-details-marker]:hidden">
+					{ f.Question }
+					<span class="flex size-8 shrink-0 items-center justify-center rounded-full border border-hairline transition-transform duration-300 group-open:rotate-45">
+						@icon("plus", "size-4")
+					</span>
+				</summary>
+				<div class="pb-6 text-sm leading-relaxed text-ink-soft [&_a]:text-sage [&_a]:underline [&_p+p]:mt-3">
+					@templ.Raw(f.AnswerHTML)
+				</div>
+			</details>
+		}
+	</div>
 }
 
 templ closingCall() {

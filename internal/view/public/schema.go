@@ -1,0 +1,91 @@
+package public
+
+import "strconv"
+
+// HospitalSchema describes a hospital page for search engines: the hospital,
+// the breadcrumb trail and, if it has any, its questions.
+func HospitalSchema(baseURL string, h HospitalPage) any {
+	url := baseURL + HospitalPath(h.Hospital.Slug)
+
+	hospital := map[string]any{
+		"@type":       "Hospital",
+		"@id":         url + "#hospital",
+		"name":        h.Hospital.Name,
+		"url":         url,
+		"description": h.Hospital.Summary,
+		"address": map[string]any{
+			"@type":           "PostalAddress",
+			"streetAddress":   h.Hospital.Address,
+			"addressLocality": h.Hospital.City,
+			"addressRegion":   h.Hospital.State,
+			"addressCountry":  "IN",
+		},
+	}
+
+	if !h.Hospital.Image.Empty() {
+		hospital["image"] = h.Hospital.Image.Src
+	}
+
+	if h.Hospital.Established > 0 {
+		hospital["foundingDate"] = strconv.Itoa(int(h.Hospital.Established))
+	}
+
+	var services []any
+
+	for _, specialty := range h.Specialties {
+		for _, t := range specialty.Treatments {
+			services = append(services, map[string]any{
+				"@type": "MedicalProcedure",
+				"name":  t.Label,
+				"url":   baseURL + t.Href,
+			})
+		}
+	}
+
+	if len(services) > 0 {
+		hospital["availableService"] = services
+	}
+
+	graph := []any{
+		hospital,
+		breadcrumbSchema(baseURL, []Link{{"Home", "/"}, {"Hospitals", "/hospitals"}, {h.Hospital.Name, HospitalPath(h.Hospital.Slug)}}),
+	}
+
+	if len(h.FAQs) > 0 {
+		graph = append(graph, faqSchema(h.FAQs))
+	}
+
+	return map[string]any{"@context": "https://schema.org", "@graph": graph}
+}
+
+// breadcrumbSchema lists the steps from the home page to a page.
+func breadcrumbSchema(baseURL string, trail []Link) any {
+	items := make([]any, 0, len(trail))
+
+	for i, step := range trail {
+		items = append(items, map[string]any{
+			"@type":    "ListItem",
+			"position": i + 1,
+			"name":     step.Label,
+			"item":     baseURL + step.Href,
+		})
+	}
+
+	return map[string]any{"@type": "BreadcrumbList", "itemListElement": items}
+}
+
+// faqSchema lists questions with their answers. Google no longer shows these
+// as rich results, but other search and answer engines still read them.
+func faqSchema(faqs []FAQ) any {
+	questions := make([]any, 0, len(faqs))
+
+	for _, f := range faqs {
+		questions = append(questions, map[string]any{
+			"@type":          "Question",
+			"name":           f.Question,
+			"acceptedAnswer": map[string]any{"@type": "Answer", "text": f.AnswerHTML},
+		})
+	}
+
+	return map[string]any{"@type": "FAQPage", "mainEntity": questions}
+}

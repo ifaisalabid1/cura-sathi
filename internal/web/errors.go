@@ -5,13 +5,16 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/a-h/templ"
+
 	"github.com/ifaisalabid1/cura-sathi/internal/database"
 	"github.com/ifaisalabid1/cura-sathi/internal/enquiry"
 	"github.com/ifaisalabid1/cura-sathi/internal/validation"
 	"github.com/ifaisalabid1/cura-sathi/internal/view/admin"
+	"github.com/ifaisalabid1/cura-sathi/internal/view/public"
 )
 
-// problemTitles name the errors staff can run into.
+// problemTitles name the errors staff and visitors can run into.
 var problemTitles = map[int]string{
 	http.StatusBadRequest:            "The form could not be read",
 	http.StatusUnauthorized:          "You have been signed out",
@@ -23,26 +26,31 @@ var problemTitles = map[int]string{
 	http.StatusInternalServerError:   "Something went wrong",
 }
 
-// errorPage answers with an error. Admin addresses get a page in the admin
-// design. Public addresses get plain text until the public design exists.
+// errorPage answers with an error, on a page in the admin design for admin
+// addresses and in the public design for all others.
 func (s *server) errorPage(w http.ResponseWriter, r *http.Request, status int, message string) {
-	if !isAdminPath(r.URL.Path) {
-		http.Error(w, message, status)
-		return
-	}
-
 	title, ok := problemTitles[status]
 	if !ok {
 		title = http.StatusText(status)
 	}
 
-	problem := admin.Problem{Status: status, Message: message}
+	var requestID string
 	if status >= http.StatusInternalServerError {
-		problem.RequestID = infoFrom(r.Context()).ID
+		requestID = infoFrom(r.Context()).ID
+	}
+
+	var page templ.Component
+
+	if isAdminPath(r.URL.Path) {
+		problem := admin.Problem{Status: status, Message: message, RequestID: requestID}
+		page = admin.ErrorPage(s.adminPage(r, title), problem)
+	} else {
+		p := s.publicPage(r, title+" | Cura Sathi", message)
+		p.NoIndex = true
+		page = public.ErrorPage(p, public.Problem{Status: status, Title: title, Message: message, RequestID: requestID})
 	}
 
 	// Not through render, which answers its own failures with this page.
-	page := admin.ErrorPage(s.adminPage(r, title), problem)
 	if err := writePage(w, r, status, page); err != nil {
 		s.logger.ErrorContext(r.Context(), "error page failed", "error", err)
 		http.Error(w, message, status)

@@ -81,26 +81,7 @@ func (s *server) homePage(ctx context.Context, page public.Page) (public.HomePag
 	}
 
 	home.DoctorTotal = len(doctors)
-	now := time.Now()
-
-	for _, d := range doctors[:min(len(doctors), homeCarousel)] {
-		card := public.DoctorCard{
-			Slug:           d.Slug,
-			Name:           d.Name,
-			JobTitle:       d.JobTitle,
-			Qualifications: d.Qualifications,
-			Specialty:      d.SpecialtyName,
-			Experience:     experience(d.PractisingSince, now),
-			Languages:      d.Languages,
-			Image:          s.picture(d.ImageKey, d.ImageAlt, d.ImageWidth, d.ImageHeight),
-		}
-
-		if len(d.Hospitals) > 0 {
-			card.Hospital = d.Hospitals[0]
-		}
-
-		home.Doctors = append(home.Doctors, card)
-	}
+	home.Doctors = s.doctorCards(doctors[:min(len(doctors), homeCarousel)])
 
 	articles, err := s.services.Content.PublishedArticles(ctx, nil)
 	if err != nil {
@@ -124,9 +105,7 @@ func (s *server) homePage(ctx context.Context, page public.Page) (public.HomePag
 		return home, err
 	}
 
-	for _, f := range faqs {
-		home.FAQs = append(home.FAQs, public.FAQ{Question: f.Question, AnswerHTML: f.AnswerHTML})
-	}
+	home.FAQs = faqsOf(faqs)
 
 	home.Form, err = s.newEnquiryForm(ctx, page.Path)
 
@@ -152,6 +131,44 @@ func citiesOf(hospitals []db.ListPublishedHospitalsRow) []public.CityLink {
 	})
 
 	return cities
+}
+
+// doctorCards turns published doctors into cards.
+func (s *server) doctorCards(doctors []db.ListPublishedDoctorsRow) []public.DoctorCard {
+	now := time.Now()
+	cards := make([]public.DoctorCard, 0, len(doctors))
+
+	for _, d := range doctors {
+		card := public.DoctorCard{
+			Slug:           d.Slug,
+			Name:           d.Name,
+			JobTitle:       d.JobTitle,
+			Qualifications: d.Qualifications,
+			Specialty:      d.SpecialtyName,
+			Experience:     experience(d.PractisingSince, now),
+			Languages:      d.Languages,
+			Image:          s.picture(d.ImageKey, d.ImageAlt, d.ImageWidth, d.ImageHeight),
+		}
+
+		if len(d.Hospitals) > 0 {
+			card.Hospital = d.Hospitals[0]
+		}
+
+		cards = append(cards, card)
+	}
+
+	return cards
+}
+
+// faqsOf turns published questions into what pages show.
+func faqsOf(faqs []db.FAQ) []public.FAQ {
+	out := make([]public.FAQ, 0, len(faqs))
+
+	for _, f := range faqs {
+		out = append(out, public.FAQ{Question: f.Question, AnswerHTML: f.AnswerHTML})
+	}
+
+	return out
 }
 
 // experience says how long a doctor has practised, such as "25+ years", or

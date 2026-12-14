@@ -8,6 +8,7 @@
 @import "swiper/css";
 @import "swiper/css/a11y";
 @source "../../internal/view/public";
+@plugin "@tailwindcss/typography";
 
 @theme {
     --font-sans:
