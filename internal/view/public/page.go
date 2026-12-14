@@ -25,6 +25,7 @@ type Page struct {
 	CSS, JS     string
 	Path        string // This page's path, to mark the current menu item.
 	Schema      any    // Structured data for search engines, or nil.
+	NoIndex     bool   // Keeps the page out of search results.
 }
 
 // Picture is an image with the widths a browser may choose from.

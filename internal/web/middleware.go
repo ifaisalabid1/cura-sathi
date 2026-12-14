@@ -17,7 +17,7 @@ const (
 )
 
 // uploadPaths are the form addresses that accept files.
-var uploadPaths = []string{"/enquiries", "/admin/images"}
+var uploadPaths = []string{"/enquiry", "/admin/images"}
 
 // logRequests logs one line per request. It leaves out query strings, form
 // contents and the token in setup links.

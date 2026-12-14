@@ -24,9 +24,10 @@ const ConsentText = "I agree that Cura Sathi may store the details I enter here,
 	"I can ask for my details to be erased at any time."
 
 var (
-	countryPattern = regexp.MustCompile(`^[A-Z]{2}$`)
-	phonePattern   = regexp.MustCompile(`^\+[1-9][0-9]{6,14}$`)
-	phoneNoise     = strings.NewReplacer(" ", "", "-", "", "(", "", ")", "", ".", "", "\u00a0", "")
+	countryPattern   = regexp.MustCompile(`^[A-Z]{2}$`)
+	referencePattern = regexp.MustCompile(`^CS-[0-9A-Z]{4}-[0-9A-Z]{4}$`)
+	phonePattern     = regexp.MustCompile(`^\+[1-9][0-9]{6,14}$`)
+	phoneNoise       = strings.NewReplacer(" ", "", "-", "", "(", "", ")", "", ".", "", "\u00a0", "")
 )
 
 // Submission is what a patient sends with the enquiry form.
@@ -192,6 +193,12 @@ func create(ctx context.Context, q *db.Queries, in Submission) (db.Enquiry, erro
 	}
 
 	return db.Enquiry{}, errors.New("no free reference found")
+}
+
+// IsReference reports whether s has the form of an enquiry reference. It says
+// nothing about whether such an enquiry exists.
+func IsReference(s string) bool {
+	return referencePattern.MatchString(s)
 }
 
 // newReference returns a code such as "CS-7K4M-9QXT". The alphabet leaves out

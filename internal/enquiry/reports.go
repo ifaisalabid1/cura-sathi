@@ -32,7 +32,7 @@ type Upload struct {
 // recorded in errs under "reports".
 func checkReports(uploads []Upload, errs validation.Errors) ([]media.Report, error) {
 	if len(uploads) > maxReports {
-		errs.Add("reports", fmt.Sprintf("can be at most %d files", maxReports))
+		errs.Add("reports", fmt.Sprintf("No more than %d files can be attached", maxReports))
 		return nil, nil
 	}
 

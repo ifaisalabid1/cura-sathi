@@ -11,7 +11,6 @@ import (
 	"github.com/ifaisalabid1/cura-sathi/internal/catalog"
 	"github.com/ifaisalabid1/cura-sathi/internal/content"
 	"github.com/ifaisalabid1/cura-sathi/internal/database/db"
-	"github.com/ifaisalabid1/cura-sathi/internal/enquiry"
 	"github.com/ifaisalabid1/cura-sathi/internal/view/public"
 )
 
@@ -129,41 +128,9 @@ func (s *server) homePage(ctx context.Context, page public.Page) (public.HomePag
 		home.FAQs = append(home.FAQs, public.FAQ{Question: f.Question, AnswerHTML: f.AnswerHTML})
 	}
 
-	home.Form, err = s.enquiryForm(ctx, page.Path)
+	home.Form, err = s.newEnquiryForm(ctx, page.Path)
 
 	return home, err
-}
-
-// enquiryForm offers the published treatments, grouped by specialty.
-func (s *server) enquiryForm(ctx context.Context, sourcePath string) (public.EnquiryForm, error) {
-	form := public.EnquiryForm{Consent: enquiry.ConsentText, SourcePath: sourcePath}
-
-	treatments, err := s.services.Catalog.PublishedTreatments(ctx, nil)
-	if err != nil {
-		return form, err
-	}
-
-	groups := map[string]*public.TreatmentGroup{}
-
-	for _, t := range treatments {
-		group, ok := groups[t.SpecialtyName]
-		if !ok {
-			group = &public.TreatmentGroup{Specialty: t.SpecialtyName}
-			groups[t.SpecialtyName] = group
-		}
-
-		group.Treatments = append(group.Treatments, public.TreatmentOption{ID: t.ID, Name: t.Name})
-	}
-
-	for _, group := range groups {
-		form.Treatments = append(form.Treatments, *group)
-	}
-
-	slices.SortFunc(form.Treatments, func(a, b public.TreatmentGroup) int {
-		return cmp.Compare(a.Specialty, b.Specialty)
-	})
-
-	return form, nil
 }
 
 // citiesOf counts the hospitals in each city, busiest city first.

@@ -12,6 +12,9 @@ templ layout(p Page) {
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
 			<title>{ p.Title }</title>
 			<meta name="description" content={ p.Description }/>
+			if p.NoIndex {
+				<meta name="robots" content="noindex"/>
+			}
 			<link rel="canonical" href={ p.Canonical }/>
 			<meta property="og:type" content="website"/>
 			<meta property="og:site_name" content={ siteName }/>

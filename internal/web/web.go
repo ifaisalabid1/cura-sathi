@@ -51,12 +51,19 @@ func NewHandler(logger *slog.Logger, pool *pgxpool.Pool, cfg Config, services Se
 	visitors := newRateLimiter(rate.Every(time.Second/30), 120)
 	signIns := newRateLimiter(rate.Every(12*time.Second), 5)
 
+	// Families may send a few enquiries, or fix a mistake or two, but not
+	// hundreds.
+	enquiries := newRateLimiter(rate.Every(5*time.Minute), 10)
+
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", handleHealth)
 	mux.Handle("GET /readyz", handleReady(logger, pool))
 	mux.Handle("GET /assets/", cfg.Assets.Handler())
 
 	mux.HandleFunc("GET /{$}", s.handleHome)
+	mux.HandleFunc("GET /enquiry", s.handleEnquiryPage)
+	mux.Handle("POST /enquiry", s.rateLimit(enquiries, http.HandlerFunc(s.handleSendEnquiry)))
+	mux.HandleFunc("GET /enquiry/thanks", s.handleEnquiryThanks)
 
 	mux.HandleFunc("GET /admin/sign-in", s.handleSignInPage)
 	mux.Handle("POST /admin/sign-in", s.rateLimit(signIns, http.HandlerFunc(s.handleSignIn)))
