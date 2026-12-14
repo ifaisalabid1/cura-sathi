@@ -65,6 +65,8 @@ func NewHandler(logger *slog.Logger, pool *pgxpool.Pool, cfg Config, services Se
 	mux.Handle("GET /assets/", cfg.Assets.Handler())
 
 	mux.HandleFunc("GET /{$}", s.handleHome)
+	mux.HandleFunc("GET /robots.txt", s.handleRobots)
+	mux.HandleFunc("GET /sitemap.xml", s.handleSitemap)
 	mux.HandleFunc("GET /enquiry", s.handleEnquiryPage)
 	mux.Handle("POST /enquiry", s.rateLimit(enquiries, http.HandlerFunc(s.handleSendEnquiry)))
 	mux.HandleFunc("GET /enquiry/thanks", s.handleEnquiryThanks)
