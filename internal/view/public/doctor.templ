@@ -1,0 +1,111 @@
+package public
+
+import "strconv"
+
+templ Doctor(d DoctorPage) {
+	@layout(d.Page) {
+		@doctorHero(d)
+		<section class="border-y border-hairline bg-white py-16 lg:py-20">
+			<div class="mx-auto grid max-w-350 items-start gap-12 px-5 sm:px-8 lg:grid-cols-12">
+				<div class="lg:col-span-8">
+					<h2 class="font-serif text-3xl font-semibold text-pine">About { d.Doctor.Name }</h2>
+					<div class="mt-6">
+						@richText(d.Doctor.BodyHTML)
+					</div>
+					if len(d.Treatments) > 0 {
+						<h2 class="mt-14 font-serif text-3xl font-semibold text-pine">Treatments performed</h2>
+						<ul class="mt-6 flex flex-wrap gap-2">
+							for _, t := range d.Treatments {
+								<li>
+									<a href={ t.Href } class="inline-flex rounded-full border border-hairline bg-alabaster px-4 py-2 text-sm font-medium text-pine transition-colors hover:border-sage hover:bg-sage-tint">{ t.Label }</a>
+								</li>
+							}
+						</ul>
+					}
+				</div>
+				<aside class="space-y-6 lg:sticky lg:top-28 lg:col-span-4">
+					<div class="rounded-3xl bg-pine p-6 text-white sm:p-8">
+						<h2 class="font-serif text-2xl font-semibold">Ask for an opinion</h2>
+						<p class="mt-3 text-sm leading-relaxed text-white/80">
+							Send your reports and we will ask { d.Doctor.Name } to review them and suggest a plan. It is free, and you pay the hospital directly.
+						</p>
+						<a href={ d.Doctor.EnquiryPath() } class="group mt-6 flex items-center justify-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-semibold text-pine transition-colors hover:bg-clay-tint">
+							Get a free opinion
+							@icon("arrow-right", "size-4 text-clay transition-transform duration-300 group-hover:translate-x-1")
+						</a>
+					</div>
+					if len(d.Hospitals) > 0 {
+						<div class="rounded-3xl border border-hairline p-6 text-sm">
+							<h2 class="font-semibold text-pine">Practises at</h2>
+							<ul class="mt-3 space-y-3">
+								for _, h := range d.Hospitals {
+									<li class="flex items-start gap-2">
+										@icon("building-2", "mt-0.5 size-4 shrink-0 text-clay")
+										<span>
+											<a href={ h.Href } class="font-semibold text-pine hover:text-sage">{ h.Label }</a>
+											<span class="block text-xs text-ink-muted">{ h.City }</span>
+										</span>
+									</li>
+								}
+							</ul>
+						</div>
+					}
+				</aside>
+			</div>
+		</section>
+		@closingCall()
+	}
+}
+
+templ doctorHero(d DoctorPage) {
+	<section class="bg-alabaster">
+		<div class="mx-auto max-w-350 px-5 pt-8 sm:px-8">
+			@breadcrumbs(d.Doctor.Trail())
+		</div>
+		<div class="mx-auto grid max-w-350 items-center gap-10 px-5 pt-8 pb-14 sm:px-8 lg:grid-cols-12 lg:pb-20">
+			<div class="rise lg:col-span-7">
+				<p class="text-xs font-bold tracking-widest text-clay uppercase">
+					<a href={ d.Doctor.Specialty.Href } class="hover:text-pine">{ d.Doctor.Specialty.Label }</a>
+				</p>
+				<h1 class="mt-4 font-serif text-4xl leading-tight font-semibold text-balance text-pine sm:text-5xl">{ d.Doctor.Name }</h1>
+				<p class="mt-3 text-lg font-medium text-ink-soft">{ d.Doctor.JobTitle }</p>
+				<p class="mt-1 text-sm font-semibold text-sage">{ d.Doctor.Qualifications }</p>
+				<p class="mt-5 max-w-2xl text-lg leading-relaxed text-pretty text-ink-soft">{ d.Doctor.Summary }</p>
+				if len(d.Doctor.Languages) > 0 {
+					<p class="mt-4 inline-flex items-center gap-2 text-sm text-ink-soft">
+						@icon("message-circle", "size-4 text-clay")
+						Consults in { d.Doctor.SpokenLanguages() }
+					</p>
+				}
+				<dl class="mt-8 flex flex-wrap gap-x-10 gap-y-4 border-t border-hairline pt-6">
+					if d.Doctor.Experience != "" {
+						@fact(d.Doctor.Experience, "in practice")
+					}
+					if n := len(d.Hospitals); n > 0 {
+						@fact(strconv.Itoa(n), plural(n, "partner hospital", "partner hospitals"))
+					}
+					if n := len(d.Treatments); n > 0 {
+						@fact(strconv.Itoa(n), plural(n, "treatment", "treatments"))
+					}
+				</dl>
+				<div class="mt-8 flex flex-wrap gap-3">
+					<a href={ d.Doctor.EnquiryPath() } class="group inline-flex items-center gap-2 rounded-full bg-pine px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-pine-mid">
+						Get a free opinion
+						@icon("arrow-right", "size-4 transition-transform duration-300 group-hover:translate-x-1")
+					</a>
+					<a href={ whatsAppURL } rel="noopener" class="inline-flex items-center gap-2 rounded-full border border-hairline bg-white px-6 py-3 text-sm font-semibold text-pine transition-colors hover:border-sage">
+						@icon("message-circle", "size-4 text-clay")
+						Ask on WhatsApp
+					</a>
+				</div>
+			</div>
+			<div class="rise-late order-first w-40 sm:w-56 lg:order-none lg:col-span-4 lg:col-start-9 lg:w-full">
+				if d.Doctor.Image.Empty() {
+					<div class="flex aspect-[4/5] items-center justify-center rounded-3xl bg-sage-tint font-serif text-5xl text-sage sm:text-7xl" aria-hidden="true">{ initials(d.Doctor.Name) }</div>
+				} else {
+					@picture(d.Doctor.Image, "(min-width: 64rem) 28rem, 14rem", "aspect-[4/5] w-full rounded-3xl object-cover object-top shadow-card", true)
+				}
+			</div>
+		</div>
+	</section>
+}

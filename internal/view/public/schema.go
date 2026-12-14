@@ -123,6 +123,49 @@ func SpecialtySchema(baseURL string, s SpecialtyPage) any {
 	return map[string]any{"@context": "https://schema.org", "@graph": graph}
 }
 
+// DoctorSchema describes a doctor's page for search engines: the doctor, with
+// the hospitals they work at, and the breadcrumb trail.
+func DoctorSchema(baseURL string, d DoctorPage) any {
+	url := baseURL + DoctorPath(d.Doctor.Slug)
+
+	doctor := map[string]any{
+		"@type":       "IndividualPhysician",
+		"@id":         url + "#doctor",
+		"name":        d.Doctor.Name,
+		"url":         url,
+		"description": d.Doctor.Summary,
+	}
+
+	if !d.Doctor.Image.Empty() {
+		doctor["image"] = d.Doctor.Image.Src
+	}
+
+	if len(d.Doctor.Languages) > 0 {
+		doctor["knowsLanguage"] = d.Doctor.Languages
+	}
+
+	hospitals := make([]any, 0, len(d.Hospitals))
+
+	// The @id matches the one on the hospital's own page.
+	for _, h := range d.Hospitals {
+		hospitals = append(hospitals, map[string]any{
+			"@type": "Hospital",
+			"@id":   baseURL + h.Href + "#hospital",
+			"name":  h.Label,
+			"url":   baseURL + h.Href,
+		})
+	}
+
+	if len(hospitals) > 0 {
+		doctor["hospitalAffiliation"] = hospitals
+	}
+
+	return map[string]any{
+		"@context": "https://schema.org",
+		"@graph":   []any{doctor, breadcrumbSchema(baseURL, d.Doctor.Trail())},
+	}
+}
+
 // breadcrumbSchema lists the steps from the home page to a page.
 func breadcrumbSchema(baseURL string, trail []Link) any {
 	items := make([]any, 0, len(trail))

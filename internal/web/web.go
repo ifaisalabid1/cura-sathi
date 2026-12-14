@@ -71,6 +71,7 @@ func NewHandler(logger *slog.Logger, pool *pgxpool.Pool, cfg Config, services Se
 
 	mux.HandleFunc("GET /hospitals/{slug}", s.handlePublicHospital)
 	mux.HandleFunc("GET /specialties/{slug}", s.handlePublicSpecialty)
+	mux.HandleFunc("GET /doctors/{slug}", s.handlePublicDoctor)
 	mux.HandleFunc("GET /treatments/{slug}", s.handlePublicTreatment)
 
 	mux.HandleFunc("GET /admin/sign-in", s.handleSignInPage)
