@@ -15,6 +15,7 @@ import (
 	"github.com/ifaisalabid1/cura-sathi/internal/content"
 	"github.com/ifaisalabid1/cura-sathi/internal/enquiry"
 	"github.com/ifaisalabid1/cura-sathi/internal/media"
+	"github.com/ifaisalabid1/cura-sathi/internal/search"
 	"github.com/ifaisalabid1/cura-sathi/internal/turnstile"
 )
 
@@ -35,6 +36,7 @@ type Services struct {
 	Media     *media.Service
 	Catalog   *catalog.Service
 	Content   *content.Service
+	Search    *search.Service
 	Turnstile *turnstile.Verifier
 }
 

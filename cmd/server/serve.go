@@ -17,6 +17,7 @@ import (
 	"github.com/ifaisalabid1/cura-sathi/internal/content"
 	"github.com/ifaisalabid1/cura-sathi/internal/email"
 	"github.com/ifaisalabid1/cura-sathi/internal/enquiry"
+	"github.com/ifaisalabid1/cura-sathi/internal/search"
 	"github.com/ifaisalabid1/cura-sathi/internal/turnstile"
 	"github.com/ifaisalabid1/cura-sathi/internal/web"
 )
@@ -90,6 +91,7 @@ func serve(ctx context.Context, a app) error {
 		Media:     storage,
 		Catalog:   catalog.NewService(a.pool),
 		Content:   content.NewService(a.pool),
+		Search:    search.NewService(a.pool),
 		Turnstile: turnstile.New(turnstile.Config{
 			SecretKey:     a.cfg.Turnstile.SecretKey,
 			Hostname:      site.Hostname(),
