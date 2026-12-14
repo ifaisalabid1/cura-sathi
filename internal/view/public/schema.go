@@ -58,6 +58,32 @@ func HospitalSchema(baseURL string, h HospitalPage) any {
 	return map[string]any{"@context": "https://schema.org", "@graph": graph}
 }
 
+// TreatmentSchema describes a treatment page for search engines: the
+// procedure, the breadcrumb trail and, if it has any, its questions.
+func TreatmentSchema(baseURL string, t TreatmentPage) any {
+	url := baseURL + TreatmentPath(t.Treatment.Slug)
+
+	procedure := map[string]any{
+		"@type":       "MedicalProcedure",
+		"@id":         url + "#procedure",
+		"name":        t.Treatment.Name,
+		"url":         url,
+		"description": t.Treatment.Summary,
+	}
+
+	if !t.Treatment.Image.Empty() {
+		procedure["image"] = t.Treatment.Image.Src
+	}
+
+	graph := []any{procedure, breadcrumbSchema(baseURL, t.Treatment.Trail())}
+
+	if len(t.FAQs) > 0 {
+		graph = append(graph, faqSchema(t.FAQs))
+	}
+
+	return map[string]any{"@context": "https://schema.org", "@graph": graph}
+}
+
 // breadcrumbSchema lists the steps from the home page to a page.
 func breadcrumbSchema(baseURL string, trail []Link) any {
 	items := make([]any, 0, len(trail))

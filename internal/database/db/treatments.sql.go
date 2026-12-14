@@ -78,7 +78,7 @@ SELECT
 FROM public_slugs ps
 JOIN treatments t ON t.id = ps.record_id
 JOIN specialties s ON s.id = t.specialty_id
-LEFT JOIN images img ON img.id = t.image_id
+LEFT JOIN images img ON img.id = coalesce(t.image_id, s.image_id)
 WHERE ps.kind = 'treatments' AND ps.slug = $1
   AND t.published_at IS NOT NULL
   AND s.published_at IS NOT NULL
@@ -94,7 +94,8 @@ type GetPublishedTreatmentBySlugRow struct {
 	ImageHeight   *int32
 }
 
-// A treatment is public only while its specialty is public too.
+// A treatment is public only while its specialty is public too. One without a
+// photo of its own shows its specialty's.
 func (q *Queries) GetPublishedTreatmentBySlug(ctx context.Context, slug string) (GetPublishedTreatmentBySlugRow, error) {
 	row := q.db.QueryRow(ctx, getPublishedTreatmentBySlug, slug)
 	var i GetPublishedTreatmentBySlugRow

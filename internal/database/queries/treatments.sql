@@ -45,7 +45,8 @@ JOIN specialties s ON s.id = t.specialty_id
 WHERE sqlc.narg(specialty_id)::bigint IS NULL OR t.specialty_id = sqlc.narg(specialty_id)
 ORDER BY t.name;
 
--- A treatment is public only while its specialty is public too.
+-- A treatment is public only while its specialty is public too. One without a
+-- photo of its own shows its specialty's.
 
 -- name: GetPublishedTreatmentBySlug :one
 SELECT
@@ -55,7 +56,7 @@ SELECT
 FROM public_slugs ps
 JOIN treatments t ON t.id = ps.record_id
 JOIN specialties s ON s.id = t.specialty_id
-LEFT JOIN images img ON img.id = t.image_id
+LEFT JOIN images img ON img.id = coalesce(t.image_id, s.image_id)
 WHERE ps.kind = 'treatments' AND ps.slug = @slug
   AND t.published_at IS NOT NULL
   AND s.published_at IS NOT NULL;

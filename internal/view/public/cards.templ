@@ -36,7 +36,7 @@ templ breadcrumbs(trail []Link) {
 					if i > 0 {
 						@icon("chevron-right", "size-3.5 text-ink-muted/60")
 					}
-					if step.Href == "" {
+					if i == len(trail)-1 {
 						<span aria-current="page" class="font-semibold text-pine">{ step.Label }</span>
 					} else {
 						<a href={ step.Href } class="hover:text-pine">{ step.Label }</a>

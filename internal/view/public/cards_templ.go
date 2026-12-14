@@ -213,7 +213,7 @@ func breadcrumbs(trail []Link) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			if step.Href == "" {
+			if i == len(trail)-1 {
 				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<span aria-current=\"page\" class=\"font-semibold text-pine\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err

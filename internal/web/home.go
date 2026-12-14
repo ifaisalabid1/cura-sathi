@@ -63,17 +63,7 @@ func (s *server) homePage(ctx context.Context, page public.Page) (public.HomePag
 	home.HospitalTotal = len(hospitals)
 	home.Cities = citiesOf(hospitals)
 
-	for _, h := range hospitals[:min(len(hospitals), homeCarousel)] {
-		home.Hospitals = append(home.Hospitals, public.HospitalCard{
-			Slug:           h.Slug,
-			Name:           h.Name,
-			Summary:        h.Summary,
-			City:           h.CityName,
-			Accreditations: h.Accreditations,
-			Beds:           derefOr(h.BedCount, 0),
-			Image:          s.picture(h.ImageKey, h.ImageAlt, h.ImageWidth, h.ImageHeight),
-		})
-	}
+	home.Hospitals = s.hospitalCards(hospitals[:min(len(hospitals), homeCarousel)])
 
 	doctors, err := s.services.Catalog.PublishedDoctors(ctx, catalog.DoctorFilter{})
 	if err != nil {
@@ -88,15 +78,7 @@ func (s *server) homePage(ctx context.Context, page public.Page) (public.HomePag
 		return home, err
 	}
 
-	for _, a := range articles[:min(len(articles), homeGuides)] {
-		home.Guides = append(home.Guides, public.GuideCard{
-			Slug:      a.Slug,
-			Name:      a.Name,
-			Summary:   a.Summary,
-			Published: a.PublishedAt,
-			Image:     s.picture(a.ImageKey, a.ImageAlt, a.ImageWidth, a.ImageHeight),
-		})
-	}
+	home.Guides = s.guideCards(articles[:min(len(articles), homeGuides)])
 
 	// Questions that belong to no specialty, treatment or hospital are the
 	// site's own.
@@ -133,6 +115,25 @@ func citiesOf(hospitals []db.ListPublishedHospitalsRow) []public.CityLink {
 	return cities
 }
 
+// hospitalCards turns published hospitals into cards.
+func (s *server) hospitalCards(hospitals []db.ListPublishedHospitalsRow) []public.HospitalCard {
+	cards := make([]public.HospitalCard, 0, len(hospitals))
+
+	for _, h := range hospitals {
+		cards = append(cards, public.HospitalCard{
+			Slug:           h.Slug,
+			Name:           h.Name,
+			Summary:        h.Summary,
+			City:           h.CityName,
+			Accreditations: h.Accreditations,
+			Beds:           derefOr(h.BedCount, 0),
+			Image:          s.picture(h.ImageKey, h.ImageAlt, h.ImageWidth, h.ImageHeight),
+		})
+	}
+
+	return cards
+}
+
 // doctorCards turns published doctors into cards.
 func (s *server) doctorCards(doctors []db.ListPublishedDoctorsRow) []public.DoctorCard {
 	now := time.Now()
@@ -155,6 +156,23 @@ func (s *server) doctorCards(doctors []db.ListPublishedDoctorsRow) []public.Doct
 		}
 
 		cards = append(cards, card)
+	}
+
+	return cards
+}
+
+// guideCards turns published articles into cards.
+func (s *server) guideCards(articles []db.ListPublishedArticlesRow) []public.GuideCard {
+	cards := make([]public.GuideCard, 0, len(articles))
+
+	for _, a := range articles {
+		cards = append(cards, public.GuideCard{
+			Slug:      a.Slug,
+			Name:      a.Name,
+			Summary:   a.Summary,
+			Published: a.PublishedAt,
+			Image:     s.picture(a.ImageKey, a.ImageAlt, a.ImageWidth, a.ImageHeight),
+		})
 	}
 
 	return cards
