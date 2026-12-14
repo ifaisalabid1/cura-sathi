@@ -71,8 +71,10 @@ func (s *Service) Search(ctx context.Context, query string) ([]Result, error) {
 		Query:      query,
 		MaxResults: maxResults,
 	})
+	// What visitors type may describe their health, so it stays out of the
+	// error, and so out of the logs.
 	if err != nil {
-		return nil, fmt.Errorf("search for %q: %w", query, err)
+		return nil, fmt.Errorf("search: %w", err)
 	}
 
 	results := make([]Result, 0, len(rows))

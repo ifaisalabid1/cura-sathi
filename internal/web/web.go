@@ -61,6 +61,9 @@ func NewHandler(logger *slog.Logger, pool *pgxpool.Pool, cfg Config, services Se
 	// hundreds.
 	enquiries := newRateLimiter(rate.Every(5*time.Minute), 10)
 
+	// Each search is a database query, so a scraper cannot run thousands.
+	searches := newRateLimiter(rate.Every(time.Second), 60)
+
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", handleHealth)
 	mux.Handle("GET /readyz", handleReady(logger, pool))
@@ -88,6 +91,7 @@ func NewHandler(logger *slog.Logger, pool *pgxpool.Pool, cfg Config, services Se
 	mux.HandleFunc("GET /doctors/{slug}", s.handlePublicDoctor)
 	mux.HandleFunc("GET /guides", s.handlePublicGuides)
 	mux.HandleFunc("GET /guides/{slug}", s.handlePublicGuide)
+	mux.Handle("GET /search", s.rateLimit(searches, http.HandlerFunc(s.handleSearch)))
 	// Static pages, such as /about-us. Every route above is more specific,
 	// so it wins.
 	mux.HandleFunc("GET /{slug}", s.handlePublicPage)

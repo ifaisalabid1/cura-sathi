@@ -95,6 +95,33 @@
     background: rgb(10 31 34 / 0.5);
 }
 
+/* The search panel is a popover too. It drops down from the top. */
+#site-search {
+    inset: 0 0 auto 0;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    translate: 0 -100%;
+    transition:
+        translate 0.3s var(--ease-out-soft),
+        display 0.3s allow-discrete,
+        overlay 0.3s allow-discrete;
+}
+
+#site-search:popover-open {
+    translate: 0 0;
+}
+
+@starting-style {
+    #site-search:popover-open {
+        translate: 0 -100%;
+    }
+}
+
+#site-search::backdrop {
+    background: rgb(10 31 34 / 0.5);
+}
+
 /* Carousels. Slides are sized here rather than by Swiper, so the layout is the
    same before and after the script starts. */
 .swiper {

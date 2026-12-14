@@ -1,0 +1,74 @@
+package public
+
+import "strconv"
+
+templ Search(p SearchPage) {
+	@layout(p.Page) {
+		<section class="bg-alabaster">
+			<div class="mx-auto max-w-350 px-5 pt-8 pb-12 sm:px-8">
+				@breadcrumbs(SearchTrail)
+				<div class="mt-8 max-w-3xl">
+					<h1 class="font-serif text-4xl leading-tight font-semibold text-balance text-pine sm:text-5xl">
+						if p.Searched {
+							Results for “{ p.Query }”
+						} else {
+							Search
+						}
+					</h1>
+					<p class="mt-4 text-lg text-ink-soft">
+						if !p.Searched {
+							Find treatments, specialties, hospitals, doctors and patient guides.
+						} else if p.Total == 0 {
+							No pages matched.
+						} else if p.Total == 1 {
+							1 page matched.
+						} else {
+							{ strconv.Itoa(p.Total) } pages matched.
+						}
+					</p>
+					<div class="mt-8">
+						@searchForm(p.Query, "search-q", !p.Searched)
+					</div>
+				</div>
+			</div>
+		</section>
+		<section class="border-t border-hairline bg-white py-12 lg:py-16">
+			<div class="mx-auto max-w-350 space-y-12 px-5 sm:px-8">
+				if p.Searched && p.Total == 0 {
+					<div class="max-w-2xl">
+						<h2 class="font-serif text-2xl font-semibold text-pine">Nothing matched</h2>
+						<p class="mt-3 leading-relaxed text-ink-soft">
+							Try fewer or different words, or browse the
+							<a href="/treatments" class="font-semibold text-sage hover:text-pine">treatments</a>,
+							<a href="/specialties" class="font-semibold text-sage hover:text-pine">specialties</a>,
+							<a href="/hospitals" class="font-semibold text-sage hover:text-pine">hospitals</a> and
+							<a href="/doctors" class="font-semibold text-sage hover:text-pine">doctors</a>.
+							Or <a href="/enquiry" class="font-semibold text-sage hover:text-pine">tell us what you need</a> and a coordinator will help.
+						</p>
+					</div>
+				}
+				for _, group := range p.Groups {
+					<div>
+						<h2 class="mb-5 font-serif text-2xl font-semibold text-pine">
+							{ group.Title } <span class="font-sans text-base font-medium text-ink-muted">{ strconv.Itoa(len(group.Results)) }</span>
+						</h2>
+						<ul class="grid gap-4 md:grid-cols-2">
+							for _, r := range group.Results {
+								<li>
+									<a href={ r.Href } class="group block h-full rounded-2xl border border-hairline bg-alabaster p-5 transition-colors hover:border-sage hover:bg-sage-tint">
+										<span class="flex items-center justify-between gap-3 font-serif text-lg font-semibold text-pine">
+											{ r.Name }
+											@icon("arrow-right", "size-4 shrink-0 text-sage transition-transform duration-300 group-hover:translate-x-1")
+										</span>
+										<span class="mt-1 line-clamp-2 block text-sm leading-relaxed text-ink-muted">{ r.Summary }</span>
+									</a>
+								</li>
+							}
+						</ul>
+					</div>
+				}
+			</div>
+		</section>
+		@closingCall()
+	}
+}

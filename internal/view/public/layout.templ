@@ -108,6 +108,10 @@ templ header(p Page) {
 					Free opinion
 					@icon("arrow-right", "size-4 transition-transform duration-300 group-hover:translate-x-0.5")
 				</a>
+				<button type="button" popovertarget="site-search" class="rounded-full p-2.5 text-pine hover:bg-sand">
+					@icon("search", "size-5")
+					<span class="sr-only">Search</span>
+				</button>
 				<button type="button" popovertarget="site-menu" class="rounded-full p-2.5 text-pine hover:bg-sand lg:hidden">
 					@icon("menu", "size-6")
 					<span class="sr-only">Menu</span>
@@ -115,7 +119,54 @@ templ header(p Page) {
 			</div>
 		</div>
 		@mobileMenu(p)
+		@searchPanel()
 	</header>
+}
+
+// searchPanel drops down from the top when the header's search button is
+// pressed. It is a popover, so it needs no script, and its field takes the
+// focus as it opens.
+templ searchPanel() {
+	<div id="site-search" popover class="bg-white shadow-card">
+		<div class="mx-auto flex max-w-350 items-center gap-3 px-5 py-5 sm:px-8">
+			<div class="flex-1">
+				@searchForm("", "site-search-q", true)
+			</div>
+			<button type="button" popovertarget="site-search" popovertargetaction="hide" class="rounded-full p-2 text-ink-muted hover:bg-sand">
+				@icon("x", "size-5")
+				<span class="sr-only">Close search</span>
+			</button>
+		</div>
+	</div>
+}
+
+// searchForm sends what the visitor types to the search page. It is a plain
+// form, so it works without a script.
+templ searchForm(query, id string, autofocus bool) {
+	<form action="/search" method="get" role="search" class="flex gap-2">
+		<label for={ id } class="sr-only">Search treatments, hospitals, doctors and guides</label>
+		<div class="relative flex-1">
+			@icon("search", "pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-ink-muted")
+			<input
+				id={ id }
+				type="search"
+				name="q"
+				value={ query }
+				placeholder="e.g. knee replacement"
+				required
+				minlength="2"
+				maxlength="100"
+				autocomplete="off"
+				enterkeyhint="search"
+				autofocus?={ autofocus }
+				class="w-full rounded-full border border-hairline bg-white py-3 pr-4 pl-12 text-base text-ink placeholder:text-ink-muted focus:border-sage focus:ring-2 focus:ring-sage/20 focus:outline-none"
+			/>
+		</div>
+		<button type="submit" class="flex items-center justify-center rounded-full bg-pine p-3 text-sm font-semibold text-white transition-colors hover:bg-pine-mid sm:px-5">
+			@icon("search", "size-5 sm:hidden")
+			<span class="sr-only sm:not-sr-only">Search</span>
+		</button>
+	</form>
 }
 
 templ logo() {
