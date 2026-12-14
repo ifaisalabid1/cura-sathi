@@ -27,6 +27,14 @@ type Page struct {
 	Schema      any     // Structured data for search engines, or nil.
 	NoIndex     bool    // Keeps the page out of search results.
 	Image       Picture // Shown when the page is shared, such as on WhatsApp.
+	Preloads    []Preload
+}
+
+// Preload asks the browser to fetch an image early, before the stylesheet
+// that uses it has loaded.
+type Preload struct {
+	Href  string
+	Media string // The media query the stylesheet uses the image for.
 }
 
 // Picture is an image with the widths a browser may choose from.

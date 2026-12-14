@@ -345,7 +345,7 @@ func specialtyCard(s SpecialtyCard) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = picture(s.Image, "(min-width: 64rem) 22rem, 50vw", "absolute inset-0 -z-10 size-full object-cover transition-transform duration-700 ease-out-soft group-hover:scale-105", false).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = picture(s.Image, "(min-width: 64rem) 22rem, 50vw", "absolute inset-0 -z-10 size-full object-cover transition-transform duration-700 ease-out-soft group-hover:scale-105", s.Eager).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -535,7 +535,7 @@ func hospitalCard(h HospitalCard) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		} else {
-			templ_7745c5c3_Err = picture(h.Image, "(min-width: 64rem) 26rem, (min-width: 40rem) 50vw, 85vw", "size-full object-cover transition-transform duration-700 ease-out-soft group-hover:scale-105", false).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = picture(h.Image, "(min-width: 64rem) 26rem, (min-width: 40rem) 50vw, 85vw", "size-full object-cover transition-transform duration-700 ease-out-soft group-hover:scale-105", h.Eager).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -700,7 +700,7 @@ func doctorCard(d DoctorCard) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		} else {
-			templ_7745c5c3_Err = picture(d.Image, "(min-width: 64rem) 19rem, (min-width: 40rem) 50vw, 85vw", "size-full object-cover object-top transition-transform duration-700 ease-out-soft group-hover:scale-105", false).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = picture(d.Image, "(min-width: 64rem) 19rem, (min-width: 40rem) 50vw, 85vw", "size-full object-cover object-top transition-transform duration-700 ease-out-soft group-hover:scale-105", d.Eager).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -853,7 +853,7 @@ func guideCard(g GuideCard) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = picture(g.Image, "(min-width: 48rem) 26rem, 100vw", "size-full object-cover transition-transform duration-700 ease-out-soft group-hover:scale-105", false).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = picture(g.Image, "(min-width: 48rem) 26rem, 100vw", "size-full object-cover transition-transform duration-700 ease-out-soft group-hover:scale-105", g.Eager).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

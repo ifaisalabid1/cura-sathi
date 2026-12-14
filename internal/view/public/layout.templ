@@ -39,6 +39,9 @@ templ layout(p Page) {
 			<link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
 			<link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
 			<link rel="manifest" href="/site.webmanifest"/>
+			for _, preload := range p.Preloads {
+				<link rel="preload" as="image" href={ preload.Href } media={ preload.Media } fetchpriority="high"/>
+			}
 			<link rel="stylesheet" href={ p.CSS }/>
 			<script type="module" src={ p.JS }></script>
 			if p.Schema != nil {

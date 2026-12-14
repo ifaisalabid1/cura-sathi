@@ -48,6 +48,9 @@ func (s *server) handlePublicSpecialties(w http.ResponseWriter, r *http.Request)
 		})
 	}
 
+	if len(page.Specialties) > 0 {
+		page.Specialties[0].Eager = true
+	}
 	page.Schema = public.SpecialtiesSchema(s.cfg.BaseURL, page)
 
 	s.render(w, r, http.StatusOK, public.Specialties(page))
@@ -135,6 +138,9 @@ func (s *server) handlePublicHospitals(w http.ResponseWriter, r *http.Request) {
 	}
 
 	page.Hospitals = s.hospitalCards(hospitals)
+	if len(page.Hospitals) > 0 {
+		page.Hospitals[0].Eager = true
+	}
 	page.Schema = public.HospitalsSchema(s.cfg.BaseURL, page)
 
 	s.render(w, r, http.StatusOK, public.Hospitals(page))
@@ -177,6 +183,11 @@ func (s *server) handlePublicDoctors(w http.ResponseWriter, r *http.Request) {
 	}
 
 	page.Doctors = s.doctorCards(doctors)
+
+	if len(page.Doctors) > 0 {
+		page.Doctors[0].Eager = true
+	}
+
 	page.Schema = public.DoctorsSchema(s.cfg.BaseURL, page)
 
 	s.render(w, r, http.StatusOK, public.Doctors(page))

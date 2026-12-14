@@ -8,6 +8,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/ifaisalabid1/cura-sathi/internal/assets"
 	"github.com/ifaisalabid1/cura-sathi/internal/catalog"
 	"github.com/ifaisalabid1/cura-sathi/internal/content"
 	"github.com/ifaisalabid1/cura-sathi/internal/database/db"
@@ -26,6 +27,13 @@ func (s *server) handleHome(w http.ResponseWriter, r *http.Request) {
 		"Cura Sathi | Treatment in India, guided like family",
 		"Free help for patients from India and abroad to choose accredited hospitals and senior specialists in India. No fee: you pay the hospital directly.")
 	page.Schema = public.SiteSchema(s.cfg.BaseURL)
+
+	// The hero photo is the largest thing on the page. The media queries match
+	// the stylesheet's, so each screen fetches only the photo it shows.
+	page.Preloads = []public.Preload{
+		{Href: s.cfg.Assets.URL(assets.HeroSmall), Media: "not all and (min-width: 64rem)"},
+		{Href: s.cfg.Assets.URL(assets.HeroLarge), Media: "(min-width: 64rem)"},
+	}
 
 	home, err := s.homePage(r.Context(), page)
 	if err != nil {

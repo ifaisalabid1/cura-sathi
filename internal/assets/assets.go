@@ -18,6 +18,10 @@ const (
 	AdminJS   = "web/admin/admin.js"
 	PublicCSS = "web/public/public.css"
 	PublicJS  = "web/public/public.js"
+
+	// The home page's hero photo, which the stylesheet sets as a background.
+	HeroSmall = "web/public/images/hero-960.webp"
+	HeroLarge = "web/public/images/hero-1920.webp"
 )
 
 // static holds a placeholder, so the package builds before Vite has run.
@@ -56,7 +60,7 @@ func Load() (*Assets, error) {
 		return nil, fmt.Errorf("parse asset manifest: %w", err)
 	}
 
-	for _, entry := range []string{AdminCSS, AdminJS, PublicCSS, PublicJS} {
+	for _, entry := range []string{AdminCSS, AdminJS, PublicCSS, PublicJS, HeroSmall, HeroLarge} {
 		if a.manifest[entry].File == "" {
 			return nil, fmt.Errorf("asset manifest has no %s; run make assets", entry)
 		}

@@ -11,6 +11,7 @@ templ Specialties(p SpecialtiesPage) {
 				if len(p.Specialties) == 0 {
 					@nothingYet()
 				} else {
+					@listingCount(len(p.Specialties), "specialty", "specialties")
 					<div class="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4" data-reveal-stagger>
 						for _, s := range p.Specialties {
 							@specialtyCard(s)
@@ -89,6 +90,7 @@ templ Hospitals(p HospitalsPage) {
 				if len(p.Hospitals) == 0 {
 					@nothingYet()
 				} else {
+					@listingCount(len(p.Hospitals), "partner hospital", "partner hospitals")
 					<div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" data-reveal-stagger>
 						for _, h := range p.Hospitals {
 							@hospitalCard(h)
@@ -124,6 +126,7 @@ templ Doctors(p DoctorsPage) {
 				if len(p.Doctors) == 0 {
 					@nothingYet()
 				} else {
+					@listingCount(len(p.Doctors), "specialist", "specialists")
 					<div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4" data-reveal-stagger>
 						for _, d := range p.Doctors {
 							@doctorCard(d)
@@ -145,6 +148,7 @@ templ Guides(p GuidesPage) {
 				if len(p.Guides) == 0 {
 					@nothingYet()
 				} else {
+					@listingCount(len(p.Guides), "guide", "guides")
 					<div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3" data-reveal-stagger>
 						for _, g := range p.Guides {
 							@guideCard(g)
@@ -186,6 +190,12 @@ templ listingHero(trail []Link, title, intro string) {
 			{ children... }
 		</div>
 	</section>
+}
+
+// listingCount heads a list with how many it holds, such as "8 partner
+// hospitals", so the cards' own headings sit below a level-two heading.
+templ listingCount(n int, one, many string) {
+	<h2 class="mb-6 text-sm font-semibold text-ink-muted">{ strconv.Itoa(n) } { plural(n, one, many) }</h2>
 }
 
 templ nothingYet() {

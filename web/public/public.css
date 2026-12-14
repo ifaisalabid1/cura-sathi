@@ -3,8 +3,8 @@
    is tracked by a font service. */
 @import "tailwindcss" source(none);
 @import "@fontsource-variable/plus-jakarta-sans";
-@import "@fontsource-variable/newsreader/opsz.css";
-@import "@fontsource-variable/newsreader/opsz-italic.css";
+@import "@fontsource-variable/newsreader";
+@import "@fontsource-variable/newsreader/wght-italic.css";
 @import "swiper/css";
 @import "swiper/css/a11y";
 @source "../../internal/view/public";

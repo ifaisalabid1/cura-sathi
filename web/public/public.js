@@ -1,33 +1,65 @@
-// Public pages work without this script. It only adds carousels and quiet
-// reveal-on-scroll motion.
-import Swiper from "swiper";
-import { A11y, Keyboard, Navigation } from "swiper/modules";
+// Public pages work without this script. It adds carousels, quiet
+// reveal-on-scroll motion and the enquiry form's check against spam.
 
-// Each [data-carousel] holds a .swiper, prev and next buttons, and a progress
-// bar. Slide widths come from the stylesheet, hence slidesPerView "auto".
-for (const root of document.querySelectorAll("[data-carousel]")) {
-  const bar = root.querySelector("[data-carousel-progress] > span");
+// Swiper is only downloaded on pages that have a carousel.
+const carousels = document.querySelectorAll("[data-carousel]");
 
-  new Swiper(root.querySelector(".swiper"), {
-    modules: [A11y, Keyboard, Navigation],
-    slidesPerView: "auto",
-    spaceBetween: 24,
-    watchOverflow: true,
-    keyboard: { enabled: true, onlyInViewport: true },
-    navigation: {
-      prevEl: root.querySelector("[data-carousel-prev]"),
-      nextEl: root.querySelector("[data-carousel-next]"),
-      disabledClass: "is-disabled",
-    },
-    on: {
-      // Shows how far through the slides the visitor is.
-      progress(swiper, progress) {
-        const visible = swiper.width / (swiper.virtualSize || swiper.width);
-        const share = Math.min(1, visible + (1 - visible) * progress);
-        bar?.style.setProperty("transform", `scaleX(${share})`);
-      },
-    },
-  });
+if (carousels.length > 0) {
+  import("./carousel.js").then(({ setUpCarousels }) =>
+    setUpCarousels(carousels),
+  );
+}
+
+// Cloudflare's check against spam is only downloaded once the form is on
+// screen, after the page itself has loaded, or as soon as the visitor starts
+// filling it in. It never competes with the page's own first paint.
+const botCheck = document.querySelector("[data-turnstile]");
+
+if (botCheck) {
+  const form = botCheck.closest("form") ?? botCheck;
+  let observer;
+  let started = false;
+
+  const load = () => {
+    if (started) return;
+    started = true;
+    observer?.disconnect();
+
+    // Turnstile calls this by name once its script has loaded.
+    window.onTurnstileLoad = () => {
+      window.turnstile.render(botCheck, {
+        sitekey: botCheck.dataset.sitekey,
+        action: botCheck.dataset.action,
+        theme: botCheck.dataset.theme,
+        size: botCheck.dataset.size,
+      });
+    };
+
+    const script = document.createElement("script");
+    script.src =
+      "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileLoad";
+    script.async = true;
+    document.head.append(script);
+  };
+
+  const loadAfterPage = () => {
+    if (document.readyState === "complete") {
+      load();
+    } else {
+      window.addEventListener("load", load, { once: true });
+    }
+  };
+
+  form.addEventListener("focusin", load);
+
+  if ("IntersectionObserver" in window) {
+    observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) loadAfterPage();
+    });
+    observer.observe(form);
+  } else {
+    loadAfterPage();
+  }
 }
 
 // Content below the fold fades in as it scrolls into view. Content already in

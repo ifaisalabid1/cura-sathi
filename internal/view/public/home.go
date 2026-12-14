@@ -23,6 +23,7 @@ type SpecialtyCard struct {
 	Slug, Name, Summary string
 	Treatments          int // How many it has. Zero hides the count.
 	Image               Picture
+	Eager               bool // Loads the photo at once, as a listing's first card.
 }
 
 // HospitalCard links to a hospital.
@@ -32,6 +33,7 @@ type HospitalCard struct {
 	Accreditations      []string
 	Beds                int32 // Zero when unknown.
 	Image               Picture
+	Eager               bool // Loads the photo at once, as a listing's first card.
 }
 
 // DoctorCard links to a doctor.
@@ -44,6 +46,7 @@ type DoctorCard struct {
 	Experience     string // Such as "25+ years", or empty.
 	Languages      []string
 	Image          Picture
+	Eager          bool // Loads the photo at once, as a listing's first card.
 }
 
 // CityLink leads to the hospitals in a city.
@@ -57,6 +60,7 @@ type GuideCard struct {
 	Slug, Name, Summary string
 	Published           time.Time
 	Image               Picture
+	Eager               bool // Loads the photo at once, as a listing's first card.
 }
 
 // FAQ is a question with its answer, which was cleaned when it was saved.

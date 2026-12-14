@@ -21,6 +21,11 @@ func (s *server) handlePublicGuides(w http.ResponseWriter, r *http.Request) {
 			"Medically reviewed guides for patients planning treatment in India: choosing a hospital, second opinions, medical visas and travel."),
 		Guides: s.guideCards(articles),
 	}
+
+	if len(page.Guides) > 0 {
+		page.Guides[0].Eager = true
+	}
+
 	page.Schema = public.GuidesSchema(s.cfg.BaseURL, page)
 
 	s.render(w, r, http.StatusOK, public.Guides(page))
