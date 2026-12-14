@@ -72,3 +72,6 @@ func HospitalPath(slug string) string  { return "/hospitals/" + slug }
 func DoctorPath(slug string) string    { return "/doctors/" + slug }
 func GuidePath(slug string) string     { return "/guides/" + slug }
 func CityPath(slug string) string      { return "/hospitals?city=" + slug }
+
+// SpecialistsPath lists the doctors in a specialty.
+func SpecialistsPath(slug string) string { return "/doctors?specialty=" + slug }

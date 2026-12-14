@@ -1,6 +1,7 @@
 package web
 
 import (
+	"cmp"
 	"net/http"
 	"slices"
 
@@ -137,4 +138,67 @@ func (s *server) handlePublicHospitals(w http.ResponseWriter, r *http.Request) {
 	page.Schema = public.HospitalsSchema(s.cfg.BaseURL, page)
 
 	s.render(w, r, http.StatusOK, public.Hospitals(page))
+}
+
+// handlePublicDoctors lists the published doctors. A specialty in the query,
+// such as /doctors?specialty=oncology, narrows the list to that specialty and
+// makes it a page of its own, with its own title and canonical address.
+func (s *server) handlePublicDoctors(w http.ResponseWriter, r *http.Request) {
+	doctors, err := s.services.Catalog.PublishedDoctors(r.Context(), catalog.DoctorFilter{})
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+
+	page := public.DoctorsPage{
+		Page: s.publicPage(r,
+			"Specialist doctors in India | Cura Sathi",
+			"Find senior specialists at partner hospitals across India and ask for a free opinion on your reports. No fee: you pay the hospital directly."),
+		Specialties: specialtiesOf(doctors),
+		Total:       len(doctors),
+	}
+
+	// Only a specialty with published doctors has a page, so search engines
+	// never find an empty one.
+	if slug := r.URL.Query().Get("specialty"); slug != "" {
+		i := slices.IndexFunc(page.Specialties, func(sp public.SpecialtyLink) bool { return sp.Slug == slug })
+		if i < 0 {
+			s.notFound(w, r)
+			return
+		}
+
+		specialty := page.Specialties[i]
+		page.Specialty = &specialty
+		page.Title = page.Heading() + " in India | Cura Sathi"
+		page.Description = "Find senior " + specialty.Name + " specialists at partner hospitals in India and ask for a free opinion on your reports."
+		page.Canonical = s.cfg.BaseURL + public.SpecialistsPath(specialty.Slug)
+
+		doctors = slices.DeleteFunc(doctors, func(d db.ListPublishedDoctorsRow) bool { return d.SpecialtySlug != slug })
+	}
+
+	page.Doctors = s.doctorCards(doctors)
+	page.Schema = public.DoctorsSchema(s.cfg.BaseURL, page)
+
+	s.render(w, r, http.StatusOK, public.Doctors(page))
+}
+
+// specialtiesOf counts the doctors in each specialty, busiest first.
+func specialtiesOf(doctors []db.ListPublishedDoctorsRow) []public.SpecialtyLink {
+	var specialties []public.SpecialtyLink
+
+	for _, d := range doctors {
+		i := slices.IndexFunc(specialties, func(sp public.SpecialtyLink) bool { return sp.Slug == d.SpecialtySlug })
+		if i < 0 {
+			specialties = append(specialties, public.SpecialtyLink{Slug: d.SpecialtySlug, Name: d.SpecialtyName})
+			i = len(specialties) - 1
+		}
+
+		specialties[i].Doctors++
+	}
+
+	slices.SortStableFunc(specialties, func(a, b public.SpecialtyLink) int {
+		return cmp.Or(cmp.Compare(b.Doctors, a.Doctors), cmp.Compare(a.Name, b.Name))
+	})
+
+	return specialties
 }

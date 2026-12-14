@@ -197,6 +197,18 @@ func HospitalsSchema(baseURL string, p HospitalsPage) any {
 	return collectionSchema(baseURL, p.Heading(), p.Page, p.Trail(), items)
 }
 
+// DoctorsSchema describes a list of doctors, in one specialty or all, for
+// search engines.
+func DoctorsSchema(baseURL string, p DoctorsPage) any {
+	items := make([]Link, 0, len(p.Doctors))
+
+	for _, d := range p.Doctors {
+		items = append(items, Link{d.Name, DoctorPath(d.Slug)})
+	}
+
+	return collectionSchema(baseURL, p.Heading(), p.Page, p.Trail(), items)
+}
+
 // collectionSchema describes a page that lists other pages, with its
 // breadcrumb trail. The last step of the trail is the page itself.
 func collectionSchema(baseURL, name string, p Page, trail, items []Link) any {

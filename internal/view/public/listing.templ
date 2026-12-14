@@ -73,11 +73,11 @@ templ Hospitals(p HospitalsPage) {
 				<nav aria-label="Filter by city" class="mt-8">
 					<ul class="flex flex-wrap gap-2">
 						<li>
-							@cityFilter("All cities", "/hospitals", p.Total, p.showing(""))
+							@filterLink("All cities", "/hospitals", p.Total, p.showing(""))
 						</li>
 						for _, c := range p.Cities {
 							<li>
-								@cityFilter(c.Name, CityPath(c.Slug), c.Hospitals, p.showing(c.Slug))
+								@filterLink(c.Name, CityPath(c.Slug), c.Hospitals, p.showing(c.Slug))
 							</li>
 						}
 					</ul>
@@ -101,16 +101,51 @@ templ Hospitals(p HospitalsPage) {
 	}
 }
 
-// cityFilter links to the hospitals in one city. The list on show is marked.
-templ cityFilter(label, href string, count int, current bool) {
+templ Doctors(p DoctorsPage) {
+	@layout(p.Page) {
+		@listingHero(p.Trail(), p.Heading(), p.Intro()) {
+			if len(p.Specialties) > 1 {
+				<nav aria-label="Filter by specialty" class="mt-8">
+					<ul class="flex flex-wrap gap-2">
+						<li>
+							@filterLink("All specialties", "/doctors", p.Total, p.showing(""))
+						</li>
+						for _, s := range p.Specialties {
+							<li>
+								@filterLink(s.Name, SpecialistsPath(s.Slug), s.Doctors, p.showing(s.Slug))
+							</li>
+						}
+					</ul>
+				</nav>
+			}
+		}
+		<section class="border-t border-hairline bg-white py-16 lg:py-20">
+			<div class="mx-auto max-w-350 px-5 sm:px-8">
+				if len(p.Doctors) == 0 {
+					@nothingYet()
+				} else {
+					<div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4" data-reveal-stagger>
+						for _, d := range p.Doctors {
+							@doctorCard(d)
+						}
+					</div>
+				}
+			</div>
+		</section>
+		@closingCall()
+	}
+}
+
+// filterLink narrows a list, such as to one city. The list on show is marked.
+templ filterLink(label, href string, count int, current bool) {
 	<a
 		href={ href }
 		if current {
 			aria-current="page"
 		}
 		class={ "inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition-colors",
-			        templ.KV("border-pine bg-pine text-white", current),
-			        templ.KV("border-hairline bg-white text-pine hover:border-sage hover:bg-sage-tint", !current) }
+			templ.KV("border-pine bg-pine text-white", current),
+			templ.KV("border-hairline bg-white text-pine hover:border-sage hover:bg-sage-tint", !current) }
 	>
 		{ label }
 		<span class={ "text-xs", templ.KV("text-white/70", current), templ.KV("text-ink-muted", !current) }>{ strconv.Itoa(count) }</span>
