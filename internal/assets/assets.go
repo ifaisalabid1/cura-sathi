@@ -14,8 +14,10 @@ import (
 
 // The entries the pages load, named as in vite.config.js.
 const (
-	AdminCSS = "web/admin/admin.css"
-	AdminJS  = "web/admin/admin.js"
+	AdminCSS  = "web/admin/admin.css"
+	AdminJS   = "web/admin/admin.js"
+	PublicCSS = "web/public/public.css"
+	PublicJS  = "web/public/public.js"
 )
 
 // static holds a placeholder, so the package builds before Vite has run.
@@ -54,7 +56,7 @@ func Load() (*Assets, error) {
 		return nil, fmt.Errorf("parse asset manifest: %w", err)
 	}
 
-	for _, entry := range []string{AdminCSS, AdminJS} {
+	for _, entry := range []string{AdminCSS, AdminJS, PublicCSS, PublicJS} {
 		if a.manifest[entry].File == "" {
 			return nil, fmt.Errorf("asset manifest has no %s; run make assets", entry)
 		}

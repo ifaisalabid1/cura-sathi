@@ -56,6 +56,8 @@ func NewHandler(logger *slog.Logger, pool *pgxpool.Pool, cfg Config, services Se
 	mux.Handle("GET /readyz", handleReady(logger, pool))
 	mux.Handle("GET /assets/", cfg.Assets.Handler())
 
+	mux.HandleFunc("GET /{$}", s.handleHome)
+
 	mux.HandleFunc("GET /admin/sign-in", s.handleSignInPage)
 	mux.Handle("POST /admin/sign-in", s.rateLimit(signIns, http.HandlerFunc(s.handleSignIn)))
 	mux.HandleFunc("GET /admin/sign-in/code", s.handleCodePage)

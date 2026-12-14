@@ -1,0 +1,216 @@
+package public
+
+import "time"
+
+// layout is the frame around every public page: the head search engines read,
+// the header, the footer and the bar of contact buttons on phones.
+templ layout(p Page) {
+	<!DOCTYPE html>
+	<html lang="en-IN">
+		<head>
+			<meta charset="utf-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<title>{ p.Title }</title>
+			<meta name="description" content={ p.Description }/>
+			<link rel="canonical" href={ p.Canonical }/>
+			<meta property="og:type" content="website"/>
+			<meta property="og:site_name" content={ siteName }/>
+			<meta property="og:title" content={ p.Title }/>
+			<meta property="og:description" content={ p.Description }/>
+			<meta property="og:url" content={ p.Canonical }/>
+			<meta name="twitter:card" content="summary_large_image"/>
+			<meta name="theme-color" content="#0f2b2e"/>
+			<link rel="stylesheet" href={ p.CSS }/>
+			<script type="module" src={ p.JS }></script>
+			if p.Schema != nil {
+				@templ.JSONScript("schema", p.Schema).WithType("application/ld+json")
+			}
+		</head>
+		<body class="flex min-h-dvh flex-col">
+			<a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:font-semibold focus:text-pine">Skip to content</a>
+			@topBar()
+			@header(p)
+			<main id="main" class="flex-1">
+				{ children... }
+			</main>
+			@footer()
+			@phoneBar()
+		</body>
+	</html>
+}
+
+templ topBar() {
+	<div class="bg-pine-dark text-xs text-white/75">
+		<div class="mx-auto flex max-w-350 items-center justify-between gap-4 px-5 py-2 sm:px-8">
+			<div class="flex items-center gap-5">
+				<a href={ "tel:" + phoneE164 } class="inline-flex items-center gap-1.5 hover:text-white">
+					@icon("phone", "size-3.5 text-clay-line")
+					<span>Care desk <strong class="font-semibold text-white">{ phoneDisplay }</strong></span>
+				</a>
+				<a href={ "mailto:" + email } class="hidden items-center gap-1.5 hover:text-white sm:inline-flex">
+					@icon("mail", "size-3.5 text-clay-line")
+					{ email }
+				</a>
+			</div>
+			<p class="hidden items-center gap-1.5 md:inline-flex">
+				@icon("shield-check", "size-3.5 text-clay-line")
+				No fee for patients. You pay the hospital directly.
+			</p>
+		</div>
+	</div>
+}
+
+templ header(p Page) {
+	<header class="site-header sticky top-0 z-30 border-b border-hairline bg-white/90 backdrop-blur-md">
+		<div class="mx-auto flex h-16 max-w-350 items-center justify-between gap-6 px-5 sm:h-20 sm:px-8">
+			@logo()
+			<nav aria-label="Main" class="hidden lg:block">
+				<ul class="flex items-center gap-7 text-sm font-medium text-ink-soft">
+					for _, item := range mainNav {
+						<li>
+							<a
+								href={ item.Href }
+								class="relative py-2 transition-colors hover:text-pine aria-[current=page]:text-pine aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-0 aria-[current=page]:after:-bottom-0.5 aria-[current=page]:after:h-0.5 aria-[current=page]:after:rounded-full aria-[current=page]:after:bg-clay"
+								{ p.currentAttrs(item.Href)... }
+							>{ item.Label }</a>
+						</li>
+					}
+				</ul>
+			</nav>
+			<div class="flex items-center gap-2">
+				<a href={ whatsAppURL } rel="noopener" class="hidden items-center gap-2 rounded-full border border-hairline px-4 py-2.5 text-sm font-semibold text-pine transition-colors hover:border-sage md:inline-flex">
+					@icon("message-circle", "size-4 text-clay")
+					WhatsApp
+				</a>
+				<a href="/enquiry" class="group hidden items-center gap-2 rounded-full bg-pine px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-pine-mid sm:inline-flex">
+					Free opinion
+					@icon("arrow-right", "size-4 transition-transform duration-300 group-hover:translate-x-0.5")
+				</a>
+				<button type="button" popovertarget="site-menu" class="rounded-full p-2.5 text-pine hover:bg-sand lg:hidden">
+					@icon("menu", "size-6")
+					<span class="sr-only">Menu</span>
+				</button>
+			</div>
+		</div>
+		@mobileMenu(p)
+	</header>
+}
+
+templ logo() {
+	<a href="/" class="flex items-center gap-3">
+		<span class="flex size-10 items-center justify-center rounded-xl bg-pine">
+			<svg class="size-6" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+				<path d="M12 3C7.03 3 3 7.03 3 12C3 16.97 7.03 21 12 21C16.97 21 21 16.97 21 12" stroke="#E8D5D0" stroke-width="1.7" stroke-linecap="round"></path>
+				<path d="M12 7.8V16.2M7.8 12H16.2" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round"></path>
+				<circle cx="18.2" cy="5.8" r="2.3" fill="#9E5443"></circle>
+			</svg>
+		</span>
+		<span class="flex flex-col">
+			<span class="font-serif text-xl leading-none font-semibold tracking-tight text-pine sm:text-2xl">{ siteName }</span>
+			<span class="mt-1 hidden text-[11px] font-medium text-ink-muted sm:block">Your companion for care in India</span>
+		</span>
+	</a>
+}
+
+// mobileMenu is a popover: the browser opens and closes it, traps nothing and
+// closes it with Escape, all without a script.
+templ mobileMenu(p Page) {
+	<div id="site-menu" popover class="w-80 max-w-[85vw] bg-white p-6 shadow-card">
+		<div class="flex items-center justify-between border-b border-hairline pb-4">
+			<span class="font-serif text-xl font-semibold text-pine">{ siteName }</span>
+			<button type="button" popovertarget="site-menu" popovertargetaction="hide" class="rounded-full p-2 text-ink-muted hover:bg-sand">
+				@icon("x", "size-5")
+				<span class="sr-only">Close menu</span>
+			</button>
+		</div>
+		<nav aria-label="Main" class="mt-4">
+			<ul class="flex flex-col gap-1 text-base font-medium">
+				for _, item := range mainNav {
+					<li>
+						<a href={ item.Href } class="block rounded-lg px-3 py-2.5 hover:bg-alabaster aria-[current=page]:bg-sage-tint aria-[current=page]:text-pine" { p.currentAttrs(item.Href)... }>{ item.Label }</a>
+					</li>
+				}
+			</ul>
+		</nav>
+		<a href="/enquiry" class="mt-6 block rounded-full bg-pine px-4 py-3 text-center text-sm font-semibold text-white">Get a free treatment plan</a>
+	</div>
+}
+
+templ footer() {
+	<footer class="bg-pine-dark pt-16 pb-28 text-sm text-white/70 md:pb-12">
+		<div class="mx-auto max-w-350 px-5 sm:px-8">
+			<div class="grid gap-10 border-b border-white/10 pb-12 md:grid-cols-2 lg:grid-cols-4">
+				<div>
+					<p class="font-serif text-2xl font-semibold text-white">{ siteName }</p>
+					<p class="mt-3 leading-relaxed">
+						We help families in India and abroad choose accredited hospitals and senior specialists, and stay with them until they are home.
+					</p>
+				</div>
+				@footerLinks("Find care", []navItem{
+					{"Specialties", "/specialties"},
+					{"Treatments", "/treatments"},
+					{"Hospitals", "/hospitals"},
+					{"Doctors", "/doctors"},
+				})
+				@footerLinks("Patients", []navItem{
+					{"Patient guides", "/guides"},
+					{"About us", "/about-us"},
+					{"Privacy policy", "/privacy-policy"},
+					{"Get a free opinion", "/enquiry"},
+				})
+				<div>
+					<h2 class="mb-4 font-semibold text-white">Care desk</h2>
+					<ul class="space-y-3">
+						<li>
+							<a href={ "tel:" + phoneE164 } class="inline-flex items-center gap-2.5 hover:text-white">
+								@icon("phone", "size-4 shrink-0 text-clay-line")
+								{ phoneDisplay }
+							</a>
+						</li>
+						<li>
+							<a href={ "mailto:" + email } class="inline-flex items-center gap-2.5 hover:text-white">
+								@icon("mail", "size-4 shrink-0 text-clay-line")
+								{ email }
+							</a>
+						</li>
+						<li>
+							<a href={ whatsAppURL } rel="noopener" class="inline-flex items-center gap-2.5 hover:text-white">
+								@icon("message-circle", "size-4 shrink-0 text-clay-line")
+								WhatsApp
+							</a>
+						</li>
+					</ul>
+				</div>
+			</div>
+			<p class="pt-8 text-xs leading-relaxed text-white/60">
+				<strong class="text-white/85">Medical disclaimer.</strong>
+				Cura Sathi arranges care; it is not a hospital and does not diagnose or treat anyone. Opinions and treatment come from the hospitals and doctors themselves, and you pay them directly.
+			</p>
+			<p class="mt-4 text-xs text-white/50">© { time.Now().Format("2006") } { siteName }</p>
+		</div>
+	</footer>
+}
+
+templ footerLinks(heading string, links []navItem) {
+	<div>
+		<h2 class="mb-4 font-semibold text-white">{ heading }</h2>
+		<ul class="space-y-2.5">
+			for _, link := range links {
+				<li><a href={ link.Href } class="hover:text-white">{ link.Label }</a></li>
+			}
+		</ul>
+	</div>
+}
+
+// phoneBar keeps the two ways to reach the care desk in reach of a thumb.
+templ phoneBar() {
+	<div class="fixed inset-x-0 bottom-0 z-20 grid grid-cols-2 gap-3 border-t border-hairline bg-white/95 px-4 py-2.5 backdrop-blur-md md:hidden">
+		<a href={ whatsAppURL } rel="noopener" class="flex items-center justify-center gap-1.5 rounded-full border border-hairline py-2.5 text-sm font-semibold text-pine">
+			@icon("message-circle", "size-4 text-clay")
+			WhatsApp
+		</a>
+		<a href="/enquiry" class="flex items-center justify-center gap-1.5 rounded-full bg-pine py-2.5 text-sm font-semibold text-white">
+			Free opinion
+		</a>
+	</div>
+}

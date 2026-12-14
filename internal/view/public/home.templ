@@ -1,0 +1,276 @@
+package public
+
+import "strconv"
+
+templ Home(h HomePage) {
+	@layout(h.Page) {
+		@homeHero(h)
+		@trustStrip()
+		if len(h.Specialties) > 0 {
+			<section class="py-20 lg:py-28" aria-labelledby="specialties-heading">
+				<div class="mx-auto max-w-350 px-5 sm:px-8">
+					@sectionHeading("specialties-heading", "Specialties", "Care across every major discipline", "/specialties", "All specialties")
+					<div class="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4" data-reveal-stagger>
+						for _, s := range h.Specialties {
+							@specialtyCard(s)
+						}
+					</div>
+				</div>
+			</section>
+		}
+		if len(h.Hospitals) > 0 {
+			<section class="border-y border-hairline bg-white py-20 lg:py-28" aria-labelledby="hospitals-heading">
+				<div class="mx-auto max-w-350 px-5 sm:px-8">
+					@sectionHeading("hospitals-heading", "Partner hospitals", "Accredited hospitals across India", "/hospitals", "All hospitals")
+					@carousel("Hospitals") {
+						for _, hospital := range h.Hospitals {
+							<div class="swiper-slide carousel-slide">
+								@hospitalCard(hospital)
+							</div>
+						}
+					}
+				</div>
+			</section>
+		}
+		@howItWorks()
+		if len(h.Doctors) > 0 {
+			<section class="bg-sand py-20 lg:py-28" aria-labelledby="doctors-heading">
+				<div class="mx-auto max-w-350 px-5 sm:px-8">
+					@sectionHeading("doctors-heading", "Specialists", "Consult senior doctors before you travel", "/doctors", "All doctors")
+					@carousel("Doctors") {
+						for _, d := range h.Doctors {
+							<div class="swiper-slide carousel-slide carousel-slide-narrow">
+								@doctorCard(d)
+							</div>
+						}
+					}
+				</div>
+			</section>
+		}
+		if len(h.Cities) > 0 {
+			@citiesSection(h.Cities)
+		}
+		if len(h.Guides) > 0 {
+			<section class="border-t border-hairline bg-white py-20 lg:py-28" aria-labelledby="guides-heading">
+				<div class="mx-auto max-w-350 px-5 sm:px-8">
+					@sectionHeading("guides-heading", "Patient guides", "Practical help for your journey", "/guides", "All guides")
+					<div class="grid gap-6 md:grid-cols-3" data-reveal-stagger>
+						for _, g := range h.Guides {
+							@guideCard(g)
+						}
+					</div>
+				</div>
+			</section>
+		}
+		if len(h.FAQs) > 0 {
+			@faqSection(h.FAQs)
+		}
+		@closingCall()
+	}
+}
+
+templ homeHero(h HomePage) {
+	<section class="relative isolate overflow-hidden bg-pine text-white">
+		<div class="hero-photo absolute inset-0 -z-20"></div>
+		<div class="absolute inset-0 -z-10 bg-linear-to-r from-pine-dark via-pine-dark/90 to-pine/60"></div>
+		<div class="mx-auto grid max-w-350 items-center gap-12 px-5 py-16 sm:px-8 lg:grid-cols-12 lg:py-24">
+			<div class="rise lg:col-span-7">
+				<p class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-clay-line backdrop-blur-md">
+					<span class="size-2 rounded-full bg-clay"></span>
+					Accredited hospitals and senior specialists
+				</p>
+				<h1 class="mt-6 font-serif text-4xl leading-[1.08] font-semibold tracking-tight text-balance sm:text-5xl lg:text-6xl">
+					World-class treatment in India,
+					<em class="font-medium text-clay-line">guided like family.</em>
+				</h1>
+				<p class="mt-6 max-w-xl text-base leading-relaxed text-pretty text-white/85 sm:text-lg">
+					Send us your reports and we will find the right specialist, arrange your visit and stay with you until you are home. Our help is free, and you pay the hospital directly.
+				</p>
+				<dl class="mt-10 grid max-w-xl grid-cols-3 gap-6 border-t border-white/15 pt-6">
+					@heroStat(strconv.Itoa(h.HospitalTotal), "partner hospitals")
+					@heroStat(strconv.Itoa(h.DoctorTotal), "senior specialists")
+					@heroStat("₹0", "fee for patients")
+				</dl>
+				<div class="mt-10 flex flex-wrap gap-3">
+					<a href="/specialties" class="group inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-pine transition-colors hover:bg-clay-tint">
+						Explore specialties
+						@icon("arrow-right", "size-4 text-clay transition-transform duration-300 group-hover:translate-x-1")
+					</a>
+					<a href={ whatsAppURL } rel="noopener" class="inline-flex items-center gap-2 rounded-full border border-white/25 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/10">
+						@icon("message-circle", "size-4")
+						Chat on WhatsApp
+					</a>
+				</div>
+			</div>
+			<div id="enquiry" class="rise-late rounded-3xl border-t-4 border-clay bg-white p-6 text-ink shadow-card sm:p-8 lg:col-span-5">
+				<div class="mb-5 flex items-start justify-between gap-3">
+					<div>
+						<h2 class="font-serif text-2xl font-semibold text-pine">Free medical opinion</h2>
+						<p class="mt-1 text-sm text-ink-muted">A coordinator replies within one working day.</p>
+					</div>
+					<span class="inline-flex shrink-0 items-center gap-1 rounded-full border border-clay-line bg-clay-tint px-2.5 py-1 text-[11px] font-semibold text-clay">
+						@icon("shield-check", "size-3")
+						Private
+					</span>
+				</div>
+				@enquiryForm(h.Form)
+			</div>
+		</div>
+	</section>
+}
+
+templ heroStat(value, label string) {
+	<div class="flex flex-col-reverse">
+		<dt class="mt-1 text-xs text-white/70">{ label }</dt>
+		<dd class="font-serif text-3xl font-semibold text-white">{ value }</dd>
+	</div>
+}
+
+templ trustStrip() {
+	<section class="border-b border-hairline bg-white" aria-label="Why patients choose us">
+		<ul class="mx-auto grid max-w-350 gap-6 px-5 py-8 sm:grid-cols-2 sm:px-8 lg:grid-cols-4" data-reveal-stagger>
+			@trustItem("award", "Accredited hospitals only", "Every partner holds JCI or NABH accreditation.")
+			@trustItem("user-check", "Senior specialists", "Opinions come from consultants, not juniors.")
+			@trustItem("plane", "Visa and travel help", "Invitation letters, airport pickup and a place to stay.")
+			@trustItem("heart-handshake", "One coordinator", "The same person from first message to follow-up.")
+		</ul>
+	</section>
+}
+
+templ trustItem(iconName, title, text string) {
+	<li class="flex items-start gap-3.5">
+		<span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-sage-tint text-pine">
+			@icon(iconName, "size-5")
+		</span>
+		<span>
+			<strong class="block text-sm font-semibold text-pine">{ title }</strong>
+			<span class="mt-0.5 block text-xs leading-relaxed text-ink-muted">{ text }</span>
+		</span>
+	</li>
+}
+
+templ sectionHeading(id, eyebrow, title, href, linkLabel string) {
+	<div class="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end lg:mb-14" data-reveal>
+		<div class="max-w-2xl">
+			<p class="text-xs font-bold tracking-widest text-clay uppercase">{ eyebrow }</p>
+			<h2 id={ id } class="mt-3 font-serif text-3xl leading-tight font-semibold text-balance text-pine sm:text-4xl lg:text-5xl">{ title }</h2>
+		</div>
+		if href != "" {
+			<a href={ href } class="group inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-sage hover:text-pine">
+				{ linkLabel }
+				@icon("arrow-right", "size-4 transition-transform duration-300 group-hover:translate-x-1")
+			</a>
+		}
+	</div>
+}
+
+templ howItWorks() {
+	<section class="py-20 lg:py-28" aria-labelledby="steps-heading">
+		<div class="mx-auto max-w-350 px-5 sm:px-8">
+			@sectionHeading("steps-heading", "How it works", "Four steps from your first message to home", "", "")
+			<ol class="grid gap-6 md:grid-cols-2 lg:grid-cols-4" data-reveal-stagger>
+				@step("01", "file-up", "Share your reports", "Send your reports and a few lines about the patient. It takes five minutes.")
+				@step("02", "stethoscope", "Get specialist opinions", "We ask senior doctors at accredited hospitals for their opinion and plan.")
+				@step("03", "plane", "Plan the visit", "We arrange the visa letter, appointments, airport pickup and a place to stay.")
+				@step("04", "heart-handshake", "Treatment and after", "A coordinator stays with you in hospital and keeps in touch once you are home.")
+			</ol>
+		</div>
+	</section>
+}
+
+templ step(number, iconName, title, text string) {
+	<li class="relative rounded-3xl border border-hairline bg-white p-6">
+		<div class="flex items-center justify-between">
+			<span class="flex size-12 items-center justify-center rounded-2xl bg-pine text-white">
+				@icon(iconName, "size-5")
+			</span>
+			<span class="font-serif text-4xl font-semibold text-hairline" aria-hidden="true">{ number }</span>
+		</div>
+		<h3 class="mt-6 font-serif text-xl font-semibold text-pine">{ title }</h3>
+		<p class="mt-2 text-sm leading-relaxed text-ink-muted">{ text }</p>
+	</li>
+}
+
+templ citiesSection(cities []CityLink) {
+	<section class="bg-pine py-20 text-white lg:py-28" aria-labelledby="cities-heading">
+		<div class="mx-auto max-w-350 px-5 sm:px-8">
+			<div class="mb-10 max-w-2xl lg:mb-14" data-reveal>
+				<p class="text-xs font-bold tracking-widest text-clay-line uppercase">Where patients go</p>
+				<h2 id="cities-heading" class="mt-3 font-serif text-3xl leading-tight font-semibold text-balance sm:text-4xl lg:text-5xl">India's leading medical cities</h2>
+			</div>
+			<ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-reveal-stagger>
+				for _, c := range cities {
+					<li>
+						<a href={ cityPath(c.Slug) } class="group flex items-center justify-between rounded-2xl border border-white/10 bg-white/5 p-6 transition-colors hover:border-white/25 hover:bg-white/10">
+							<span>
+								<span class="block font-serif text-2xl font-semibold">{ c.Name }</span>
+								<span class="mt-1 block text-sm text-white/65">{ hospitalCount(c.Hospitals) }</span>
+							</span>
+							<span class="flex size-10 items-center justify-center rounded-full border border-white/20 transition-colors group-hover:bg-white group-hover:text-pine">
+								@icon("arrow-right", "size-4")
+							</span>
+						</a>
+					</li>
+				}
+			</ul>
+		</div>
+	</section>
+}
+
+func hospitalCount(n int) string {
+	if n == 1 {
+		return "1 partner hospital"
+	}
+
+	return strconv.Itoa(n) + " partner hospitals"
+}
+
+templ faqSection(faqs []FAQ) {
+	<section class="bg-alabaster py-20 lg:py-28" aria-labelledby="faq-heading">
+		<div class="mx-auto grid max-w-350 gap-10 px-5 sm:px-8 lg:grid-cols-12">
+			<div class="lg:col-span-4" data-reveal>
+				<p class="text-xs font-bold tracking-widest text-clay uppercase">Questions</p>
+				<h2 id="faq-heading" class="mt-3 font-serif text-3xl leading-tight font-semibold text-pine sm:text-4xl">What families ask us first</h2>
+				<p class="mt-4 text-sm leading-relaxed text-ink-muted">Something else on your mind? Our care desk answers every day.</p>
+			</div>
+			<div class="divide-y divide-hairline border-y border-hairline lg:col-span-8">
+				for _, f := range faqs {
+					<details class="faq group" name="faq">
+						<summary class="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-left font-semibold text-pine [&::-webkit-details-marker]:hidden">
+							{ f.Question }
+							<span class="flex size-8 shrink-0 items-center justify-center rounded-full border border-hairline transition-transform duration-300 group-open:rotate-45">
+								@icon("plus", "size-4")
+							</span>
+						</summary>
+						<div class="pb-6 text-sm leading-relaxed text-ink-soft [&_a]:text-sage [&_a]:underline [&_p+p]:mt-3">
+							@templ.Raw(f.AnswerHTML)
+						</div>
+					</details>
+				}
+			</div>
+		</div>
+	</section>
+}
+
+templ closingCall() {
+	<section class="bg-alabaster pb-20 lg:pb-28">
+		<div class="mx-auto max-w-350 px-5 sm:px-8">
+			<div class="relative overflow-hidden rounded-[2rem] bg-pine px-6 py-14 text-center text-white sm:px-12 lg:py-20" data-reveal>
+				<h2 class="mx-auto max-w-3xl font-serif text-3xl leading-tight font-semibold text-balance sm:text-4xl lg:text-5xl">
+					Not sure where to start? <em class="font-medium text-clay-line">Talk to us.</em>
+				</h2>
+				<p class="mx-auto mt-5 max-w-xl text-white/80">A coordinator will read your reports, explain your options and help you choose, at no cost to you.</p>
+				<div class="mt-10 flex flex-wrap justify-center gap-3">
+					<a href="/enquiry" class="group inline-flex items-center gap-2 rounded-full bg-white px-6 py-3.5 text-sm font-semibold text-pine transition-colors hover:bg-clay-tint">
+						Get a free treatment plan
+						@icon("arrow-right", "size-4 text-clay transition-transform duration-300 group-hover:translate-x-1")
+					</a>
+					<a href={ "tel:" + phoneE164 } class="inline-flex items-center gap-2 rounded-full border border-white/25 px-6 py-3.5 text-sm font-semibold transition-colors hover:bg-white/10">
+						@icon("phone", "size-4")
+						{ phoneDisplay }
+					</a>
+				</div>
+			</div>
+		</div>
+	</section>
+}

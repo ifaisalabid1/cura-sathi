@@ -1,0 +1,237 @@
+/* Public styles. Only the public templates are scanned, so no admin or DaisyUI
+   class can reach these pages. Fonts are served from this site, so no visitor
+   is tracked by a font service. */
+@import "tailwindcss" source(none);
+@import "@fontsource-variable/plus-jakarta-sans";
+@import "@fontsource-variable/newsreader/opsz.css";
+@import "@fontsource-variable/newsreader/opsz-italic.css";
+@import "swiper/css";
+@import "swiper/css/a11y";
+@source "../../internal/view/public";
+
+@theme {
+    --font-sans:
+        "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+    --font-serif: "Newsreader Variable", Georgia, serif;
+
+    --color-pine: #0f2b2e;
+    --color-pine-dark: #0a1f22;
+    --color-pine-mid: #183e42;
+    --color-sage: #215b63;
+    --color-sage-tint: #ebf3f4;
+    --color-clay: #9e5443;
+    --color-clay-dark: #854334;
+    --color-clay-tint: #f7f0ee;
+    --color-clay-line: #e8d5d0;
+    --color-alabaster: #f5f7f7;
+    --color-sand: #ecf0f2;
+    --color-ink: #101d20;
+    --color-ink-soft: #334347;
+    --color-ink-muted: #5a6d72;
+    --color-hairline: #dce2e6;
+
+    --shadow-soft:
+        0 4px 24px -4px rgb(15 43 46 / 0.07),
+        0 2px 8px -2px rgb(15 43 46 / 0.04);
+    --shadow-card:
+        0 12px 36px -8px rgb(15 43 46 / 0.1),
+        0 2px 6px -1px rgb(15 43 46 / 0.04);
+
+    --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+    html {
+        scroll-padding-top: 6rem; /* Anchors land below the sticky header. */
+    }
+
+    body {
+        @apply bg-alabaster font-sans text-ink antialiased;
+    }
+
+    :focus-visible {
+        @apply outline-2 outline-offset-2 outline-clay;
+    }
+}
+
+/* The hero photo is decoration behind text, so it is a background. */
+.hero-photo {
+    background-image: url("./images/hero-960.webp");
+    background-size: cover;
+    background-position: center;
+}
+
+@media (min-width: 64rem) {
+    .hero-photo {
+        background-image: url("./images/hero-1920.webp");
+    }
+}
+
+/* The mobile menu is a popover, so it opens and closes without JavaScript. */
+#site-menu {
+    inset: 0 0 0 auto;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    translate: 100% 0;
+    transition:
+        translate 0.3s var(--ease-out-soft),
+        display 0.3s allow-discrete,
+        overlay 0.3s allow-discrete;
+}
+
+#site-menu:popover-open {
+    translate: 0 0;
+}
+
+@starting-style {
+    #site-menu:popover-open {
+        translate: 100% 0;
+    }
+}
+
+#site-menu::backdrop {
+    background: rgb(10 31 34 / 0.5);
+}
+
+/* Carousels. Slides are sized here rather than by Swiper, so the layout is the
+   same before and after the script starts. */
+.swiper {
+    --swiper-pagination-progressbar-bg-color: var(--color-hairline);
+    --swiper-theme-color: var(--color-clay);
+}
+
+.carousel-slide {
+    width: 85%;
+    height: auto;
+}
+
+@media (min-width: 40rem) {
+    .carousel-slide {
+        width: calc((100% - 1.5rem) / 2);
+    }
+}
+
+@media (min-width: 64rem) {
+    .carousel-slide {
+        width: calc((100% - 3rem) / 3);
+    }
+
+    .carousel-slide-narrow {
+        width: calc((100% - 4.5rem) / 4);
+    }
+}
+
+.swiper:not(.swiper-initialized) {
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+}
+
+.swiper:not(.swiper-initialized) .carousel-slide {
+    margin-right: 1.5rem;
+    scroll-snap-align: start;
+}
+
+/* The buttons need the script, so they appear only once it has started. */
+[data-carousel]:not(:has(.swiper-initialized)) .carousel-controls {
+    visibility: hidden;
+}
+
+.carousel-progress {
+    position: relative;
+    height: 2px;
+    overflow: hidden;
+    border-radius: 9999px;
+    background: var(--color-hairline);
+}
+
+.carousel-progress > span {
+    position: absolute;
+    inset: 0;
+    background: var(--color-clay);
+    transform-origin: left;
+    transform: scaleX(0);
+    transition: transform 0.4s var(--ease-out-soft);
+}
+
+/* Questions open and close smoothly where the browser can animate to auto. */
+@supports (interpolate-size: allow-keywords) {
+    .faq {
+        interpolate-size: allow-keywords;
+    }
+
+    .faq::details-content {
+        block-size: 0;
+        overflow: hidden;
+        transition:
+            block-size 0.3s var(--ease-out-soft),
+            content-visibility 0.3s allow-discrete;
+    }
+
+    .faq[open]::details-content {
+        block-size: auto;
+    }
+}
+
+/* Motion is quiet, and none at all for people who ask for less. */
+@media (prefers-reduced-motion: no-preference) {
+    html {
+        scroll-behavior: smooth;
+    }
+
+    .rise {
+        animation: rise 0.8s var(--ease-out-soft) both;
+    }
+
+    .rise-late {
+        animation: rise 0.8s 0.15s var(--ease-out-soft) both;
+    }
+
+    /* public.js marks content below the fold, then reveals it on scroll. */
+    .reveal-pending {
+        opacity: 0;
+        translate: 0 1.25rem;
+    }
+
+    [data-reveal],
+    [data-reveal-stagger] > * {
+        transition:
+            opacity 0.7s var(--ease-out-soft),
+            translate 0.7s var(--ease-out-soft);
+    }
+
+    [data-reveal-stagger] > :nth-child(2) {
+        transition-delay: 80ms;
+    }
+
+    [data-reveal-stagger] > :nth-child(3) {
+        transition-delay: 160ms;
+    }
+
+    [data-reveal-stagger] > :nth-child(4) {
+        transition-delay: 240ms;
+    }
+
+    /* The header gains a shadow once the page scrolls, without any script. */
+    @supports (animation-timeline: scroll()) {
+        .site-header {
+            animation: lift linear both;
+            animation-timeline: scroll();
+            animation-range: 0 6rem;
+        }
+    }
+}
+
+@keyframes rise {
+    from {
+        opacity: 0;
+        translate: 0 1rem;
+    }
+}
+
+@keyframes lift {
+    to {
+        box-shadow: var(--shadow-soft);
+    }
+}

@@ -8,6 +8,7 @@ import (
 
 	"github.com/ifaisalabid1/cura-sathi/internal/assets"
 	"github.com/ifaisalabid1/cura-sathi/internal/view/admin"
+	"github.com/ifaisalabid1/cura-sathi/internal/view/public"
 )
 
 // render writes a page, or a 500 if it fails.
@@ -40,5 +41,18 @@ func (s *server) adminPage(r *http.Request, title string) admin.Page {
 		Staff: staffFrom(r.Context()),
 		CSS:   s.cfg.Assets.URL(assets.AdminCSS),
 		JS:    s.cfg.Assets.URL(assets.AdminJS),
+	}
+}
+
+// publicPage fills in what every public page needs. The canonical address
+// leaves out the query string, so filtered and tracked links count as one page.
+func (s *server) publicPage(r *http.Request, title, description string) public.Page {
+	return public.Page{
+		Title:       title,
+		Description: description,
+		Canonical:   s.cfg.BaseURL + r.URL.Path,
+		CSS:         s.cfg.Assets.URL(assets.PublicCSS),
+		JS:          s.cfg.Assets.URL(assets.PublicJS),
+		Path:        r.URL.Path,
 	}
 }

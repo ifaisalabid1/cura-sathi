@@ -38,3 +38,5 @@ go.work.sum
 # Frontend
 node_modules/
 /internal/assets/static/dist/
+
+landing-page.html

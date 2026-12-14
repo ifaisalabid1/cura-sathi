@@ -76,6 +76,10 @@ migrate: build ## Apply pending database migrations
 migrate-down: build ## Roll back the most recent migration
 	@$(LOAD_ENV) && ./bin/server migrate down
 
+.PHONY: seed
+seed: ## Fill an empty database with made-up demo content (development only)
+	@$(LOAD_ENV) && go run ./cmd/seed
+
 .PHONY: psql
 psql: ## Open a SQL shell in the database container
 	@docker compose exec db sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'

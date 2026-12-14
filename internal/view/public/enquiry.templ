@@ -1,0 +1,67 @@
+package public
+
+import "strconv"
+
+// enquiryForm is the free-opinion form. It posts to /enquiry, which a later
+// step handles; its field names are the ones that handler will read.
+templ enquiryForm(f EnquiryForm) {
+	<form method="post" action="/enquiry" enctype="multipart/form-data" class="space-y-4">
+		<input type="hidden" name="source_path" value={ f.SourcePath }/>
+		<div class="grid gap-4 sm:grid-cols-2">
+			@field("enquiry-name", "Patient's full name") {
+				<input id="enquiry-name" name="name" required maxlength="100" autocomplete="name" class={ inputClass }/>
+			}
+			@field("enquiry-country", "Patient lives in") {
+				<select id="enquiry-country" name="country" class={ inputClass }>
+					for _, c := range countries {
+						<option value={ c.Code }>{ c.Name }</option>
+					}
+					<option value="">Another country</option>
+				</select>
+			}
+			@field("enquiry-phone", "Phone or WhatsApp") {
+				<input id="enquiry-phone" name="phone" type="tel" required autocomplete="tel" placeholder="+91 98765 43210" aria-describedby="enquiry-phone-hint" class={ inputClass }/>
+				<p id="enquiry-phone-hint" class="mt-1 text-[11px] text-ink-muted">With the country code if outside India.</p>
+			}
+			@field("enquiry-email", "Email (optional)") {
+				<input id="enquiry-email" name="email" type="email" autocomplete="email" class={ inputClass }/>
+			}
+		</div>
+		@field("enquiry-treatment", "Treatment (if you know it)") {
+			<select id="enquiry-treatment" name="treatment_id" class={ inputClass }>
+				<option value="">Not sure yet</option>
+				for _, group := range f.Treatments {
+					<optgroup label={ group.Specialty }>
+						for _, t := range group.Treatments {
+							<option value={ strconv.FormatInt(t.ID, 10) }>{ t.Name }</option>
+						}
+					</optgroup>
+				}
+			</select>
+		}
+		@field("enquiry-message", "How can we help?") {
+			<textarea id="enquiry-message" name="message" required maxlength="4000" rows="3" placeholder="The diagnosis, symptoms, or the hospital or doctor you have in mind" class={ inputClass }></textarea>
+		}
+		@field("enquiry-reports", "Medical reports (optional)") {
+			<input id="enquiry-reports" name="reports" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" aria-describedby="enquiry-reports-hint" class="block w-full cursor-pointer rounded-xl border border-dashed border-pine/25 bg-alabaster p-2 text-xs text-ink-muted transition-colors hover:border-sage file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-pine"/>
+			<p id="enquiry-reports-hint" class="mt-1 text-[11px] text-ink-muted">PDF, JPEG or PNG. Only the specialists reviewing your case see them.</p>
+		}
+		<label class="flex items-start gap-2.5 text-xs leading-relaxed text-ink-soft">
+			<input type="checkbox" name="consent" value="yes" required class="mt-0.5 size-4 shrink-0 accent-pine"/>
+			<span>{ f.Consent }</span>
+		</label>
+		<button type="submit" class="group flex w-full items-center justify-center gap-2 rounded-full bg-pine px-5 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-pine-mid">
+			Get my free treatment plan
+			@icon("arrow-right", "size-4 transition-transform duration-300 group-hover:translate-x-1")
+		</button>
+	</form>
+}
+
+const inputClass = "w-full rounded-xl border border-hairline bg-white px-3 py-2.5 text-sm text-ink placeholder:text-ink-muted/70 focus:border-sage focus:ring-2 focus:ring-sage/20 focus:outline-none"
+
+templ field(id, label string) {
+	<div>
+		<label for={ id } class="mb-1 block text-xs font-semibold text-ink-soft">{ label }</label>
+		{ children... }
+	</div>
+}
