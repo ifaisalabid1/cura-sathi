@@ -169,7 +169,7 @@ func SpecialtiesSchema(baseURL string, p SpecialtiesPage) any {
 		items = append(items, Link{s.Name, SpecialtyPath(s.Slug)})
 	}
 
-	return collectionSchema(baseURL, p.Page, SpecialtiesTrail, items)
+	return collectionSchema(baseURL, SpecialtiesHeading, p.Page, SpecialtiesTrail, items)
 }
 
 // TreatmentsSchema describes the list of treatments for search engines.
@@ -182,18 +182,30 @@ func TreatmentsSchema(baseURL string, p TreatmentsPage) any {
 		}
 	}
 
-	return collectionSchema(baseURL, p.Page, TreatmentsTrail, items)
+	return collectionSchema(baseURL, TreatmentsHeading, p.Page, TreatmentsTrail, items)
+}
+
+// HospitalsSchema describes a list of hospitals, in one city or all, for
+// search engines.
+func HospitalsSchema(baseURL string, p HospitalsPage) any {
+	items := make([]Link, 0, len(p.Hospitals))
+
+	for _, h := range p.Hospitals {
+		items = append(items, Link{h.Name, HospitalPath(h.Slug)})
+	}
+
+	return collectionSchema(baseURL, p.Heading(), p.Page, p.Trail(), items)
 }
 
 // collectionSchema describes a page that lists other pages, with its
 // breadcrumb trail. The last step of the trail is the page itself.
-func collectionSchema(baseURL string, p Page, trail, items []Link) any {
+func collectionSchema(baseURL, name string, p Page, trail, items []Link) any {
 	url := baseURL + trail[len(trail)-1].Href
 
 	page := map[string]any{
 		"@type":       "CollectionPage",
 		"@id":         url + "#page",
-		"name":        trail[len(trail)-1].Label,
+		"name":        name,
 		"url":         url,
 		"description": p.Description,
 		"mainEntity":  itemListSchema(baseURL, items),

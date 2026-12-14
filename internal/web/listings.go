@@ -2,7 +2,10 @@ package web
 
 import (
 	"net/http"
+	"slices"
 
+	"github.com/ifaisalabid1/cura-sathi/internal/catalog"
+	"github.com/ifaisalabid1/cura-sathi/internal/database/db"
 	"github.com/ifaisalabid1/cura-sathi/internal/view/public"
 )
 
@@ -91,4 +94,47 @@ func (s *server) handlePublicTreatments(w http.ResponseWriter, r *http.Request) 
 	page.Schema = public.TreatmentsSchema(s.cfg.BaseURL, page)
 
 	s.render(w, r, http.StatusOK, public.Treatments(page))
+}
+
+// handlePublicHospitals lists the published hospitals. A city in the query,
+// such as /hospitals?city=mumbai, narrows the list to that city and makes it
+// a page of its own, with its own title and canonical address.
+func (s *server) handlePublicHospitals(w http.ResponseWriter, r *http.Request) {
+	hospitals, err := s.services.Catalog.PublishedHospitals(r.Context(), catalog.HospitalFilter{})
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+
+	page := public.HospitalsPage{
+		Page: s.publicPage(r,
+			"Partner hospitals in India | Cura Sathi",
+			"Compare partner hospitals across India by city, accreditation and treatment, and get a free specialist opinion. No fee: you pay the hospital directly."),
+		Cities: citiesOf(hospitals),
+		Total:  len(hospitals),
+	}
+
+	// Only a city with published hospitals has a page, so search engines
+	// never find an empty one.
+	if slug := r.URL.Query().Get("city"); slug != "" {
+		i := slices.IndexFunc(page.Cities, func(c public.CityLink) bool { return c.Slug == slug })
+		if i < 0 {
+			s.notFound(w, r)
+			return
+		}
+
+		city := page.Cities[i]
+		page.City = &city
+		page.Title = page.Heading() + " | Cura Sathi"
+		page.Description = "Compare partner hospitals in " + city.Name +
+			" and get a free specialist opinion. No fee: you pay the hospital directly."
+		page.Canonical = s.cfg.BaseURL + public.CityPath(city.Slug)
+
+		hospitals = slices.DeleteFunc(hospitals, func(h db.ListPublishedHospitalsRow) bool { return h.CitySlug != slug })
+	}
+
+	page.Hospitals = s.hospitalCards(hospitals)
+	page.Schema = public.HospitalsSchema(s.cfg.BaseURL, page)
+
+	s.render(w, r, http.StatusOK, public.Hospitals(page))
 }

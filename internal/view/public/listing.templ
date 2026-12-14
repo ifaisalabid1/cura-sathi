@@ -1,8 +1,10 @@
 package public
 
+import "strconv"
+
 templ Specialties(p SpecialtiesPage) {
 	@layout(p.Page) {
-		@listingHero(SpecialtiesTrail, "Medical specialties",
+		@listingHero(SpecialtiesTrail, SpecialtiesHeading,
 			"Choose a specialty to see its treatments, the partner hospitals that offer them and the specialists who perform them.")
 		<section class="border-t border-hairline bg-white py-16 lg:py-20">
 			<div class="mx-auto max-w-350 px-5 sm:px-8">
@@ -23,7 +25,7 @@ templ Specialties(p SpecialtiesPage) {
 
 templ Treatments(p TreatmentsPage) {
 	@layout(p.Page) {
-		@listingHero(TreatmentsTrail, "Treatments in India",
+		@listingHero(TreatmentsTrail, TreatmentsHeading,
 			"Every treatment we can arrange, grouped by specialty. Open one to see where it is done and who performs it.") {
 			if len(p.Sections) > 1 {
 				<nav aria-label="Jump to a specialty" class="mt-8">
@@ -62,6 +64,57 @@ templ Treatments(p TreatmentsPage) {
 		</section>
 		@closingCall()
 	}
+}
+
+templ Hospitals(p HospitalsPage) {
+	@layout(p.Page) {
+		@listingHero(p.Trail(), p.Heading(), p.Intro()) {
+			if len(p.Cities) > 1 {
+				<nav aria-label="Filter by city" class="mt-8">
+					<ul class="flex flex-wrap gap-2">
+						<li>
+							@cityFilter("All cities", "/hospitals", p.Total, p.showing(""))
+						</li>
+						for _, c := range p.Cities {
+							<li>
+								@cityFilter(c.Name, CityPath(c.Slug), c.Hospitals, p.showing(c.Slug))
+							</li>
+						}
+					</ul>
+				</nav>
+			}
+		}
+		<section class="border-t border-hairline bg-white py-16 lg:py-20">
+			<div class="mx-auto max-w-350 px-5 sm:px-8">
+				if len(p.Hospitals) == 0 {
+					@nothingYet()
+				} else {
+					<div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" data-reveal-stagger>
+						for _, h := range p.Hospitals {
+							@hospitalCard(h)
+						}
+					</div>
+				}
+			</div>
+		</section>
+		@closingCall()
+	}
+}
+
+// cityFilter links to the hospitals in one city. The list on show is marked.
+templ cityFilter(label, href string, count int, current bool) {
+	<a
+		href={ href }
+		if current {
+			aria-current="page"
+		}
+		class={ "inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition-colors",
+			        templ.KV("border-pine bg-pine text-white", current),
+			        templ.KV("border-hairline bg-white text-pine hover:border-sage hover:bg-sage-tint", !current) }
+	>
+		{ label }
+		<span class={ "text-xs", templ.KV("text-white/70", current), templ.KV("text-ink-muted", !current) }>{ strconv.Itoa(count) }</span>
+	</a>
 }
 
 // listingHero opens a listing page with its title and introduction. Anything
