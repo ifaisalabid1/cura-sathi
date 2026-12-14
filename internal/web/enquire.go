@@ -12,9 +12,14 @@ import (
 
 	"github.com/ifaisalabid1/cura-sathi/internal/database"
 	"github.com/ifaisalabid1/cura-sathi/internal/enquiry"
+	"github.com/ifaisalabid1/cura-sathi/internal/turnstile"
 	"github.com/ifaisalabid1/cura-sathi/internal/validation"
 	"github.com/ifaisalabid1/cura-sathi/internal/view/public"
 )
+
+// enquiryAction names the enquiry form to Turnstile, so a token made for any
+// other form is refused.
+const enquiryAction = "enquiry"
 
 // handleEnquiryPage shows the form on its own page. A link from a hospital,
 // doctor or treatment says what the patient is asking about, such as
@@ -79,6 +84,25 @@ func (s *server) handleSendEnquiry(w http.ResponseWriter, r *http.Request) {
 	// reach the database.
 	if id, err := strconv.ParseInt(r.PostFormValue("treatment_id"), 10, 64); err == nil && form.Offers(id) {
 		form.Values.TreatmentID = id
+	}
+
+	// The bot check comes before anything is stored, so a bot's files never
+	// reach storage. If Cloudflare cannot be asked, the enquiry is refused too:
+	// letting it through would let bots in whenever the check is down.
+	err = s.services.Turnstile.Verify(ctx, r.PostFormValue("cf-turnstile-response"), enquiryAction, infoFrom(ctx).IP)
+	if err != nil {
+		status, problem := http.StatusUnprocessableEntity, "The check against spam did not pass. Please try again"
+
+		if !errors.Is(err, turnstile.ErrFailed) {
+			s.logger.ErrorContext(ctx, "bot check could not be made", "error", err)
+			status = http.StatusServiceUnavailable
+			problem = "We could not run the check against spam just now. Please try again in a minute, or message us on WhatsApp"
+		}
+
+		form.Errors = validation.Errors{"bot_check": problem}
+		s.render(w, r, status, public.Enquiry(s.enquiryPage(r, form)))
+
+		return
 	}
 
 	in := enquiry.Submission{
@@ -159,6 +183,7 @@ func (s *server) newEnquiryForm(ctx context.Context, sourcePath string) (public.
 		Consent:    enquiry.ConsentText,
 		SourcePath: sourcePath,
 		Values:     public.EnquiryValues{Country: "IN"},
+		BotCheck:   public.BotCheck{SiteKey: s.cfg.TurnstileSiteKey, Action: enquiryAction},
 	}
 
 	treatments, err := s.services.Catalog.PublishedTreatments(ctx, nil)

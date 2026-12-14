@@ -10,6 +10,7 @@ import (
 	"net/mail"
 	"net/url"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -33,6 +34,7 @@ type Config struct {
 	SMTP          SMTP
 	EnquiryEmail  string // Receives an alert for every new enquiry.
 	Storage       Storage
+	Turnstile     Turnstile
 }
 
 // SMTP holds the settings of the mail server.
@@ -55,6 +57,21 @@ type Storage struct {
 	ReportsBucket   string // Private, for patients' medical reports.
 }
 
+// Turnstile holds the keys of the Cloudflare Turnstile widget on the enquiry
+// form. In development, Cloudflare's test keys stand in for real ones.
+type Turnstile struct {
+	SiteKey   string // Public: it goes into the page.
+	SecretKey string
+}
+
+// testSecretKeys are Cloudflare's published test secrets. They pass or fail
+// every check whatever the visitor does, so they must never reach production.
+var testSecretKeys = []string{
+	"1x0000000000000000000000000000000AA",
+	"2x0000000000000000000000000000000AA",
+	"3x0000000000000000000000000000000AA",
+}
+
 // Load reads the environment and reports all invalid settings at once.
 func Load() (Config, error) {
 	var errs []error
@@ -75,6 +92,10 @@ func Load() (Config, error) {
 			SecretAccessKey: os.Getenv("STORAGE_SECRET_ACCESS_KEY"),
 			ImagesBucket:    os.Getenv("STORAGE_IMAGES_BUCKET"),
 			ReportsBucket:   os.Getenv("STORAGE_REPORTS_BUCKET"),
+		},
+		Turnstile: Turnstile{
+			SiteKey:   os.Getenv("TURNSTILE_SITE_KEY"),
+			SecretKey: os.Getenv("TURNSTILE_SECRET_KEY"),
 		},
 	}
 
@@ -142,6 +163,14 @@ func Load() (Config, error) {
 
 	if cfg.Storage.ResizeImages, err = strconv.ParseBool(getEnv("RESIZE_IMAGES", "false")); err != nil {
 		errs = append(errs, errors.New("RESIZE_IMAGES: must be true or false"))
+	}
+
+	if cfg.Turnstile.SiteKey == "" || cfg.Turnstile.SecretKey == "" {
+		errs = append(errs, errors.New("TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY: are required"))
+	}
+
+	if cfg.Env == Production && slices.Contains(testSecretKeys, cfg.Turnstile.SecretKey) {
+		errs = append(errs, errors.New("TURNSTILE_SECRET_KEY: must not be a Cloudflare test key in production"))
 	}
 
 	if err := errors.Join(errs...); err != nil {

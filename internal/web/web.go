@@ -15,6 +15,7 @@ import (
 	"github.com/ifaisalabid1/cura-sathi/internal/content"
 	"github.com/ifaisalabid1/cura-sathi/internal/enquiry"
 	"github.com/ifaisalabid1/cura-sathi/internal/media"
+	"github.com/ifaisalabid1/cura-sathi/internal/turnstile"
 )
 
 // Config holds the settings the web layer needs.
@@ -23,6 +24,8 @@ type Config struct {
 	BaseURL    string // The site's own address, for links shown to staff.
 	ImagesURL  string // Images may load from here as well as from the site.
 	Assets     *assets.Assets
+
+	TurnstileSiteKey string // Shown in the enquiry form's bot check.
 }
 
 // Services are the parts of the application the handlers call.
@@ -32,6 +35,7 @@ type Services struct {
 	Media     *media.Service
 	Catalog   *catalog.Service
 	Content   *content.Service
+	Turnstile *turnstile.Verifier
 }
 
 type server struct {

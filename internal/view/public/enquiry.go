@@ -19,6 +19,13 @@ type EnquiryForm struct {
 	Errors     validation.Errors
 	Hospital   *Subject // What the patient is asking about, if they came
 	Doctor     *Subject // from a hospital's or doctor's page.
+	BotCheck   BotCheck
+}
+
+// BotCheck is the Cloudflare Turnstile widget that tells people from bots.
+type BotCheck struct {
+	SiteKey string
+	Action  string // Names this form, so a token made for another is refused.
 }
 
 // EnquiryValues are what the patient entered. Browsers never refill a file

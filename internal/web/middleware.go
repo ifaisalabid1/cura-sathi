@@ -107,20 +107,29 @@ func (s *server) recoverPanics(next http.Handler) http.Handler {
 }
 
 // secureHeaders tells browsers to load scripts, styles and fonts only from this
-// site, never to frame it and never to guess a content type.
+// site, never to frame it and never to guess a content type. Public pages may
+// also load Cloudflare Turnstile, the enquiry form's bot check; admin pages,
+// which show patient details, load nothing from elsewhere.
 func secureHeaders(cfg Config, next http.Handler) http.Handler {
-	csp := strings.Join([]string{
+	policy := []string{
 		"default-src 'self'",
 		"img-src 'self' data: " + origin(cfg.ImagesURL),
 		"object-src 'none'",
 		"base-uri 'none'",
 		"form-action 'self'",
 		"frame-ancestors 'none'",
-	}, "; ")
+	}
+
+	const turnstile = "https://challenges.cloudflare.com"
+
+	adminCSP := strings.Join(policy, "; ")
+	publicCSP := strings.Join(append(policy,
+		"script-src 'self' "+turnstile,
+		"frame-src "+turnstile,
+	), "; ")
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
-		h.Set("Content-Security-Policy", csp)
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
 		h.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()")
@@ -131,9 +140,13 @@ func secureHeaders(cfg Config, next http.Handler) http.Handler {
 			h.Set("Strict-Transport-Security", "max-age=31536000")
 		}
 
-		// Admin pages show patient details, so no browser or proxy may keep them.
 		if isAdminPath(r.URL.Path) {
+			h.Set("Content-Security-Policy", adminCSP)
+
+			// Admin pages show patient details, so no browser or proxy may keep them.
 			h.Set("Cache-Control", "no-store")
+		} else {
+			h.Set("Content-Security-Policy", publicCSP)
 		}
 
 		next.ServeHTTP(w, r)

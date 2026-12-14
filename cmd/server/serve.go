@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"sync"
 	"time"
 
@@ -16,6 +17,7 @@ import (
 	"github.com/ifaisalabid1/cura-sathi/internal/content"
 	"github.com/ifaisalabid1/cura-sathi/internal/email"
 	"github.com/ifaisalabid1/cura-sathi/internal/enquiry"
+	"github.com/ifaisalabid1/cura-sathi/internal/turnstile"
 	"github.com/ifaisalabid1/cura-sathi/internal/web"
 )
 
@@ -69,17 +71,30 @@ func serve(ctx context.Context, a app) error {
 		return err
 	}
 
+	// Every widget is shown on the site itself, so Cloudflare must report the
+	// site's own host. BASE_URL was checked when the config loaded.
+	site, err := url.Parse(a.cfg.BaseURL)
+	if err != nil {
+		return err
+	}
+
 	handler := web.NewHandler(logger, a.pool, web.Config{
-		Production: a.cfg.Env == config.Production,
-		BaseURL:    a.cfg.BaseURL,
-		ImagesURL:  a.cfg.Storage.ImagesURL,
-		Assets:     files,
+		Production:       a.cfg.Env == config.Production,
+		BaseURL:          a.cfg.BaseURL,
+		ImagesURL:        a.cfg.Storage.ImagesURL,
+		Assets:           files,
+		TurnstileSiteKey: a.cfg.Turnstile.SiteKey,
 	}, web.Services{
 		Auth:      users,
 		Enquiries: enquiries,
 		Media:     storage,
 		Catalog:   catalog.NewService(a.pool),
 		Content:   content.NewService(a.pool),
+		Turnstile: turnstile.New(turnstile.Config{
+			SecretKey:     a.cfg.Turnstile.SecretKey,
+			Hostname:      site.Hostname(),
+			AllowTestKeys: a.cfg.Env != config.Production,
+		}),
 	})
 
 	srv := &http.Server{

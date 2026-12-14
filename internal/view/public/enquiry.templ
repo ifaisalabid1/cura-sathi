@@ -83,6 +83,14 @@ templ enquiryForm(f EnquiryForm) {
 			</label>
 			@fieldError("enquiry-consent", "Your agreement", f.Errors["consent"])
 		</div>
+		<div>
+			<div class="cf-turnstile min-h-16" data-sitekey={ f.BotCheck.SiteKey } data-action={ f.BotCheck.Action } data-theme="light" data-size="flexible"></div>
+			<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+			<noscript>
+				<p class="text-xs text-clay-dark">This form needs JavaScript for its check against spam. Please turn it on, or message us on WhatsApp.</p>
+			</noscript>
+			@fieldError("enquiry-bot-check", "", f.Errors["bot_check"])
+		</div>
 		<button type="submit" class="group flex w-full items-center justify-center gap-2 rounded-full bg-pine px-5 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-pine-mid">
 			Get my free treatment plan
 			@icon("arrow-right", "size-4 transition-transform duration-300 group-hover:translate-x-1")
