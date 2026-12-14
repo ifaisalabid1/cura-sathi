@@ -275,6 +275,35 @@ func GuideSchema(baseURL string, p GuidePage) any {
 	}
 }
 
+// StaticSchema describes a static page for search engines, with its
+// breadcrumb trail.
+func StaticSchema(baseURL string, p StaticPage) any {
+	url := baseURL + p.Detail.Path()
+
+	kind := "WebPage"
+	switch p.Detail.Slug {
+	case "about-us":
+		kind = "AboutPage"
+	case "contact-us":
+		kind = "ContactPage"
+	}
+
+	page := map[string]any{
+		"@type":        kind,
+		"@id":          url + "#page",
+		"name":         p.Detail.Name,
+		"url":          url,
+		"description":  p.Description,
+		"dateModified": p.Detail.Updated.Format(time.RFC3339),
+		"inLanguage":   "en",
+	}
+
+	return map[string]any{
+		"@context": "https://schema.org",
+		"@graph":   []any{page, breadcrumbSchema(baseURL, p.Detail.Trail())},
+	}
+}
+
 // collectionSchema describes a page that lists other pages, with its
 // breadcrumb trail. The last step of the trail is the page itself.
 func collectionSchema(baseURL, name string, p Page, trail, items []Link) any {

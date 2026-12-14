@@ -79,6 +79,9 @@ func NewHandler(logger *slog.Logger, pool *pgxpool.Pool, cfg Config, services Se
 	mux.HandleFunc("GET /doctors/{slug}", s.handlePublicDoctor)
 	mux.HandleFunc("GET /guides", s.handlePublicGuides)
 	mux.HandleFunc("GET /guides/{slug}", s.handlePublicGuide)
+	// Static pages, such as /about-us. Every route above is more specific,
+	// so it wins.
+	mux.HandleFunc("GET /{slug}", s.handlePublicPage)
 
 	mux.HandleFunc("GET /admin/sign-in", s.handleSignInPage)
 	mux.Handle("POST /admin/sign-in", s.rateLimit(signIns, http.HandlerFunc(s.handleSignIn)))
@@ -87,6 +90,8 @@ func NewHandler(logger *slog.Logger, pool *pgxpool.Pool, cfg Config, services Se
 	mux.HandleFunc("GET /admin/setup/{token}", s.handleSetupPage)
 	mux.Handle("POST /admin/setup/{token}", s.rateLimit(signIns, http.HandlerFunc(s.handleSetup)))
 	mux.Handle("POST /admin/sign-out", s.requireStaff(http.HandlerFunc(s.handleSignOut)))
+	// Without this, /{slug} would take /admin.
+	mux.Handle("GET /admin", http.RedirectHandler("/admin/", http.StatusMovedPermanently))
 	mux.Handle("GET /admin/{$}", s.requireStaff(http.HandlerFunc(s.handleDashboard)))
 	mux.Handle("GET /admin/enquiries", s.requireStaff(http.HandlerFunc(s.handleEnquiries)))
 	mux.Handle("GET /admin/enquiries/{id}", s.requireStaff(http.HandlerFunc(s.handleEnquiry)))

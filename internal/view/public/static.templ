@@ -1,0 +1,33 @@
+package public
+
+templ Static(p StaticPage) {
+	@layout(p.Page) {
+		<article>
+			<header class="bg-alabaster">
+				<div class="mx-auto max-w-3xl px-5 pt-8 pb-12 sm:px-8 lg:pb-14">
+					@breadcrumbs(p.Detail.Trail())
+					<div class="rise mt-8">
+						<h1 class="font-serif text-4xl leading-tight font-semibold text-balance text-pine sm:text-5xl">{ p.Detail.Name }</h1>
+						if p.Detail.Summary != "" {
+							<p class="mt-5 text-lg leading-relaxed text-pretty text-ink-soft">{ p.Detail.Summary }</p>
+						}
+						<p class="mt-6 text-sm text-ink-muted">Last updated @date(p.Detail.Updated)</p>
+					</div>
+				</div>
+			</header>
+			if !p.Detail.Image.Empty() {
+				<div class="bg-linear-to-b from-alabaster from-50% to-white to-50%">
+					<div class="rise-late mx-auto max-w-5xl px-5 sm:px-8">
+						@picture(p.Detail.Image, "(min-width: 64rem) 64rem, 100vw", "aspect-[16/9] w-full rounded-3xl object-cover shadow-card", true)
+					</div>
+				</div>
+			}
+			<div class="bg-white py-12 lg:py-16">
+				<div class="mx-auto max-w-3xl px-5 sm:px-8">
+					@richText(p.Detail.BodyHTML)
+				</div>
+			</div>
+		</article>
+		@closingCall()
+	}
+}

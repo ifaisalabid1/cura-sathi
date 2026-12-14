@@ -15,8 +15,8 @@ import (
 // with one of these slugs could never be reached.
 var reservedSlugs = []string{
 	"accreditations", "admin", "api", "articles", "assets", "cities", "doctors",
-	"enquiry", "healthz", "hospitals", "login", "logout", "media", "readyz",
-	"search", "sitemaps", "specialties", "static", "treatments",
+	"enquiry", "guides", "healthz", "hospitals", "login", "logout", "media",
+	"readyz", "search", "sitemaps", "specialties", "static", "treatments",
 }
 
 func cleanPage(in page.Page) (page.Page, error) {
