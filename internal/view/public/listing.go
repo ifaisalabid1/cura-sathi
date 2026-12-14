@@ -6,6 +6,7 @@ import "slices"
 const (
 	SpecialtiesHeading = "Medical specialties"
 	TreatmentsHeading  = "Treatments in India"
+	GuidesHeading      = "Patient guides"
 )
 
 // The trails to the listing pages, from the home page.
@@ -14,6 +15,7 @@ var (
 	TreatmentsTrail  = []Link{{"Home", "/"}, {"Treatments", "/treatments"}}
 	HospitalsTrail   = []Link{{"Home", "/"}, {"Hospitals", "/hospitals"}}
 	DoctorsTrail     = []Link{{"Home", "/"}, {"Doctors", "/doctors"}}
+	GuidesTrail      = []Link{{"Home", "/"}, {"Guides", "/guides"}}
 )
 
 // SpecialtiesPage lists every published specialty.
@@ -135,4 +137,11 @@ func (p DoctorsPage) showing(slug string) bool {
 	}
 
 	return p.Specialty.Slug == slug
+}
+
+// GuidesPage lists the published guides, newest first.
+type GuidesPage struct {
+	Page
+
+	Guides []GuideCard
 }

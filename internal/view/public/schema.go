@@ -1,6 +1,9 @@
 package public
 
-import "strconv"
+import (
+	"strconv"
+	"time"
+)
 
 // HospitalSchema describes a hospital page for search engines: the hospital,
 // the breadcrumb trail and, if it has any, its questions.
@@ -207,6 +210,69 @@ func DoctorsSchema(baseURL string, p DoctorsPage) any {
 	}
 
 	return collectionSchema(baseURL, p.Heading(), p.Page, p.Trail(), items)
+}
+
+// GuidesSchema describes the list of guides for search engines.
+func GuidesSchema(baseURL string, p GuidesPage) any {
+	items := make([]Link, 0, len(p.Guides))
+
+	for _, g := range p.Guides {
+		items = append(items, Link{g.Name, GuidePath(g.Slug)})
+	}
+
+	return collectionSchema(baseURL, GuidesHeading, p.Page, GuidesTrail, items)
+}
+
+// GuideSchema describes a guide for search engines: the article, the page
+// that holds it with the doctor who reviewed it, and the breadcrumb trail.
+func GuideSchema(baseURL string, p GuidePage) any {
+	url := baseURL + GuidePath(p.Guide.Slug)
+	org := map[string]any{"@type": "Organization", "@id": baseURL + "/#organization", "name": siteName, "url": baseURL + "/"}
+
+	article := map[string]any{
+		"@type":            "Article",
+		"@id":              url + "#article",
+		"headline":         p.Guide.Name,
+		"description":      p.Guide.Summary,
+		"url":              url,
+		"mainEntityOfPage": map[string]any{"@id": url + "#page"},
+		"datePublished":    p.Guide.Published.Format(time.RFC3339),
+		"dateModified":     p.Guide.Updated.Format(time.RFC3339),
+		"inLanguage":       "en",
+		"author":           org,
+		"publisher":        org,
+	}
+
+	if !p.Guide.Image.Empty() {
+		article["image"] = p.Guide.Image.Src
+	}
+
+	page := map[string]any{
+		"@type":      "MedicalWebPage",
+		"@id":        url + "#page",
+		"url":        url,
+		"name":       p.Guide.Name,
+		"mainEntity": map[string]any{"@id": url + "#article"},
+	}
+
+	// The reviewer's @id matches the one on their own page.
+	if r := p.Guide.Reviewer; r != nil {
+		page["reviewedBy"] = map[string]any{
+			"@type": "IndividualPhysician",
+			"@id":   baseURL + DoctorPath(r.Slug) + "#doctor",
+			"name":  r.Name,
+			"url":   baseURL + DoctorPath(r.Slug),
+		}
+
+		if !r.On.IsZero() {
+			page["lastReviewed"] = r.On.Format(time.DateOnly)
+		}
+	}
+
+	return map[string]any{
+		"@context": "https://schema.org",
+		"@graph":   []any{article, page, breadcrumbSchema(baseURL, p.Guide.Trail())},
+	}
 }
 
 // collectionSchema describes a page that lists other pages, with its
