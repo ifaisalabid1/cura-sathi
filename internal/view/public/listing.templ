@@ -1,0 +1,86 @@
+package public
+
+templ Specialties(p SpecialtiesPage) {
+	@layout(p.Page) {
+		@listingHero(SpecialtiesTrail, "Medical specialties",
+			"Choose a specialty to see its treatments, the partner hospitals that offer them and the specialists who perform them.")
+		<section class="border-t border-hairline bg-white py-16 lg:py-20">
+			<div class="mx-auto max-w-350 px-5 sm:px-8">
+				if len(p.Specialties) == 0 {
+					@nothingYet()
+				} else {
+					<div class="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4" data-reveal-stagger>
+						for _, s := range p.Specialties {
+							@specialtyCard(s)
+						}
+					</div>
+				}
+			</div>
+		</section>
+		@closingCall()
+	}
+}
+
+templ Treatments(p TreatmentsPage) {
+	@layout(p.Page) {
+		@listingHero(TreatmentsTrail, "Treatments in India",
+			"Every treatment we can arrange, grouped by specialty. Open one to see where it is done and who performs it.") {
+			if len(p.Sections) > 1 {
+				<nav aria-label="Jump to a specialty" class="mt-8">
+					<ul class="flex flex-wrap gap-2">
+						for _, section := range p.Sections {
+							<li>
+								<a href={ "#" + section.Specialty.Slug } class="inline-flex rounded-full border border-hairline bg-white px-4 py-2 text-sm font-medium text-pine transition-colors hover:border-sage hover:bg-sage-tint">{ section.Specialty.Name }</a>
+							</li>
+						}
+					</ul>
+				</nav>
+			}
+		}
+		<section class="border-t border-hairline bg-white py-16 lg:py-20">
+			<div class="mx-auto max-w-350 space-y-16 px-5 sm:px-8">
+				if len(p.Sections) == 0 {
+					@nothingYet()
+				}
+				for _, section := range p.Sections {
+					<div id={ section.Specialty.Slug } class="scroll-mt-28" data-reveal>
+						<div class="mb-6 flex flex-col justify-between gap-2 border-b border-hairline pb-4 sm:flex-row sm:items-end">
+							<h2 class="font-serif text-2xl font-semibold text-pine sm:text-3xl">{ section.Specialty.Name }</h2>
+							<a href={ SpecialtyPath(section.Specialty.Slug) } class="group inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-sage hover:text-pine">
+								About { section.Specialty.Name }
+								@icon("arrow-right", "size-4 transition-transform duration-300 group-hover:translate-x-1")
+							</a>
+						</div>
+						<div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+							for _, t := range section.Treatments {
+								@treatmentCard(t)
+							}
+						</div>
+					</div>
+				}
+			</div>
+		</section>
+		@closingCall()
+	}
+}
+
+// listingHero opens a listing page with its title and introduction. Anything
+// passed in, such as quick links, goes below the introduction.
+templ listingHero(trail []Link, title, intro string) {
+	<section class="bg-alabaster">
+		<div class="mx-auto max-w-350 px-5 pt-8 pb-14 sm:px-8 lg:pb-16">
+			@breadcrumbs(trail)
+			<div class="rise mt-8 max-w-3xl">
+				<h1 class="font-serif text-4xl leading-tight font-semibold text-balance text-pine sm:text-5xl">{ title }</h1>
+				<p class="mt-5 text-lg leading-relaxed text-pretty text-ink-soft">{ intro }</p>
+			</div>
+			{ children... }
+		</div>
+	</section>
+}
+
+templ nothingYet() {
+	<p class="rounded-3xl border border-dashed border-hairline p-10 text-center text-ink-muted">
+		Nothing is listed here yet. <a href="/enquiry" class="font-semibold text-sage hover:text-pine">Tell us what you need</a> and we will help.
+	</p>
+}

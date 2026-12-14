@@ -90,15 +90,10 @@ func TreatmentSchema(baseURL string, t TreatmentPage) any {
 func SpecialtySchema(baseURL string, s SpecialtyPage) any {
 	url := baseURL + SpecialtyPath(s.Specialty.Slug)
 
-	treatments := make([]any, 0, len(s.Treatments))
+	treatments := make([]Link, 0, len(s.Treatments))
 
-	for i, t := range s.Treatments {
-		treatments = append(treatments, map[string]any{
-			"@type":    "ListItem",
-			"position": i + 1,
-			"name":     t.Name,
-			"url":      baseURL + TreatmentPath(t.Slug),
-		})
+	for _, t := range s.Treatments {
+		treatments = append(treatments, Link{t.Name, TreatmentPath(t.Slug)})
 	}
 
 	page := map[string]any{
@@ -107,7 +102,7 @@ func SpecialtySchema(baseURL string, s SpecialtyPage) any {
 		"name":        s.Specialty.Name,
 		"url":         url,
 		"description": s.Specialty.Summary,
-		"mainEntity":  map[string]any{"@type": "ItemList", "itemListElement": treatments},
+		"mainEntity":  itemListSchema(baseURL, treatments),
 	}
 
 	if !s.Specialty.Image.Empty() {
@@ -164,6 +159,66 @@ func DoctorSchema(baseURL string, d DoctorPage) any {
 		"@context": "https://schema.org",
 		"@graph":   []any{doctor, breadcrumbSchema(baseURL, d.Doctor.Trail())},
 	}
+}
+
+// SpecialtiesSchema describes the list of specialties for search engines.
+func SpecialtiesSchema(baseURL string, p SpecialtiesPage) any {
+	items := make([]Link, 0, len(p.Specialties))
+
+	for _, s := range p.Specialties {
+		items = append(items, Link{s.Name, SpecialtyPath(s.Slug)})
+	}
+
+	return collectionSchema(baseURL, p.Page, SpecialtiesTrail, items)
+}
+
+// TreatmentsSchema describes the list of treatments for search engines.
+func TreatmentsSchema(baseURL string, p TreatmentsPage) any {
+	var items []Link
+
+	for _, section := range p.Sections {
+		for _, t := range section.Treatments {
+			items = append(items, Link{t.Name, TreatmentPath(t.Slug)})
+		}
+	}
+
+	return collectionSchema(baseURL, p.Page, TreatmentsTrail, items)
+}
+
+// collectionSchema describes a page that lists other pages, with its
+// breadcrumb trail. The last step of the trail is the page itself.
+func collectionSchema(baseURL string, p Page, trail, items []Link) any {
+	url := baseURL + trail[len(trail)-1].Href
+
+	page := map[string]any{
+		"@type":       "CollectionPage",
+		"@id":         url + "#page",
+		"name":        trail[len(trail)-1].Label,
+		"url":         url,
+		"description": p.Description,
+		"mainEntity":  itemListSchema(baseURL, items),
+	}
+
+	return map[string]any{
+		"@context": "https://schema.org",
+		"@graph":   []any{page, breadcrumbSchema(baseURL, trail)},
+	}
+}
+
+// itemListSchema lists links in order.
+func itemListSchema(baseURL string, items []Link) any {
+	list := make([]any, 0, len(items))
+
+	for i, item := range items {
+		list = append(list, map[string]any{
+			"@type":    "ListItem",
+			"position": i + 1,
+			"name":     item.Label,
+			"url":      baseURL + item.Href,
+		})
+	}
+
+	return map[string]any{"@type": "ItemList", "numberOfItems": len(items), "itemListElement": list}
 }
 
 // breadcrumbSchema lists the steps from the home page to a page.

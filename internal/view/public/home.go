@@ -21,6 +21,7 @@ type HomePage struct {
 // SpecialtyCard links to a specialty.
 type SpecialtyCard struct {
 	Slug, Name, Summary string
+	Treatments          int // How many it has. Zero hides the count.
 	Image               Picture
 }
 
